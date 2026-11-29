@@ -1941,6 +1941,18 @@ public final class CaptureOverlayService extends Service {
     private void refreshOverlayUi() {
         try {
         } catch (Exception ignored) {}
+        // 🔒 Страховка: если pending-запрос старше таймаута (цикл опроса мог погибнуть),
+        // сбрасываем его, чтобы «АНАЛИЗ… ждём план» не висила вечно и кнопки не блокировались.
+        if (AnalysisChannel.isPending()
+                && System.currentTimeMillis() > AnalysisChannel.sentAt() + AnalysisChannel.TIMEOUT_MS) {
+            AnalysisChannel.cancel();
+            AppState st0 = AppState.get();
+            if (st0 != null) {
+                st0.enqueueLogEvent("save", "АНАЛИЗ",
+                        "⚠ Анализ не ответил (таймаут) — оставлен локальный план", null, false);
+                st0.hasPendingNativeUpdate = true;
+            }
+        }
         if (expandedCard == null || rootContainer == null) return;
         AppState st = AppState.get();
         ensureDefaultGeometry();
