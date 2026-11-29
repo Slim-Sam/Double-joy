@@ -933,6 +933,9 @@ public final class CaptureOverlayService extends Service {
                     mainHandler.post(() -> {
                         analysisHandler.removeCallbacks(analysisPollRunnable);
                         analysisHandler.postDelayed(analysisPollRunnable, AnalysisChannel.pollIntervalMs());
+                        st.enqueueLogEvent("save", "АНАЛИЗ",
+                                "📤 Запрос <b>" + id + "</b> отправлен на анализ — ждём план",
+                                null, false);
                         st.hasPendingNativeUpdate = true;
                         refreshOverlayUi();
                         MainActivity.notifyNativeStateUpdated();
@@ -990,6 +993,8 @@ public final class CaptureOverlayService extends Service {
             SolverEngine.SolvePlan plan = AnalysisChannel.parsePlan(resp);
             AppState st = AppState.get();
             synchronized (st) {
+                st.enqueueLogEvent("save", "АНАЛИЗ",
+                        "✅ План анализа получен (id " + resp.optString("id", "?") + ")", null, false);
                 if (plan == null || plan.steps == null || plan.steps.isEmpty()) {
                     String note = resp.optString("note", resp.optString("status", "план не найден"));
                     st.enqueueLogEvent("save", "АНАЛИЗ",
