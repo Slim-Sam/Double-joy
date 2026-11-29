@@ -179,6 +179,10 @@ public final class AnalysisChannel {
                                 pendingId = null;
                                 sentAtMs = 0L;
                             }
+                            Log.i(TAG, "✅ Ответ по запросу " + id + " получен: status="
+                                    + respJson.optString("status", "?")
+                                    + ", шагов=" + (respJson.optJSONObject("plan") != null
+                                    ? respJson.optJSONObject("plan").optJSONArray("steps").length() : 0));
                             cb.onResponse(id, respJson);
                         } else if (code == 401 || code == 403 || code == 404) {
                             cb.onError("HTTP " + code);
