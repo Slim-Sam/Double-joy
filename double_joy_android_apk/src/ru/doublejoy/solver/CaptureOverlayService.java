@@ -193,6 +193,13 @@ public final class CaptureOverlayService extends Service {
         if (rootContainer == null && Settings.canDrawOverlays(this)) {
             createFloatingOverlayWindows();
         }
+        // 🧠 Восстановление канала анализа: если перезапуск оверлея произошёл,
+        // когда запрос уже ушёл, но опрос ответа не шёл — перезапускаем цикл опроса.
+        // Без этого pending-флаг застывает, и новые запросы блокируются «Анализ ещё идёт».
+        if (AnalysisChannel.isPending()) {
+            analysisHandler.removeCallbacks(analysisPollRunnable);
+            analysisHandler.postDelayed(analysisPollRunnable, AnalysisChannel.pollIntervalMs());
+        }
         refreshOverlayUi();
         return START_STICKY;
     }

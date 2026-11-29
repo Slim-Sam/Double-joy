@@ -75,8 +75,15 @@ public final class AnalysisChannel {
     /** Асинхронно отправляет снапшот состояния (stateJson — уже готовый JSON). */
     public static synchronized void sendState(final String stateJson, final SendCallback cb) {
         if (pendingId != null) {
-            // Уже летит запрос — ждём его ответа, не спамим в репозиторий.
-            return;
+            // Застрявший запрос (перезапуск оверлея, потерянный опрос) — если он уже
+            // превысил таймаут, сбрасываем и идём дальше, не блокируя новые запросы.
+            if (System.currentTimeMillis() - sentAtMs > TIMEOUT_MS) {
+                pendingId = null;
+                sentAtMs = 0L;
+            } else {
+                // Уже летит запрос — ждём его ответа, не спамим в репозиторий.
+                return;
+            }
         }
         final String id = "req_" + System.currentTimeMillis();
         EXEC.execute(new Runnable() {

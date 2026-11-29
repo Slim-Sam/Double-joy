@@ -45,8 +45,10 @@ def log(msg: str) -> None:
 
 
 def git(*args: str, check: bool = True) -> subprocess.CompletedProcess:
+    # identity передаётся явно — .git/config может не пережить перезагрузку песочницы.
     return subprocess.run(
-        ["git", *args], cwd=REPO, env=ENV,
+        ["git", "-c", "user.name=Slim-Sam", "-c", "user.email=slimsamslim@gmail.com",
+         *args], cwd=REPO, env=ENV,
         capture_output=True, text=True, timeout=120, check=check,
     )
 
@@ -153,6 +155,7 @@ def main() -> None:
     os.makedirs(ANALYSIS_DIR, exist_ok=True)
     while True:
         try:
+            os.makedirs(ANALYSIS_DIR, exist_ok=True)
             r = git("pull", "--no-rebase", "origin", "master", check=False)
             if r.returncode != 0:
                 log("pull: " + (r.stderr or r.stdout).strip()[:200])
