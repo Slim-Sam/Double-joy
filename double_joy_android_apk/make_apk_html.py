@@ -3723,15 +3723,15 @@ def main() -> None:
           try { localStorage.setItem(SOLVE_MODE_STORAGE_KEY, obj.mode); } catch (_) {}
           updateSolveModeDesc();
         }
-        // 🎲 Шанс прохождения (считается на «Шаг+Рука», без подсказок) + прогноз руки.
-        if (obj.passProbPct !== undefined && obj.passProbPct !== null) {
-          const pv = document.getElementById("apkPassProbVal");
-          if (pv) {
-            const pp = Number(obj.passProbPct);
-            pv.textContent = pp >= 0 ? pp + "%" : "—";
-            pv.style.color = pp >= 80 ? "#4ade80" : (pp >= 50 ? "#facc15" : (pp >= 0 ? "#f87171" : "#f8fafc"));
-          }
-        }
+        // 🎲 Шанс прохождения — ОТКЛЮЧЕНО по запросу (предсказание прохождения уровня).
+        // if (obj.passProbPct !== undefined && obj.passProbPct !== null) {
+        //   const pv = document.getElementById("apkPassProbVal");
+        //   if (pv) {
+        //     const pp = Number(obj.passProbPct);
+        //     pv.textContent = pp >= 0 ? pp + "%" : "—";
+        //     pv.style.color = pp >= 80 ? "#4ade80" : (pp >= 50 ? "#facc15" : (pp >= 0 ? "#f87171" : "#f8fafc"));
+        //   }
+        // }
         window.apkJustChangedStage = true;
         if (Array.isArray(obj.logEntries) && obj.logEntries.length > 0) {
           for (const le of obj.logEntries) {

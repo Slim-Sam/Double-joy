@@ -1373,32 +1373,31 @@ public final class CaptureOverlayService extends Service {
                     // Прогноз следующей руки — обновляется при каждом расчёте (все режимы).
                     st.lastPredHandText = (st.lastPlan != null && st.lastPlan.predictedHandText != null)
                             ? st.lastPlan.predictedHandText : "";
-                    // Шанс прохождения (%) — СЧИТАЕТСЯ ТОЛЬКО по «⏩ Шаг+Рука», без подсказок.
-                    // ВАЖНО: считается В ФОНЕ (очередь того же worker), чтобы план показался
-                    // СРАЗУ: основная задача пушит план немедленно, % долетит отдельным пушем.
-                    if (advancePrevPlanFirst) {
-                        final SolverEngine.SolvePlan planF = st.lastPlan;
-                        final int scoreF = st.curScore;
-                        final int targetF = stg.targetScore;
-                        final int stageF = st.stageNo;
-                        final List<List<SolverEngine.Layer>> handNow = new ArrayList<>(3);
-                        for (int slot = 1; slot <= 3; slot++) {
-                            List<SolverEngine.Layer> sl = st.waits.get(slot);
-                            if (sl != null) handNow.add(sl);
-                        }
-                        st.lastPassProbPct = -1; // старый % не должен врать про новое нажатие
-                        worker.execute(() -> {
-                            try {
-                                int pct = SolverEngine.estimatePassProbability(planF, handNow, scoreF, targetF, stageF);
-                                st.lastPassProbPct = pct;
-                                st.hasPendingNativeUpdate = true;
-                                mainHandler.post(() -> {
-                                    refreshOverlayUi();
-                                    MainActivity.notifyNativeStateUpdated();
-                                });
-                            } catch (Exception ignored) {}
-                        });
-                    }
+                    // Шанс прохождения (%) — ОТКЛЮЧЕНО по запросу (предсказание прохождения уровня).
+                    // Старый код расчёта закомментирован; lastPassProbPct остаётся -1, оверлей % не показывает.
+                    // if (advancePrevPlanFirst) {
+                    //     final SolverEngine.SolvePlan planF = st.lastPlan;
+                    //     final int scoreF = st.curScore;
+                    //     final int targetF = stg.targetScore;
+                    //     final int stageF = st.stageNo;
+                    //     final List<List<SolverEngine.Layer>> handNow = new ArrayList<>(3);
+                    //     for (int slot = 1; slot <= 3; slot++) {
+                    //         List<SolverEngine.Layer> sl = st.waits.get(slot);
+                    //         if (sl != null) handNow.add(sl);
+                    //     }
+                    //     st.lastPassProbPct = -1; // старый % не должен врать про новое нажатие
+                    //     worker.execute(() -> {
+                    //         try {
+                    //             int pct = SolverEngine.estimatePassProbability(planF, handNow, scoreF, targetF, stageF);
+                    //             st.lastPassProbPct = pct;
+                    //             st.hasPendingNativeUpdate = true;
+                    //             mainHandler.post(() -> {
+                    //                 refreshOverlayUi();
+                    //                 MainActivity.notifyNativeStateUpdated();
+                    //             });
+                    //         } catch (Exception ignored) {}
+                    //     });
+                    // }
                     if (!advancePrevPlanFirst) {
                         st.pushCausalHistoryStep(SolverEngine.CausalHistoryStep.fromVision(
                                 (int) st.stateSeq, "РУКА", st.curScore, st.curScore, vo.detectedScore,
@@ -2061,10 +2060,10 @@ public final class CaptureOverlayService extends Service {
         } else {
             lblMini.setText("⠿ Стопки руки: нажмите «✋ Рука» (или «⏩ Шаг+Рука»)");
         }
-        // 🎲 Шанс прохождения (%) — в плавающем окне; считается по «Шаг+Рука», без подсказок.
-        if (st.lastPassProbPct >= 0) {
-            lblMini.setText(lblMini.getText() + " · 🎲 " + st.lastPassProbPct + "%");
-        }
+        // 🎲 Шанс прохождения (%) — ОТКЛЮЧЕНО по запросу (предсказание прохождения уровня).
+        // if (st.lastPassProbPct >= 0) {
+        //     lblMini.setText(lblMini.getText() + " · 🎲 " + st.lastPassProbPct + "%");
+        // }
         LinearLayout.LayoutParams lmLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         topBar.addView(lblMini, lmLp);
 
