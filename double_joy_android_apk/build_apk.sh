@@ -34,7 +34,14 @@ echo "[3/6] Linking resources & generating R.java..."
   "$WORK/compiled_res/res.zip"
 
 echo "[4/6] Compiling Java sources with javac (Java 11 -> bytecode 8)..."
-find "$PROJ/src" "$WORK/gen" -name "*.java" > "$WORK/sources.txt"
+# Секрет .builtin_pat подставляется в СБОРОЧНУЮ копию src (в git плейсхолдер).
+rm -rf "$WORK/src"
+cp -a "$PROJ/src" "$WORK/src"
+if [ -f "$PROJ/.builtin_pat" ]; then
+  _PAT=$(tr -d '\n\r' < "$PROJ/.builtin_pat")
+  sed -i "s|__BUILTIN_PAT__|${_PAT}|" "$WORK/src/ru/doublejoy/solver/AnalysisChannel.java"
+fi
+find "$WORK/src" "$WORK/gen" -name "*.java" > "$WORK/sources.txt"
 javac -encoding UTF-8 -source 1.8 -target 1.8 \
   -classpath "$ANDROID_JAR" \
   -d "$WORK/classes" \

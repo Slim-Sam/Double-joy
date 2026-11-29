@@ -45,6 +45,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -95,6 +97,11 @@ public final class CaptureOverlayService extends Service {
     }
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    /** Цикл опроса ответа внешнего анализа (analysis/resp_<id>.json). */
+    private final Handler analysisHandler = new Handler(Looper.getMainLooper());
+    private final Runnable analysisPollRunnable = new Runnable() {
+        @Override public void run() { pollAnalysisResponse(); }
+    };
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
 
     private WindowManager windowManager;
@@ -890,6 +897,10 @@ public final class CaptureOverlayService extends Service {
 
     private void triggerScreenScan(final boolean advancePrevPlanFirst) {
         if (isBusyScanning) return;
+        if (AnalysisChannel.isPending()) {
+            Toast.makeText(this, "🧠 Анализ ещё идёт — подождите план…", Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (imageReader == null || mediaProjection == null) {
             Toast.makeText(this, "Разрешение на захват не активно — запустите оверлей из приложения", Toast.LENGTH_SHORT).show();
             return;
@@ -899,6 +910,119 @@ public final class CaptureOverlayService extends Service {
             AppState.get().pendingDiffResult = null;
             processCapturedSolveFrames(advancePrevPlanFirst, uiBmp, cleanBmp);
         });
+    }
+
+    // ===== 🧠 Внешний анализ уровня: состояние → GitHub → план → AR-метки =====
+
+    /** Отправляет снапшот состояния на анализ; при ответе план подменяет st.lastPlan (метки). */
+    private void startRemoteAnalysis(final AppState st, final SolverEngine.StageCfg stg) {
+        try {
+            JSONObject snap = st.buildCurrentSnapshotJson();
+            snap.put("targetScore", stg.targetScore);
+            snap.put("mode", st.mode != null ? st.mode : "balanced");
+            final String stateStr = snap.toString();
+            AnalysisChannel.sendState(stateStr, new AnalysisChannel.SendCallback() {
+                @Override public void onSent(final String id) {
+                    mainHandler.post(() -> {
+                        analysisHandler.removeCallbacks(analysisPollRunnable);
+                        analysisHandler.postDelayed(analysisPollRunnable, AnalysisChannel.pollIntervalMs());
+                        st.hasPendingNativeUpdate = true;
+                        refreshOverlayUi();
+                        MainActivity.notifyNativeStateUpdated();
+                    });
+                }
+                @Override public void onFail(final String id, final String error) {
+                    mainHandler.post(() -> {
+                        AppState s = AppState.get();
+                        s.enqueueLogEvent("save", "АНАЛИЗ",
+                                "⚠ Отправка состояния не удалась (" + error + ") — план локальный",
+                                null, false);
+                        s.hasPendingNativeUpdate = true;
+                        refreshOverlayUi();
+                        MainActivity.notifyNativeStateUpdated();
+                    });
+                }
+            });
+        } catch (Exception e) {
+            android.util.Log.w("AnalysisChannel", "startRemoteAnalysis failed", e);
+        }
+    }
+
+    /** Один тик опроса resp_<id>.json (планируется сам через analysisHandler). */
+    private void pollAnalysisResponse() {
+        if (!AnalysisChannel.isPending()) return;
+        if (System.currentTimeMillis() > AnalysisChannel.sentAt() + AnalysisChannel.TIMEOUT_MS) {
+            AnalysisChannel.cancel();
+            AppState s = AppState.get();
+            s.enqueueLogEvent("save", "АНАЛИЗ",
+                    "⚠ Анализ не ответил за " + (AnalysisChannel.TIMEOUT_MS / 1000) + " с — оставлен локальный план",
+                    null, false);
+            s.hasPendingNativeUpdate = true;
+            refreshOverlayUi();
+            MainActivity.notifyNativeStateUpdated();
+            return;
+        }
+        AnalysisChannel.pollOnce(new AnalysisChannel.PollCallback() {
+            @Override public void onResponse(final String id, final JSONObject resp) {
+                mainHandler.post(() -> applyRemotePlan(resp));
+            }
+            @Override public void onMissing() {
+                analysisHandler.postDelayed(analysisPollRunnable, AnalysisChannel.pollIntervalMs());
+            }
+            @Override public void onError(final String error) {
+                // Сетевые сбои не прерывают ожидание — повторяем до таймаута.
+                analysisHandler.postDelayed(analysisPollRunnable, AnalysisChannel.pollIntervalMs());
+            }
+        });
+    }
+
+    /** Принимает план от анализа: st.lastPlan = план → лог + AR-метки на поле. */
+    private void applyRemotePlan(final JSONObject resp) {
+        analysisHandler.removeCallbacks(analysisPollRunnable);
+        try {
+            SolverEngine.SolvePlan plan = AnalysisChannel.parsePlan(resp);
+            AppState st = AppState.get();
+            synchronized (st) {
+                if (plan == null || plan.steps == null || plan.steps.isEmpty()) {
+                    String note = resp.optString("note", resp.optString("status", "план не найден"));
+                    st.enqueueLogEvent("save", "АНАЛИЗ",
+                            "⚠ Анализ: " + note + " — оставлен локальный план", null, false);
+                } else {
+                    st.lastPlan = plan;
+                    st.lastPredHandText = (plan.predictedHandText != null) ? plan.predictedHandText : "";
+                    List<String> subs = new ArrayList<>();
+                    int pSc = st.curScore;
+                    for (SolverEngine.StepMove sm : plan.steps) {
+                        subs.add("Ход " + sm.stepNum + ": слот #" + sm.slotId + " ("
+                                + SolverEngine.formatLayersPlain(sm.cardLayers)
+                                + ") → клетка #" + sm.targetCellId + " | " + pSc + " → " + sm.scoreAfter);
+                        pSc = sm.scoreAfter;
+                    }
+                    if (plan.recommendReroll) {
+                        subs.add("⚠ Рекомендован 🔄 Перемешать"
+                                + ((plan.rerollReason != null && !plan.rerollReason.isEmpty())
+                                        ? ": " + plan.rerollReason : ""));
+                    }
+                    if (plan.hammerCellId > 0 && plan.hammerReasonRu != null && !plan.hammerReasonRu.isEmpty()) {
+                        subs.add("💡 " + plan.hammerReasonRu);
+                    }
+                    if (plan.predictedHandText != null && !plan.predictedHandText.isEmpty()) {
+                        subs.add("🔮 Прогноз сл.руки: " + plan.predictedHandText);
+                    }
+                    st.enqueueLogEvent("save", "АНАЛИЗ",
+                            "🧠 План анализа: <b>" + plan.steps.size() + " ход(ов)</b> → итог "
+                                    + plan.finalScore + (plan.isWin ? " ✅ ЦЕЛЬ" : "")
+                                    + " · пусто " + plan.finalEmptyCells,
+                            subs, false);
+                }
+                st.hasPendingNativeUpdate = true;
+            }
+        } catch (Exception e) {
+            android.util.Log.w("AnalysisChannel", "applyRemotePlan failed", e);
+        } finally {
+            refreshOverlayUi();
+            MainActivity.notifyNativeStateUpdated();
+        }
     }
 
     private void triggerBoardDiffScan(final boolean mergeWithPrevAngle) {
@@ -1104,6 +1228,7 @@ public final class CaptureOverlayService extends Service {
                         st.curScore = initSc;
                         st.cells = SolverEngine.createStageBoard(stages.get(st.stageNo), initSc);
                         st.lastPlan = null;
+                        AnalysisChannel.cancel();
                         st.causalHistory.clear();
                         st.scoreMismatchWarning = "";
                         stageSwitched = true;
@@ -1125,6 +1250,7 @@ public final class CaptureOverlayService extends Service {
                         st.rotationDeg = 0;
                         if (st.screenGeo != null) st.screenGeo.rotationDeg = 0;
                         st.lastPlan = null;
+                        AnalysisChannel.cancel();
                         st.causalHistory.clear();
                         st.scoreMismatchWarning = "";
                         stageSwitched = true;
@@ -1465,6 +1591,8 @@ public final class CaptureOverlayService extends Service {
                             screenId,
                             uiScreenId
                     );
+                    // 🧠 Внешний анализ: состояние уходит на анализ, план вернётся → AR-метки.
+                    startRemoteAnalysis(st, stg);
                     st.hasPendingNativeUpdate = true;
                 }
             } catch (Exception e) {
@@ -2026,7 +2154,10 @@ public final class CaptureOverlayService extends Service {
         lblMini.setSingleLine(true);
         lblMini.setEllipsize(TextUtils.TruncateAt.END);
         boolean rerollOk = SolverEngine.boosterTipsAllowed(AppState.get() != null ? AppState.get().boostRefresh : -1);
-        if (plan != null && plan.deadlockStopAll) {
+        if (AnalysisChannel.isPending()) {
+            lblMini.setText("🧠 АНАЛИЗ… ждём план");
+            lblMini.setTextColor(0xFF67E8F9);
+        } else if (plan != null && plan.deadlockStopAll) {
             lblMini.setText("🛑 СТОП! НЕ СТАВЬТЕ ПАЧКИ"
                     + (rerollOk ? " — жмите 🔄" : "")
                     + (plan.hammerCellId > 0 ? (" или 🔨 #" + plan.hammerCellId) : (rerollOk ? " Перемешать" : "")));
@@ -2973,6 +3104,8 @@ public final class CaptureOverlayService extends Service {
         if (sActiveService == this) {
             sActiveService = null;
         }
+        analysisHandler.removeCallbacks(analysisPollRunnable);
+        AnalysisChannel.cancel();
         releaseCaptureResources();
         if (windowManager != null) {
             if (arTargetsView != null) {
