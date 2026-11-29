@@ -171,8 +171,8 @@ public final class AnalysisChannel {
                         } else if (code >= 200 && code < 300) {
                             String resp = readLimited(conn.getInputStream());
                             JSONObject root = new JSONObject(resp);
-                            String contentB64 = root.optJSONObject("content") != null
-                                    ? root.optJSONObject("content").optString("content", "") : "";
+                            // GitHub Contents API: поле "content" — base64-строка (не объект).
+                            String contentB64 = root.optString("content", "");
                             String json = new String(Base64.decode(contentB64, Base64.NO_WRAP), StandardCharsets.UTF_8);
                             JSONObject respJson = new JSONObject(json);
                             synchronized (AnalysisChannel.class) {
