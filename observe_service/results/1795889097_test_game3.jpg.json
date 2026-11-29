@@ -1,0 +1,51 @@
+{
+ "time": "2026-11-28 18:04:57",
+ "name": "test_game3.jpg",
+ "image": "/files/1795889097_test_game3.jpg",
+ "parse": {
+  "size": [
+   1080,
+   2340
+  ],
+  "slots": [
+   "8_3|",
+   "8_4|",
+   "2_5|"
+  ],
+  "handKey": "2_5|,8_3|,8_4|",
+  "status": "ok",
+  "detail": [
+   {
+    "color": 8,
+    "hue": null,
+    "x": 212,
+    "h": 174,
+    "w": 195,
+    "count": 3
+   },
+   {
+    "color": 8,
+    "hue": null,
+    "x": 444,
+    "h": 184,
+    "w": 193,
+    "count": 4
+   },
+   {
+    "color": 2,
+    "hue": null,
+    "x": 674,
+    "h": 195,
+    "w": 193,
+    "count": 5
+   }
+  ]
+ },
+ "cmp": {
+  "stage_pred": null,
+  "global_pred": "2_4|,7_3|,7_5|",
+  "in_stage": false,
+  "in_global": true
+ },
+ "stage": null
+}
