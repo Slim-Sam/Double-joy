@@ -47,7 +47,7 @@ button.act.warn{background:var(--acc2);color:#201403}
 </head>
 <body>
 <header>
-  <h1>🧭 Помощник Last Asylum <small id="ver">v1.0.1</small></h1>
+  <h1>🧭 Помощник Last Asylum <small id="ver">v1.0.2</small></h1>
   <button class="act gray" id="ovbtn" style="margin:0">🫧 Оверлей</button>
 </header>
 <main>
@@ -127,15 +127,14 @@ button.act.warn{background:var(--acc2);color:#201403}
 </section>
 
 <section id="s-scan">
-  <div class="card"><h2>🔍 Скан экранов</h2>
-    <div class="muted">v1: сканы собираются в приложении и выгружаются ассистенту — по ним строится автопознавание экранов (герои/шмот/исследования) в v1.0.2.</div>
-    <div style="margin-top:8px">
-      <button class="act" onclick="AndroidHost.makeScan()">📸 Скриншот</button>
-      <button class="act gray" onclick="AndroidHost.pickScreenshot()">🖼 Из галереи</button>
+  <div class="card"><h2>📸 Чек-лист сканов для ассистента</h2>
+    <div class="muted">Снимай по пунктам — пункт <b>закрывается галочкой сам</b> после первого скрина. 📸 в пункте можно жать <b>несколько раз</b> (прокрутка, вкладки) — скрины суммируются. Герои уже отмечены все — ненужных сними с галки. Потом «Выгрузить» — и я заберу всё.</div>
+    <div id="cl" style="margin-top:8px"></div>
+    <div style="margin-top:10px">
+      <button class="act warn" onclick="doUpload()">📤 Выгрузить все сканы</button>
+      <button class="act gray" onclick="if(confirm('Сбросить все галочки? Скрины останутся.')){CL_STATE={};saveCL();renderCl()}">♻️ Сброс галочек</button>
     </div>
-    <h3>Мои сканы</h3>
-    <div id="scans" class="muted">—</div>
-    <button class="act warn" onclick="doUpload()">📤 Выгрузить сканы</button>
+    <div id="status"></div>
   </div>
 </section>
 </main>
@@ -147,8 +146,15 @@ button.act.warn{background:var(--acc2);color:#201403}
   <button data-t="scan"><b>🔍</b>Скан</button>
 </nav>
 <script>
+/* Безопасный мост: в APK — AndroidHost, в браузере — fallback (XHR к helper_data.json) */
+const AH = (typeof AndroidHost !== 'undefined') ? AndroidHost : {
+  loadData(){ try { const x=new XMLHttpRequest(); x.open('GET','helper_data.json',false); x.send(); return x.responseText||'{}'; } catch(e){ return '{}'; } },
+  saveProfile(){ return false; }, loadProfile(){ return ''; }, getScans(){ return '[]'; },
+  makeScan(){ return false; }, makeScanFor(){ return false; }, pickScreenshot(){ return false; }, pickFor(){ return false; },
+  toggleOverlay(){ return false; }, overlayRunning(){ return false; }, uploadToGithub(){}, toast(s){ console.log(s); }
+};
 let D = {};
-try { D = JSON.parse(AndroidHost.loadData()); } catch(e) { D = {}; }
+try { D = JSON.parse(AH.loadData()); } catch(e) { D = {}; }
 
 /* ---------- навигация ---------- */
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
@@ -198,7 +204,7 @@ function getT(){ try{return JSON.parse(localStorage.myTimers||'[]')}catch(e){ret
 function setT(a){ localStorage.myTimers = JSON.stringify(a); }
 function addTimer(){
   const n = document.getElementById('tname').value.trim(), d = document.getElementById('tdate').value;
-  if(!n||!d){ AndroidHost.toast('Введи название и дату'); return; }
+  if(!n||!d){ AH.toast('Введи название и дату'); return; }
   const a = getT(); a.push({n, d}); setT(a); renderT();
   document.getElementById('tname').value='';
 }
@@ -264,7 +270,7 @@ function loadP(){
   try{
     const s = localStorage.profile;
     if (s) return JSON.parse(s);
-    const f = AndroidHost.loadProfile();
+    const f = AH.loadProfile();
     return f? JSON.parse(f) : {};
   }catch(e){ return {}; }
 }
@@ -279,7 +285,7 @@ function saveProfile(silent){
     uid: "1249841435"
   };
   localStorage.profile = JSON.stringify(p, null, 1);
-  AndroidHost.saveProfile(JSON.stringify(p, null, 1));
+  AH.saveProfile(JSON.stringify(p, null, 1));
   if (!silent) setStatus('✅ Профиль сохранён', true);
   return p;
 }
@@ -300,28 +306,135 @@ function setStatus(t, ok){
 }
 function doUpload(){
   setStatus('⏳ Выгрузка…');
-  try { AndroidHost.uploadToGithub(); } catch(e){ setStatus('❌ '+e.message); }
+  try { AH.uploadToGithub(); } catch(e){ setStatus('❌ '+e.message); }
 }
 window.onUploadDone = (ok,msg)=> setStatus(ok? '✅ '+msg : '❌ '+msg, ok);
 
-/* ---------- сканы ---------- */
-function renderScans(){
-  let a=[];
-  try{ a=JSON.parse(AndroidHost.getScans()) }catch(e){}
-  document.getElementById('scans').innerHTML = a.length
-    ? a.map(s=>`<div class="list-item">🖼 ${esc(s)}</div>`).join('')
-    : 'нет сканов';
+/* ---------- ЧЕК-ЛИСТ СКАНОВ ---------- */
+const CL_GROUPS = [
+  {id:'hero', name:'🦸 Герои', hint:'Все герои игры уже отмечены ✅ — кого НЕТ, просто сними галку. Общий скрин галереи + по каждому герою вкладки: Характеристики / Звёзды / Навык / Пробуждение'},
+  {id:'bld', name:'🏗 Стройка', items:[
+    {k:'bld_city',n:'Общий скрин города (все здания)'},
+    {k:'bld_main',n:'Святилище (главное)'},
+    {k:'bld_lazaret',n:'Лазарет'},{k:'bld_barracks',n:'Казарма'},
+    {k:'bld_college',n:'Колледж'},{k:'bld_tavern',n:'Таверна'},
+    {k:'bld_storage',n:'Склады'},{k:'bld_wall',n:'Стены/башни'},
+    {k:'bld_furnace',n:'🔥 Пылающая печь (эпоха)'}]},
+  {id:'crow', name:'🐦 Ворон', items:[
+    {k:'crow_main',n:'Ворон (уровень/навыки)'},
+    {k:'crow_workshop',n:'Мастерская'},{k:'crow_nest',n:'Гнездо'}]},
+  {id:'lab', name:'🔬 Лаба (Колледж)', items:[
+    {k:'lab_overall',n:'Общая панель исследований'},
+    {k:'lab_battle',n:'Ветка боевые'},{k:'lab_econ',n:'Экономика'},
+    {k:'lab_science',n:'Наука'},{k:'lab_skill',n:'Навыки'},{k:'lab_talent',n:'Таланты'}]},
+  {id:'relic', name:'💎 Реликвии', hint:'3 вкладки + прокрутка: в пункте 📸 можно жать несколько раз — скрины суммируются', items:[
+    {k:'relic_main',n:'Экран реликвий (общий)'},
+    {k:'relic_tab1',n:'Вкладка 1'},
+    {k:'relic_tab2',n:'Вкладка 2'},
+    {k:'relic_tab3',n:'Вкладка 3'},
+    {k:'relic_scroll',n:'Прокрутка списка (несколько скринов)'}]},
+  {id:'troop', name:'⚔️ Войска', items:[
+    {k:'troop_levels',n:'Казарма: уровни T-серий'},
+    {k:'troop_army',n:'Состав армии (кол-ва)'},
+    {k:'troop_squad',n:'Боевой состав/отряды'}]},
+  {id:'gear', name:'🎽 Шмот', items:[
+    {k:'gear_inv1',n:'Инвентарь снаряжения (стр. 1)'},
+    {k:'gear_inv2',n:'Инвентарь (стр. 2/прокрутка)'},
+    {k:'gear_onhero',n:'Шмот, надетый на героях'}]},
+  {id:'misc', name:'👑 Прочее', items:[
+    {k:'lord',n:'Лорд + специализация/навыки эпохи'},
+    {k:'vip',n:'VIP-панель'},{k:'res',n:'Ресурсы (панель)'},
+    {k:'bag',n:'Рюкзак: ускорения/ключи/материалы'},
+    {k:'uav',n:'Дрон (UAV)'},{k:'hotel',n:'Отель/клиника'},
+    {k:'alliance',n:'Альянс: техи/должность'}]},
+];
+const HERO_TABS = 'вкладки: Характеристики / Звёзды / Навык / Пробуждение';
+function clLoad(){ try{return JSON.parse(localStorage.clState||'{}')}catch(e){return {}} }
+let CL_STATE = clLoad();
+function saveCL(){ localStorage.clState = JSON.stringify(CL_STATE); }
+function clShots(k){ return (CL_STATE[k]&&CL_STATE[k].shots)||[]; }
+function clKeyLabel(k){
+  if (k.startsWith('h_')) { const m=(CL_STATE._myHeroes||[]).find(x=>x.k===k); return m? m.n : k; }
+  for (const g of CL_GROUPS){ const it=(g.items||[]).find(x=>x.k===k); if (it) return g.name+' · '+it.n; }
+  return k;
 }
-renderScans();
+function myHeroes(){ return CL_STATE._myHeroes||[]; }
+function ensureRoster(){
+  // По умолчанию ВСЕ герои игры отмечены; снятые хранятся в _myHeroes отсутствием
+  if (!CL_STATE._myHeroes) {
+    const roster = (D.hero_roster||D.heroes||[]);
+    CL_STATE._myHeroes = roster.map(h=>({k:'h_'+translit(h.n||h), n:h.n||h}));
+    saveCL();
+  }
+}
+function setHero(k,n,on){
+  let a = CL_STATE._myHeroes||[];
+  if (on) { if (!a.find(x=>x.k===k)) a.push({k,n}); }
+  else a = a.filter(x=>x.k!==k);
+  CL_STATE._myHeroes = a; saveCL(); renderCl();
+}
+function renderCl(){
+  const host = document.getElementById('cl');
+  ensureRoster();
+  const roster = (D.hero_roster||D.heroes||[]).map(h=>h.n||h);
+  const mine = myHeroes();
+  let html = '';
+  // Герои: все по умолчанию, галку снимать
+  html += `<details open><summary><b>🦸 Герои</b> <span class="cnt">${mine.length} из ${roster.length} в списке</span></summary>`;
+  html += `<div class="muted" style="margin:6px 0">${CL_GROUPS[0].hint}</div>`;
+  html += `<div>${roster.map(n=>{const on=mine.find(x=>x.n===n);return `<span class="pill ${on?'g':''}" style="cursor:pointer" onclick="toggleRoster('${esc(n)}')">${on?'✔ ':'✕ '}${esc(n)}</span>`}).join('')}</div>`;
+  html += `<div class="row" style="margin-top:6px"><input id="custhero" placeholder="свой герой (если нет в списке)…"><button class="act gray" onclick="addCustHero()">➕</button></div>`;
+  html += mine.map(m=>{
+    const s = clShots(m.k).length;
+    return clItemRow(m.k, m.n+' ('+HERO_TABS+')', s);
+  }).join('');
+  html += `</details>`;
+  // Фиксированные группы
+  for (const g of CL_GROUPS.slice(1)){
+    const total = g.items.reduce((a,i)=>a+(clShots(i.k).length?1:0),0);
+    html += `<details><summary><b>${g.name}</b> <span class="cnt">${total}/${g.items.length}</span></summary>`;
+    html += g.items.map(i=>clItemRow(i.k, i.n, clShots(i.k).length)).join('');
+    html += `</details>`;
+  }
+  html += `<div class="muted" style="margin-top:6px">Всего скринов: <b>${Object.values(CL_STATE).reduce((a,x)=>a+((x&&x.shots)||[]).length,0)}</b></div>`;
+  host.innerHTML = html;
+}
+function clItemRow(k, label, shots){
+  const done = shots>0;
+  return `<div class="row" style="background:${done?'#16281c':'var(--card2)'};border-radius:9px;padding:6px 8px">
+    <span style="flex:1;font-size:13.5px">${done?'✅ ':'⬜ '}${esc(label)}${done?` <span class="cnt">(${shots} скр.)</span>`:''}</span>
+    <button class="act" style="margin:0;padding:7px 10px" onclick="AH.makeScanFor('${k}')">📸</button>
+    <button class="act gray" style="margin:0;padding:7px 10px" onclick="AH.pickFor('${k}')">🖼</button>
+    ${done?`<button class="del" onclick="resetKey('${k}')">✕</button>`:''}
+  </div>`;
+}
+function toggleRoster(n){ const m=myHeroes().find(x=>x.n===n); setHero('h_'+translit(n), n, !m); }
+function addCustHero(){
+  const el=document.getElementById('custhero'); const n=el.value.trim();
+  if(!n) return; setHero('h_'+translit(n), n, true); el.value='';
+}
+function resetKey(k){ delete CL_STATE[k]; saveCL(); renderCl(); }
+function translit(s){
+  const t={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+  return String(s).toLowerCase().split('').map(c=>t[c]!==undefined?t[c]:c).join('').replace(/[^a-z0-9]/g,'').slice(0,20)||'x';
+}
+window.onScanForKey = (k, fname)=>{
+  if (!CL_STATE[k]) CL_STATE[k]={shots:[]};
+  if (!CL_STATE[k].shots.includes(fname)) CL_STATE[k].shots.push(fname);
+  saveCL(); renderCl();
+  setStatus('✅ '+clKeyLabel(k)+' — скрин сохранён', true);
+};
+function renderScans(){ renderCl(); }
+renderCl();
 
 /* ---------- оверлей ---------- */
 const ov = document.getElementById('ovbtn');
-function ovSync(){ ov.textContent = AndroidHost.overlayRunning()? '🫧 Вкл' : '🫧 Выкл'; }
-ov.onclick = ()=>{ AndroidHost.toggleOverlay(); setTimeout(ovSync, 300); };
+function ovSync(){ ov.textContent = AH.overlayRunning()? '🫧 Вкл' : '🫧 Выкл'; }
+ov.onclick = ()=>{ AH.toggleOverlay(); setTimeout(ovSync, 300); };
 ovSync();
 
 restoreProfile();
-document.getElementById('ver').textContent = 'v1.0.1 · данные ' + (D.meta&&D.meta.v||'');
+document.getElementById('ver').textContent = 'v1.0.2 · данные ' + (D.meta&&D.meta.v||'');
 </script>
 </body>
 </html>

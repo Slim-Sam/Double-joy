@@ -37,13 +37,18 @@ public class CaptureService extends Service {
     private static int grabTries = 0;
 
     private static Notification note;
+    private static volatile String scanKey = "scan";
 
-    public static void begin(Activity act, int resultCode, Intent data) {
-        Context c = App.ctx();
-        note = new Notification.Builder(c, ensureChannel(c))
-                .setSmallIcon(android.R.drawable.ic_menu_camera)
-                .setContentTitle("Помощник: захват экрана")
-                .build();
+    public static void begin(Activity act, int resultCode, Intent data, String key) {
+        scanKey = (key == null || key.length() == 0) ? "scan" : key;
+        Context c = (act != null) ? act.getApplicationContext() : App.ctx();
+        if (c == null) return; // защита: Application ещё не создан — не падаем
+        try {
+            note = new Notification.Builder(c, ensureChannel(c))
+                    .setSmallIcon(android.R.drawable.ic_menu_camera)
+                    .setContentTitle("Помощник: захват экрана")
+                    .build();
+        } catch (Exception e) { note = null; }
         try {
             c.startForegroundService(new Intent(c, CaptureService.class));
         } catch (Exception ignored) {}
@@ -95,10 +100,12 @@ public class CaptureService extends Service {
             img.close();
             Bitmap bmp = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
             File f = save(bmp);
-            toast(f != null ? "Скрин сохранён: " + f.getName() : "Не сохранено");
+            toast(f != null ? "Скрин сохранён: " + scanKey : "Не сохранено");
             MainActivity m = MainActivity.get();
-            if (m != null) main.postDelayed(() -> m.runOnUiThread(() ->
-                    m.web().evaluateJavascript("renderScans && renderScans()", null)), 300);
+            if (m != null && f != null) {
+                final String fname = f.getName();
+                main.postDelayed(() -> m.runOnUiThread(() -> m.notifyScanDone(scanKey, fname)), 300);
+            }
             stopSvc();
         } catch (Exception e) {
             toast("Ошибка захвата: " + e.getMessage());
@@ -109,7 +116,7 @@ public class CaptureService extends Service {
     private static File save(Bitmap bmp) {
         try {
             File dir = App.ctx().getExternalFilesDir("scan");
-            File f = new File(dir, "scan_" + System.currentTimeMillis() + ".png");
+            File f = new File(dir, scanKey + "_" + System.currentTimeMillis() + ".png");
             FileOutputStream fo = new FileOutputStream(f);
             bmp.compress(Bitmap.CompressFormat.PNG, 95, fo);
             fo.close();
@@ -134,6 +141,7 @@ public class CaptureService extends Service {
 
     private static void toast(String s) {
         Context c = App.ctx();
+        if (c == null || s == null) return;
         main.post(() -> android.widget.Toast.makeText(c, s, android.widget.Toast.LENGTH_SHORT).show());
     }
 

@@ -2672,6 +2672,7 @@ APK_PHONE_RUNTIME_JS = r"""
         const img = new Image();
         img.onload = () => {
           const stg = getStageCfg(state.stageNo);
+          if (typeof OfflineEngine === "undefined") { resolve({ hasPending: false, diffs: [], error: "OfflineEngine removed — use native bridge" }); return; }
           const vo = OfflineEngine.analyzeImageElement(
             img,
             stg,
@@ -3125,7 +3126,7 @@ def main() -> None:
     # Replace OfflineEngine references in computeDiffFallbackInJs with a safe error result
     # (native bridge is always available in APK, so this fallback should never be hit)
     html = html.replace(
-        "      const vo = OfflineEngine.analyzeImageElement(",
+        "          const vo = OfflineEngine.analyzeImageElement(",
         "      if (typeof OfflineEngine === \"undefined\") { resolve({ hasPending: false, diffs: [], error: \"OfflineEngine removed — use native bridge\" }); return; }\n      const vo = OfflineEngine.analyzeImageElement(",
         1,
     )

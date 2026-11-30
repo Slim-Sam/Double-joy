@@ -26,6 +26,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private final Handler main = new Handler(Looper.getMainLooper());
     private int pendingUploadReq = 0;
+    /** Ключ пункта чек-листа, для которого сейчас делается скрин. */
+    public static volatile String pendingScanKey = "scan";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -111,7 +113,13 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean makeScan() {
+            return makeScanFor("scan");
+        }
+
+        @JavascriptInterface
+        public boolean makeScanFor(String key) {
             try {
+                pendingScanKey = (key == null || key.length() == 0) ? "scan" : key;
                 MediaProjectionManager mpm = (MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE);
                 startActivityForResult(mpm.createScreenCaptureIntent(), 77);
                 return true;
@@ -119,8 +127,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public boolean pickScreenshot() {
+        public boolean pickScreenshot() { return pickFor("scan"); }
+
+        @JavascriptInterface
+        public boolean pickFor(String key) {
             try {
+                pendingScanKey = (key == null || key.length() == 0) ? "scan" : key;
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.setType("image/*");
                 startActivityForResult(Intent.createChooser(i, "Выбери скриншот игры"), 78);
@@ -169,24 +181,36 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Колбэк из CaptureService/галереи: скрин для пункта чек-листа сохранён. */
+    public void notifyScanDone(final String key, final String fname) {
+        main.post(() -> {
+            if (web != null) {
+                String k = key.replace("'", "").replace("\\", "");
+                String f = fname.replace("'", "").replace("\\", "");
+                web.evaluateJavascript("window.onScanForKey && window.onScanForKey('" + k + "','" + f + "');", null);
+            }
+        });
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        final String key = pendingScanKey;
         if (requestCode == 77 && resultCode == RESULT_OK && data != null) {
-            CaptureService.begin(this, resultCode, data);
+            CaptureService.begin(this, resultCode, data, key);
         } else if (requestCode == 78 && resultCode == RESULT_OK && data != null) {
             Uri uri = data.getData();
             try {
                 File dir = getExternalFilesDir("scan");
-                String name = "shot_" + System.currentTimeMillis() + ".png";
+                String name = key + "_" + System.currentTimeMillis() + ".png";
                 InputStream in = getContentResolver().openInputStream(uri);
                 OutputStream out = new FileOutputStream(new File(dir, name));
                 byte[] buf = new byte[8192];
                 int n;
                 while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                 in.close(); out.close();
-                toast("Скриншот сохранён в Скан");
-                web.evaluateJavascript("renderScans && renderScans()", null);
+                toast("Скриншот сохранён: " + key);
+                notifyScanDone(key, name);
             } catch (Exception e) {
                 toast("Не удалось сохранить: " + e.getMessage());
             }

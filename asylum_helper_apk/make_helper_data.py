@@ -48,6 +48,19 @@ data = {"meta": {"app": "Помощник Last Asylum", "v": "данные v1.0.
 data["classes"] = {"1": "Воин", "2": "Колдун", "3": "Рейнджер"}
 data["army_roles"] = {"1": "Танк", "2": "Нанесение урона", "3": "Поддержка"}
 
+# --- Ростер ВСЕХ героев игры (HeroInfo: id, имя, ueName=название навыка/оружия) ---
+hi = open(f"{RAW}/gamedata_basedb_f_ru.assetbundles__HeroInfo.txt", encoding="utf-8").read()
+blocks = re.split(r'\},\s*\n', hi)
+heroic = {}
+for b in blocks:
+    idm = re.search(r'\["id"\] = (\d+)', b)
+    nm = re.search(r'\["name"\] = "([^"]*)"', b)
+    ue = re.search(r'\["ueName"\] = "([^"]*)"', b)
+    st = re.search(r'\["heroStory"\] = "([^"]*)"', b)
+    if idm and nm and st and 'Герой' in st.group(1):
+        heroic.setdefault(nm.group(1), {"id": int(idm.group(1)), "n": nm.group(1), "t": ue.group(1) if ue else ""})
+data["hero_roster"] = sorted(heroic.values(), key=lambda x: x["id"])
+
 # --- Ростер героев (известные на 30.11.2026:Season1+Season2 из вики/конфигов) ---
 data["heroes"] = [
     {"n": "Артур",   "c": 1, "q": "UR", "s2": "пробуждение"},
