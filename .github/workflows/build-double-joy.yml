@@ -50,6 +50,17 @@ jobs:
             echo "::warning::Секреты подписи не заданы — будет ОТЛАДОЧНАЯ подпись, такой APK не встанет обновлением поверх релизной сборки"
           fi
 
+      - name: Токен отчётов из секретов
+        env:
+          DJ_BUILTIN_PAT: '${{ secrets.DOUBLEJOY_BUILTIN_PAT }}'
+        run: |
+          if [ -n "$DJ_BUILTIN_PAT" ]; then
+            printf '%s' "$DJ_BUILTIN_PAT" > double_joy_android_apk/.builtin_pat
+            echo "Токен отчётов записан в double_joy_android_apk/.builtin_pat"
+          else
+            echo "::warning::DOUBLEJOY_BUILTIN_PAT не задан — в APK останется заглушка __BUILTIN_PAT__, отчёты не заработают"
+          fi
+
       - name: Собрать APK
         env:
           PROJ: '${{ github.workspace }}/double_joy_android_apk'
