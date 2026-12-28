@@ -104,12 +104,7 @@ jobs:
           echo 'package ru.snowy.traptest; public class TunnelService extends android.net.VpnService {}' > /tmp/stubs/ru/snowy/traptest/TunnelService.java
           set -o pipefail
           if ! javac -cp "$ANDROID_JAR" -d /tmp/app_compile_check \
-            double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java \
-            double_joy_android_apk/src/ru/doublejoy/solver/HandTransitionsData.java \
-            double_joy_android_apk/src/ru/doublejoy/solver/AppState.java \
-            double_joy_android_apk/src/ru/doublejoy/solver/TrafficState.java \
-            double_joy_android_apk/src/ru/doublejoy/solver/CardMasterParser.java \
-            double_joy_android_apk/src/ru/doublejoy/solver/CaptureOverlayService.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/*.java \
             double_joy_android_apk/src/ru/snowy/traptest/GateDecoder.java \
             double_joy_android_apk/src/ru/snowy/traptest/SocksServer.java \
             /tmp/stubs/ru/snowy/traptest/TunnelService.java 2>&1 | tee /tmp/compile_check.log; then

@@ -3191,7 +3191,7 @@ public final class CaptureOverlayService extends Service {
         if (p != null && p.steps != null && !p.steps.isEmpty()) {
             for (int i = 0; i < p.steps.size(); i++) {
                 if (i > 0) steps.append(",");
-                SolverEngine.PlanStep s = p.steps.get(i);
+                SolverEngine.StepMove s = p.steps.get(i);
                 steps.append("s").append(s.slotId).append("->").append(s.targetCellId);
             }
         } else {
