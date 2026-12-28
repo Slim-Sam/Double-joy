@@ -49,7 +49,7 @@ jobs:
         if: hashFiles('double_joy_android_apk/BenchMain.java') != ''
         run: |
           ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
-          git fetch origin arena/152d3b77-double-joy --depth=20 2>/dev/null || true
+          git fetch origin arena/152d3b77-double-joy --depth=60 2>/dev/null || true
           git worktree add --detach /tmp/bench_before_wt 510fac2
           mkdir -p /tmp/bench_before_classes
           javac -cp "$ANDROID_JAR" -d /tmp/bench_before_classes \
