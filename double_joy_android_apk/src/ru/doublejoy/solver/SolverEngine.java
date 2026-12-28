@@ -1665,7 +1665,18 @@ public final class SolverEngine {
             CellState[] baseBoard, Map<Integer, List<Layer>> waits, int curScore, int targetScore,
             String mode, int stageNo, boolean isFreshStageScan
     ) {
-        List<SolvePlan> plans = solveTopPlans(baseBoard, waits, curScore, targetScore, mode, 1, stageNo, isFreshStageScan);
+        return solveBestPlan(baseBoard, waits, curScore, targetScore, mode, stageNo, isFreshStageScan, null);
+    }
+
+    /**
+     * solveBestPlan с очередью реальных будущих рук из трафика (f11 futureGroups).
+     * trafficFutureQueue[i] — i-я будущая рука (3 стопки слоёв); null/пусто — табличный предиктор.
+     */
+    public static SolvePlan solveBestPlan(
+            CellState[] baseBoard, Map<Integer, List<Layer>> waits, int curScore, int targetScore,
+            String mode, int stageNo, boolean isFreshStageScan, List<List<Layer>>[] trafficFutureQueue
+    ) {
+        List<SolvePlan> plans = solveTopPlans(baseBoard, waits, curScore, targetScore, mode, 1, stageNo, isFreshStageScan, trafficFutureQueue);
         return (plans == null || plans.isEmpty()) ? null : plans.get(0);
     }
 
@@ -1697,12 +1708,30 @@ public final class SolverEngine {
     static List<List<Layer>>[] buildPredictorQueue(
             int stageNo, List<List<Layer>> firstPred, int depth, int score, String seedSig
     ) {
+        return buildPredictorQueue(stageNo, firstPred, depth, score, seedSig, null);
+    }
+
+    /**
+     * buildPredictorQueue с очередью реальных будущих рук из трафика (f11 futureGroups).
+     * Реальные руки идут первыми (trafficFutureQueue[i] — i-я будущая рука, 3 стопки);
+     * хвост добивается табличной цепочкой predictNextHand от последней известной руки.
+     * trafficFutureQueue null/пусто — прежнее поведение (чистая табличная цепочка).
+     */
+    static List<List<Layer>>[] buildPredictorQueue(
+            int stageNo, List<List<Layer>> firstPred, int depth, int score, String seedSig,
+            List<List<Layer>>[] trafficFutureQueue
+    ) {
         @SuppressWarnings("unchecked")
         List<List<Layer>>[] queue = new List[Math.max(1, depth)];
         int chainLen = 0;
         int breakIdx = -1;
         List<List<Layer>> cur = firstPred;
         for (int i = 0; i < queue.length; i++) {
+            // Реальная будущая рука из трафика имеет приоритет над табличным прогнозом
+            if (trafficFutureQueue != null && i < trafficFutureQueue.length
+                    && trafficFutureQueue[i] != null && trafficFutureQueue[i].size() == 3) {
+                cur = trafficFutureQueue[i];
+            }
             if (cur == null || cur.isEmpty()) {
                 if (breakIdx < 0) breakIdx = i;
                 break;
@@ -1732,6 +1761,17 @@ public final class SolverEngine {
     public static List<SolvePlan> solveTopPlans(
             CellState[] baseBoard, Map<Integer, List<Layer>> waits, int curScore, int targetScore,
             String mode, int topK, int stageNo, boolean isFreshStageScan
+    ) {
+        return solveTopPlans(baseBoard, waits, curScore, targetScore, mode, topK, stageNo, isFreshStageScan, null);
+    }
+
+    /**
+     * solveTopPlans с очередью реальных будущих рук из трафика (f11 futureGroups).
+     * trafficFutureQueue[i] — i-я будущая рука (3 стопки слоёв); null/пусто — табличный предиктор.
+     */
+    public static List<SolvePlan> solveTopPlans(
+            CellState[] baseBoard, Map<Integer, List<Layer>> waits, int curScore, int targetScore,
+            String mode, int topK, int stageNo, boolean isFreshStageScan, List<List<Layer>>[] trafficFutureQueue
     ) {
         long searchStartNs = System.nanoTime();
         long budgetMs = getSearchBudgetMs(mode);
@@ -1910,6 +1950,12 @@ public final class SolverEngine {
 
         // Точное предсказание следующей руки (таблица из логов) для look-ahead прокатки
         List<List<Layer>> predNextHand = predictNextHand(stageNo, validHand);
+        // Реальная следующая рука из трафика (f11 futureGroups) — точнее таблицы: берём её как есть
+        if (trafficFutureQueue != null && trafficFutureQueue.length > 0
+                && trafficFutureQueue[0] != null && trafficFutureQueue[0].size() == 3) {
+            predNextHand = trafficFutureQueue[0];
+            sNextCallNear = false; // реальная рука — точный прогноз, не «по похожей»
+        }
         // Сверка прогноза: при СМЕНЕ руки сравниваем прошлое предсказание с новой рукой
         synchronized (SolverEngine.class) {
             String curSig = slotsSig(handToSlots(validHand));
@@ -1930,9 +1976,9 @@ public final class SolverEngine {
             if (curSig != null) sPrevHandSig = curSig;
         }
 
-        // Build deterministic predictor queue (depth >= 6) from predictNextHand chain
+        // Build deterministic predictor queue (depth >= 6): реальные руки трафика + predictNextHand chain
         String seedHandSig = slotsSig(handToSlots(validHand));
-        List<List<Layer>>[] predQueue = buildPredictorQueue(stageNo, predNextHand, 6, curScore, seedHandSig != null ? seedHandSig : "");
+        List<List<Layer>>[] predQueue = buildPredictorQueue(stageNo, predNextHand, 6, curScore, seedHandSig != null ? seedHandSig : "", trafficFutureQueue);
 
         if (!finalists.get(0).isWin && rolloutLimit > 0 && !timedOut) {
             List<Node> rolloutPool = new ArrayList<>(rolloutLimit);

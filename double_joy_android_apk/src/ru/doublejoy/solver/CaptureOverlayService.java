@@ -1515,7 +1515,8 @@ public final class CaptureOverlayService extends Service {
                     Map<Integer, List<SolverEngine.Layer>> waits1 = resolveWaitsFromTrafficOrScreen(st);
                     long t0_1 = System.nanoTime();
                     st.lastPlan = SolverEngine.solveBestPlan(
-                            st.cells, waits1, st.curScore, stg.targetScore, effectiveMode, st.stageNo, st.justScannedStage
+                            st.cells, waits1, st.curScore, stg.targetScore, effectiveMode, st.stageNo, st.justScannedStage,
+                            resolveFutureQueueFromTraffic(st)
                     );
                     long ms1 = (System.nanoTime() - t0_1) / 1_000_000L;
                     logPlanLine(st, effectiveMode, "screen", st.lastPlan, ms1);
@@ -2084,7 +2085,8 @@ public final class CaptureOverlayService extends Service {
                                 Map<Integer, List<SolverEngine.Layer>> waits2 = resolveWaitsFromTrafficOrScreen(st);
                                 long t0_2 = System.nanoTime();
                                 st.lastPlan = SolverEngine.solveBestPlan(
-                                        st.cells, waits2, st.curScore, stgTarget, st.mode, st.stageNo, false
+                                        st.cells, waits2, st.curScore, stgTarget, st.mode, st.stageNo, false,
+                                        resolveFutureQueueFromTraffic(st)
                                 );
                                 long ms2 = (System.nanoTime() - t0_2) / 1_000_000L;
                                 logPlanLine(st, st.mode, "screen", st.lastPlan, ms2);
@@ -3237,6 +3239,33 @@ public final class CaptureOverlayService extends Service {
         return st.waits;
     }
 
+    /**
+     * Очередь реальных будущих рук из трафика (f11 futureGroups) для предиктора.
+     * Каждая группа futureGroups — одна будущая рука (3 стопки слоёв).
+     * Возвращает null, если захват остановлен, passId не соответствует текущему этапу
+     * (passId != stageNo + 1000), или трафик не дал будущих рук (предиктор — табличный).
+     */
+    private List<List<SolverEngine.Layer>>[] resolveFutureQueueFromTraffic(AppState st) {
+        if (!isRunning()) return null;
+        if (st == null || TrafficState.passId != st.stageNo + 1000) return null;
+        if (TrafficState.futureGroups == null || TrafficState.futureGroups.isEmpty()) return null;
+        List<List<SolverEngine.Layer>> hands = new ArrayList<>();
+        for (List<TrafficState.HandEntry> grp : TrafficState.futureGroups) {
+            if (grp == null || grp.size() != 3) continue;
+            List<List<SolverEngine.Layer>> hand = new ArrayList<>(3);
+            boolean ok = true;
+            for (TrafficState.HandEntry hi : grp) {
+                if (hi == null || hi.layers == null || hi.layers.isEmpty()) { ok = false; break; }
+                hand.add(new ArrayList<>(hi.layers));
+            }
+            if (ok) hands.add(hand);
+        }
+        if (hands.isEmpty()) return null;
+        @SuppressWarnings("unchecked")
+        List<List<SolverEngine.Layer>>[] queue = hands.toArray(new List[0]);
+        return queue;
+    }
+
     private void logPlanLine(AppState st, String mode, String src, SolverEngine.SolvePlan p, long elapsedMs) {
         StringBuilder steps = new StringBuilder();
         if (p != null && p.steps != null && !p.steps.isEmpty()) {
@@ -3295,7 +3324,8 @@ public final class CaptureOverlayService extends Service {
                 int tgt = (scfg != null) ? scfg.targetScore : 0;
                 long t0 = System.nanoTime();
                 st.lastPlan = SolverEngine.solveBestPlan(
-                        st.cells, waits, st.curScore, tgt, st.mode, st.stageNo, false
+                        st.cells, waits, st.curScore, tgt, st.mode, st.stageNo, false,
+                        resolveFutureQueueFromTraffic(st)
                 );
                 long ms = (System.nanoTime() - t0) / 1_000_000L;
                 logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
