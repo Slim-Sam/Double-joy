@@ -58,8 +58,8 @@ jobs:
           VER="${VER#v}"
           APK_NAME="Double-joy_${VER}.apk"
           echo "APK_PATH=$RUNNER_TEMP/$APK_NAME" >> "$GITHUB_ENV"
-          mkdir -p /home/user
-          ln -sfn "$PWD/double_joy_android_apk" /home/user/double_joy_android_apk
+          sudo mkdir -p /home/user
+          sudo ln -sfn "$PWD/double_joy_android_apk" /home/user/double_joy_android_apk
           OUT_APK="$RUNNER_TEMP/$APK_NAME" bash double_joy_android_apk/build_apk.sh
           echo "Готово: $RUNNER_TEMP/$APK_NAME (SIGNING_MODE=$SIGNING_MODE)"
 
