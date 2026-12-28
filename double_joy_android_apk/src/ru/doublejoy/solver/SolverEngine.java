@@ -31,11 +31,12 @@ public final class SolverEngine {
     public static final int ELIMINATE_NUM = 10;
     private static final int[] SERIES_DISPEL = {0, 6, 12, 18, 24, 30, 36};
 
-    public static final String[] SHORT_NAMES_RU = {
+    // Старый набор (gameId=1, thanksgivingday): img_ddl_tuan_01..08 / pic_fkds_tuan1..8
+    public static final String[] LEGACY_SHORT_NAMES_RU = {
             "", "Ягоды", "Клён", "Колос", "Орёл", "Хлеб", "Яблоко", "Жёлудь", "Индейка"
     };
 
-    public static final int[][] DEFAULT_PALETTE_RGB = {
+    public static final int[][] LEGACY_PALETTE_RGB = {
             {0, 0, 0},
             {248, 78, 64},   // 1: Красный (Ягоды)
             {254, 142, 51},  // 2: Оранжевый (Клён)
@@ -47,7 +48,7 @@ public final class SolverEngine {
             {254, 72, 135}   // 8: Розовый (Индейка)
     };
 
-    public static final int[] CHIP_HEX_ARGB = {
+    public static final int[] LEGACY_CHIP_HEX_ARGB = {
             0xFF475569,
             0xFFF84E40,
             0xFFFE8E33,
@@ -58,6 +59,55 @@ public final class SolverEngine {
             0xFFC16BFC,
             0xFFFE4887
     };
+
+    // Новый новогодний набор (gameId=2, newyear_battlepass_7): img_ddl_tuan_yd_01..08
+    // Медианные RGB из cardmaster_atlas_v947 (handover/files/old_vs_new_rgb.json)
+    public static final String[] NEWYEAR_SHORT_NAMES_RU = {
+            "", "Петля", "Play", "Знак", "Молния", "Змейка", "Дв.Play", "Круг", "Крылья"
+    };
+
+    public static final int[][] NEWYEAR_PALETTE_RGB = {
+            {0, 0, 0},
+            {192, 53, 18},   // 1: Тёмно-красный (Петля, tuan_yd_01)
+            {219, 114, 23},  // 2: Оранжевый (Play, tuan_yd_02)
+            {226, 189, 25},  // 3: Жёлтый (Знак, tuan_yd_03)
+            {7, 143, 107},   // 4: Бирюзово-зелёный (Молния, tuan_yd_04)
+            {60, 170, 216},  // 5: Голубой (Змейка, tuan_yd_05)
+            {16, 90, 157},   // 6: Тёмно-синий (Двойной Play, tuan_yd_06)
+            {75, 84, 100},   // 7: Серый (Круг-play, tuan_yd_07)
+            {196, 101, 150}  // 8: Бледно-розовый (Крылья, tuan_yd_08)
+    };
+
+    public static final int[] NEWYEAR_CHIP_HEX_ARGB = {
+            0xFF475569,
+            0xFFC03512,
+            0xFFDB7217,
+            0xFFE2BD19,
+            0xFF078F6B,
+            0xFF3CAAD8,
+            0xFF105A9D,
+            0xFF4B5464,
+            0xFFC46596
+    };
+
+    public static volatile int activeGameId = 2; // 2 = NewYear (актуальная активность)
+
+    public static String[] SHORT_NAMES_RU = NEWYEAR_SHORT_NAMES_RU;
+    public static int[][] DEFAULT_PALETTE_RGB = NEWYEAR_PALETTE_RGB;
+    public static int[] CHIP_HEX_ARGB = NEWYEAR_CHIP_HEX_ARGB;
+
+    public static void setActiveGameId(int gameId) {
+        activeGameId = (gameId == 1) ? 1 : 2;
+        if (activeGameId == 1) {
+            SHORT_NAMES_RU = LEGACY_SHORT_NAMES_RU;
+            DEFAULT_PALETTE_RGB = LEGACY_PALETTE_RGB;
+            CHIP_HEX_ARGB = LEGACY_CHIP_HEX_ARGB;
+        } else {
+            SHORT_NAMES_RU = NEWYEAR_SHORT_NAMES_RU;
+            DEFAULT_PALETTE_RGB = NEWYEAR_PALETTE_RGB;
+            CHIP_HEX_ARGB = NEWYEAR_CHIP_HEX_ARGB;
+        }
+    }
 
     public static final int[][] ADJACENT_IDS = new int[MAX_POS_COUNT + 1][];
     static {
