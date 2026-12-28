@@ -20,6 +20,7 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 import hev.htproxy.TProxyService;
+import ru.doublejoy.solver.MainActivity;
 
 /**
  * Minimal VpnService test tunnel:
