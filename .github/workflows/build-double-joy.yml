@@ -44,6 +44,22 @@ jobs:
           java -cp "/tmp/bench_classes:$ANDROID_JAR" BenchMain | tee /tmp/bench_output.txt
           echo "HEAD_SHA=$(git rev-parse HEAD)" | tee -a /tmp/bench_output.txt
 
+      - name: Бенчмарк ДО (510fac2 / eb9ff62)
+        if: hashFiles('double_joy_android_apk/BenchMain.java') != ''
+        run: |
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          git fetch origin arena/152d3b77-double-joy --depth=20 2>/dev/null || true
+          git worktree add --detach /tmp/bench_before_wt 510fac2
+          mkdir -p /tmp/bench_before_classes
+          javac -cp "$ANDROID_JAR" -d /tmp/bench_before_classes \
+            /tmp/bench_before_wt/double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java \
+            /tmp/bench_before_wt/double_joy_android_apk/src/ru/doublejoy/solver/HandTransitionsData.java \
+            /tmp/bench_before_wt/double_joy_android_apk/src/ru/doublejoy/solver/AppState.java \
+            /tmp/bench_before_wt/double_joy_android_apk/BenchMain.java
+          java -cp "/tmp/bench_before_classes:$ANDROID_JAR" BenchMain | tee /tmp/bench_output_510fac2.txt
+          echo "HEAD_SHA=$(git -C /tmp/bench_before_wt rev-parse HEAD)" | tee -a /tmp/bench_output_510fac2.txt
+          git worktree remove --force /tmp/bench_before_wt || true
+
       - name: Загрузить артефакт bench_output.txt
         if: hashFiles('double_joy_android_apk/BenchMain.java') != ''
         uses: actions/upload-artifact@v4
