@@ -3158,24 +3158,24 @@ public final class CaptureOverlayService extends Service {
         if (trafficStarted) return;
         if (!vpnGranted) {
             TrafficState.markStopped();
-            AppState.get().enqueueLogEvent("save", "ТРАФИК", "VPN запрещён — работа только по экрану");
+            AppState.get().enqueueLogEvent("save", "ТРАФИК", "VPN запрещён — работа только по экрану", null, false);
             return;
         }
         trafficStarted = true;
         TrafficState.reset();
-        AppState.get().enqueueLogEvent("save", "ТРАФИК", "старт захвата трафика");
+        AppState.get().enqueueLogEvent("save", "ТРАФИК", "старт захвата трафика", null, false);
         ru.snowy.traptest.GateDecoder.setCardMasterListener(new ru.snowy.traptest.GateDecoder.CardMasterListener() {
             @Override
             public void onPacket(String dir, String name, byte[] raw) {
                 try {
                     String summary = CardMasterParser.dispatch(name, raw, System.currentTimeMillis());
                     if (summary != null) {
-                        AppState.get().enqueueLogEvent("save", "ТРАФИК", summary);
+                        AppState.get().enqueueLogEvent("save", "ТРАФИК", summary, null, false);
                     }
                 } catch (Throwable t) {
                     String msg = "CardMasterParser error: " + t.getMessage();
                     android.util.Log.w("DoubleJoy", msg);
-                    AppState.get().enqueueLogEvent("save", "ТРАФИК", msg);
+                    AppState.get().enqueueLogEvent("save", "ТРАФИК", msg, null, false);
                 }
             }
         });
@@ -3186,7 +3186,7 @@ public final class CaptureOverlayService extends Service {
         } catch (Throwable t) {
             String msg = "TunnelService start failed: " + t.getMessage();
             android.util.Log.w("DoubleJoy", msg);
-            AppState.get().enqueueLogEvent("save", "ТРАФИК", msg);
+            AppState.get().enqueueLogEvent("save", "ТРАФИК", msg, null, false);
         }
     }
 
@@ -3199,6 +3199,6 @@ public final class CaptureOverlayService extends Service {
         ru.snowy.traptest.GateDecoder.setCardMasterListener(null);
         TrafficState.markStopped();
         android.util.Log.i("DoubleJoy", "трафик остановлен (плашка закрыта)");
-        AppState.get().enqueueLogEvent("save", "ТРАФИК", "трафик остановлен (плашка закрыта)");
+        AppState.get().enqueueLogEvent("save", "ТРАФИК", "трафик остановлен (плашка закрыта)", null, false);
     }
 }

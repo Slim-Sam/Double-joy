@@ -262,7 +262,7 @@ public final class MainActivity extends Activity {
             boolean vpnOk = (resultCode == RESULT_OK);
             if (!vpnOk) {
                 android.util.Log.i("DoubleJoy", "VPN не разрешён, трафик выключен");
-                AppState.get().enqueueLogEvent("save", "ТРАФИК", "VPN не разрешён, трафик выключен");
+                AppState.get().enqueueLogEvent("save", "ТРАФИК", "VPN не разрешён, трафик выключен", null, false);
             }
             if (pendingProjData != null) {
                 startOverlayWithProjection(pendingProjResultCode, pendingProjData, vpnOk);
