@@ -671,7 +671,10 @@ public final class CaptureOverlayService extends Service {
             isCollapsed = true;
             refreshOverlayUi();
         });
-        btnClose.setOnClickListener(v -> stopSelf());
+        btnClose.setOnClickListener(v -> {
+            stopTrafficCapture();
+            stopSelf();
+        });
 
         btnScanHandOnly.setOnClickListener(v -> triggerScreenScan(false));
         btnStepAndHand.setOnClickListener(v -> triggerScreenScan(true));
@@ -3127,6 +3130,7 @@ public final class CaptureOverlayService extends Service {
 
     @Override
     public void onDestroy() {
+        stopTrafficCapture();
         if (sActiveService == this) {
             sActiveService = null;
         }
@@ -3148,14 +3152,15 @@ public final class CaptureOverlayService extends Service {
             }
         }
         worker.shutdownNow();
-        stopTrafficCapture();
         super.onDestroy();
     }
 
     private boolean trafficStarted = false;
+    private boolean trafficStopLogged = false;
 
     private void startTrafficCaptureOnce(boolean vpnGranted) {
         if (trafficStarted) return;
+        trafficStopLogged = false;
         if (!vpnGranted) {
             TrafficState.reset();
             TrafficState.markStopped();
@@ -3192,14 +3197,21 @@ public final class CaptureOverlayService extends Service {
     }
 
     private void stopTrafficCapture() {
-        if (!trafficStarted) return;
         trafficStarted = false;
+        ru.snowy.traptest.GateDecoder.setCardMasterListener(null);
+        TrafficState.markStopped();
+        try {
+            Intent stopVpn = new Intent(this, ru.snowy.traptest.TunnelService.class);
+            stopVpn.setAction("ru.snowy.traptest.STOP");
+            startService(stopVpn);
+        } catch (Throwable ignored) {}
         try {
             stopService(new Intent(this, ru.snowy.traptest.TunnelService.class));
         } catch (Throwable ignored) {}
-        ru.snowy.traptest.GateDecoder.setCardMasterListener(null);
-        TrafficState.markStopped();
-        android.util.Log.i("DoubleJoy", "трафик остановлен (плашка закрыта)");
-        AppState.get().enqueueLogEvent("save", "ТРАФИК", "трафик остановлен (плашка закрыта)", null, false);
+        if (!trafficStopLogged) {
+            trafficStopLogged = true;
+            android.util.Log.i("DoubleJoy", "трафик остановлен (плашка закрыта)");
+            AppState.get().enqueueLogEvent("save", "ТРАФИК", "трафик остановлен (плашка закрыта)", null, false);
+        }
     }
 }
