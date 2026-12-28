@@ -3178,7 +3178,7 @@ public final class CaptureOverlayService extends Service {
         return 600L; // balanced default
     }
 
-    private boolean buildBoardFromTraffic(AppState st, SolverEngine.StageCfg scfg) {
+    private boolean buildBoardFromTraffic(AppState st, SolverEngine.StageCfg scfg, boolean isBattle) {
         if (scfg == null || TrafficState.placedHands == null || TrafficState.placeLog == null) {
             return false;
         }
