@@ -1512,14 +1512,13 @@ public final class CaptureOverlayService extends Service {
                     if (!"survival".equals(effectiveMode) && emptyPlaceableNow <= 5) {
                         effectiveMode = "survival";
                     }
-                    String src1 = (TrafficState.window != null && !TrafficState.window.isEmpty()) ? "traffic" : "screen";
                     Map<Integer, List<SolverEngine.Layer>> waits1 = resolveWaitsFromTrafficOrScreen(st);
                     long t0_1 = System.nanoTime();
                     st.lastPlan = SolverEngine.solveBestPlan(
                             st.cells, waits1, st.curScore, stg.targetScore, effectiveMode, st.stageNo, st.justScannedStage
                     );
                     long ms1 = (System.nanoTime() - t0_1) / 1_000_000L;
-                    logPlanLine(st, effectiveMode, src1, st.lastPlan, ms1);
+                    logPlanLine(st, effectiveMode, lastBoardSource, st.lastPlan, ms1);
                     // Прогноз следующей руки — обновляется при каждом расчёте (все режимы).
                     st.lastPredHandText = (st.lastPlan != null && st.lastPlan.predictedHandText != null)
                             ? st.lastPlan.predictedHandText : "";
@@ -2082,14 +2081,13 @@ public final class CaptureOverlayService extends Service {
                             st.mode = sugM;
                             st.dismissedModeAdviceKey = adviceKey;
                             if (st.cells != null) {
-                                String src2 = (TrafficState.window != null && !TrafficState.window.isEmpty()) ? "traffic" : "screen";
                                 Map<Integer, List<SolverEngine.Layer>> waits2 = resolveWaitsFromTrafficOrScreen(st);
                                 long t0_2 = System.nanoTime();
                                 st.lastPlan = SolverEngine.solveBestPlan(
                                         st.cells, waits2, st.curScore, stgTarget, st.mode, st.stageNo, false
                                 );
                                 long ms2 = (System.nanoTime() - t0_2) / 1_000_000L;
-                                logPlanLine(st, st.mode, src2, st.lastPlan, ms2);
+                                logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms2);
                             }
                             st.hasPendingNativeUpdate = true;
                         }
@@ -3171,6 +3169,52 @@ public final class CaptureOverlayService extends Service {
     private boolean trafficStopLogged = false;
     private boolean autoStageSynced = false;
     private long lastHandledTrafficSeq = -1L;
+    private String lastBoardSource = "screen";
+
+    private static long modeBudgetMs(String mode) {
+        if ("fast".equals(mode)) return 250L;
+        if ("survival".equals(mode)) return 900L;
+        if ("deep".equals(mode)) return 1400L;
+        return 600L; // balanced default
+    }
+
+    private boolean buildBoardFromTraffic(AppState st, SolverEngine.StageCfg scfg) {
+        if (scfg == null || TrafficState.placedHands == null || TrafficState.placeLog == null) {
+            return false;
+        }
+        if (TrafficState.placedHands.isEmpty() && TrafficState.placeLog.isEmpty()) {
+            return false;
+        }
+        SolverEngine.CellState[] board = SolverEngine.cloneBoard(st.cells);
+        if (board == null) return false;
+        int simScore = 0;
+        int applied = 0;
+        java.util.Set<Integer> seenSeq = new java.util.HashSet<>();
+        for (TrafficState.PlaceRecord pr : TrafficState.placeLog) {
+            if (pr == null || !seenSeq.add(pr.seq)) continue;
+            TrafficState.HandEntry he = TrafficState.placedHands.get(pr.seq);
+            if (he == null || he.layers == null || he.layers.isEmpty()) continue;
+            SolverEngine.SimResult sr = SolverEngine.simulatePlaceCard(board, he.layers, pr.cellId, simScore);
+            if (sr != null && sr.boardAfter != null) {
+                board = sr.boardAfter;
+                simScore = sr.newScore;
+                applied++;
+            }
+        }
+        if (applied == 0) return false;
+        if (TrafficState.score >= 0 && simScore != TrafficState.score) {
+            TrafficState.incomplete = true;
+            st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: score calc=" + simScore + " vs traffic=" + TrafficState.score, null, false);
+            return false;
+        }
+        if (TrafficState.moveCounter > 0 && applied != TrafficState.moveCounter) {
+            TrafficState.incomplete = true;
+            st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: move calc=" + applied + " vs traffic=" + TrafficState.moveCounter, null, false);
+            return false;
+        }
+        st.cells = board;
+        return true;
+    }
 
     private Map<Integer, List<SolverEngine.Layer>> resolveWaitsFromTrafficOrScreen(AppState st) {
         if (TrafficState.window != null && !TrafficState.window.isEmpty()) {
@@ -3199,10 +3243,14 @@ public final class CaptureOverlayService extends Service {
         }
         int fs = (p != null) ? p.finalScore : st.curScore;
         int fe = (p != null) ? p.finalEmptyCells : -1;
+        long budgetMs = modeBudgetMs(mode);
+        String tail = (elapsedMs >= budgetMs)
+                ? (elapsedMs + " мс, упёрся в лимит")
+                : ("Рассчитал: " + elapsedMs + " мс");
         String line = "Эт." + st.stageNo + " счёт=" + st.curScore + " режим=" + mode
                 + " источник=" + src + " шаги: " + steps
                 + " итог=" + fs + " пусто=" + fe
-                + " Рассчитал: " + elapsedMs + " мс";
+                + " " + tail;
         st.enqueueLogEvent("save", "ПЛАН", line, null, false);
     }
 
@@ -3231,22 +3279,19 @@ public final class CaptureOverlayService extends Service {
         if (seq != lastHandledTrafficSeq && st.cells != null) {
             lastHandledTrafficSeq = seq;
             changed = true;
-            boolean hasTrafficOracle = (TrafficState.window != null && !TrafficState.window.isEmpty())
-                    || (TrafficState.placedHands != null && !TrafficState.placedHands.isEmpty())
-                    || (TrafficState.placeLog != null && !TrafficState.placeLog.isEmpty())
-                    || (TrafficState.futureGroups != null && !TrafficState.futureGroups.isEmpty());
-            String src = hasTrafficOracle ? "traffic" : "screen";
-            Map<Integer, List<SolverEngine.Layer>> waits = resolveWaitsFromTrafficOrScreen(st);
             try {
                 Map<Integer, SolverEngine.StageCfg> sMap = SolverEngine.getStages(this);
                 SolverEngine.StageCfg scfg = sMap != null ? sMap.get(st.stageNo) : null;
+                boolean builtFromTraffic = buildBoardFromTraffic(st, scfg);
+                lastBoardSource = builtFromTraffic ? "traffic" : "screen";
+                Map<Integer, List<SolverEngine.Layer>> waits = resolveWaitsFromTrafficOrScreen(st);
                 int tgt = (scfg != null) ? scfg.targetScore : 0;
                 long t0 = System.nanoTime();
                 st.lastPlan = SolverEngine.solveBestPlan(
                         st.cells, waits, st.curScore, tgt, st.mode, st.stageNo, false
                 );
                 long ms = (System.nanoTime() - t0) / 1_000_000L;
-                logPlanLine(st, st.mode, src, st.lastPlan, ms);
+                logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
             } catch (Throwable t) {
                 st.enqueueLogEvent("save", "ТРАФИК", "solve error: " + t.getMessage(), null, false);
             }
