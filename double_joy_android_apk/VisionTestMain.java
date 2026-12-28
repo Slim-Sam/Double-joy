@@ -104,6 +104,12 @@ public class VisionTestMain {
             }
         }
         System.out.printf("BOARD_DIFF_027_VS_028=%d%n", diffs);
-        System.out.println("VISION_TEST_DONE=1");
+        System.out.printf("RED_VIGNETTE: 027=%b (%.1f) 028=%b (%.1f)%n",
+                b27.isUnstableRedVignette, SolverEngine.borderRedDominance(px27, wh27[0], wh27[1]),
+                b28.isUnstableRedVignette, SolverEngine.borderRedDominance(px28, wh28[0], wh28[1]));
+        if (!b27.isUnstableRedVignette) throw new AssertionError("VISION FAIL: 027 should be flagged unstable red vignette");
+        if (b28.isUnstableRedVignette) throw new AssertionError("VISION FAIL: 028 should NOT be flagged unstable red vignette");
+        if (diffs != 0) throw new AssertionError("VISION FAIL: 027 vs 028 diff=" + diffs);
+        System.out.println("VISION_TEST_PASS=1");
     }
 }

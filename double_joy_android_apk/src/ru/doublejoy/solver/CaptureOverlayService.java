@@ -552,13 +552,15 @@ public final class CaptureOverlayService extends Service {
 
         Button btnScanHandOnly = makeSmallBtn("✋ Рука", 0xFF0284C7, 0xFF7DD3FC, 10.8f, 5, 4);
         Button btnStepAndHand = makeSmallBtn("⏩ Шаг+Рука", 0xFF059669, 0xFF6EE7B7, 10.8f, 5, 4);
+        btnScanHandOnly.setVisibility(View.GONE);
+        btnStepAndHand.setVisibility(View.GONE);
         btnCheckBoard = makeSmallBtn("? Сверить", 0xFF7C2D12, 0xFFFDBA74, 10.8f, 5, 4);
 
         LinearLayout.LayoutParams b1Lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.90f);
         LinearLayout.LayoutParams b2Lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.24f);
         b2Lp.leftMargin = sdp(4);
-        LinearLayout.LayoutParams b3Lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.98f);
-        b3Lp.leftMargin = sdp(4);
+        LinearLayout.LayoutParams b3Lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+        b3Lp.leftMargin = 0;
 
         actionsRow.addView(btnScanHandOnly, b1Lp);
         actionsRow.addView(btnStepAndHand, b2Lp);
@@ -3157,10 +3159,34 @@ public final class CaptureOverlayService extends Service {
 
     private boolean trafficStarted = false;
     private boolean trafficStopLogged = false;
+    private boolean autoStageSynced = false;
+
+    private void syncFromTrafficState() {
+        int passId = TrafficState.passId;
+        if (passId < 1001 || passId > 1016) return;
+        int targetStage = passId - 1000;
+        AppState st = AppState.get();
+        boolean changed = false;
+        if (targetStage != st.stageNo) {
+            st.stageNo = targetStage;
+            st.curScore = Math.max(0, TrafficState.score);
+            st.lastBestPlan = null;
+            autoStageSynced = true;
+            changed = true;
+            st.enqueueLogEvent("save", "ТРАФИК", "этап из трафика: Эт." + targetStage + " (score=" + st.curScore + ")", null, false);
+        } else if (TrafficState.score >= 0 && TrafficState.score != st.curScore) {
+            st.curScore = TrafficState.score;
+            changed = true;
+        }
+        if (changed) {
+            try { refreshUi(); } catch (Throwable ignored) {}
+        }
+    }
 
     private void startTrafficCaptureOnce(boolean vpnGranted) {
         if (trafficStarted) return;
         trafficStopLogged = false;
+        autoStageSynced = false;
         if (!vpnGranted) {
             TrafficState.reset();
             TrafficState.markStopped();
@@ -3177,6 +3203,9 @@ public final class CaptureOverlayService extends Service {
                     String summary = CardMasterParser.dispatch(name, raw, System.currentTimeMillis());
                     if (summary != null) {
                         AppState.get().enqueueLogEvent("save", "ТРАФИК", summary, null, false);
+                        if (name != null && (name.contains("ViewResp") || name.contains("PlaceResp"))) {
+                            analysisHandler.post(() -> syncFromTrafficState());
+                        }
                     }
                 } catch (Throwable t) {
                     String msg = "CardMasterParser error: " + t.getMessage();

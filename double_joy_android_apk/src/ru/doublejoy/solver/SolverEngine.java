@@ -2458,7 +2458,32 @@ public final class SolverEngine {
         public float[] measuredHeightSlices = new float[MAX_POS_COUNT + 1];
         public int[][] cellThumbRgb = new int[MAX_POS_COUNT + 1][];
         public boolean[] popupCovered = new boolean[MAX_POS_COUNT + 1];
+        public boolean isUnstableRedVignette = false;
         public JSONObject webCompatibleJson;
+    }
+
+    /** Mean (R - max(G,B)) across left/right screen borders. Red warning vignette scores >> +25; normal frames score < 0. */
+    public static double borderRedDominance(int[] px, int w, int h) {
+        if (px == null || w < 4 || h < 4) return 0.0;
+        int band = Math.max(2, w / 30);
+        double sum = 0;
+        long cnt = 0;
+        for (int y = 0; y < h; y += 2) {
+            int row = y * w;
+            for (int x = 0; x < band; x++) {
+                int c = px[row + x];
+                int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                sum += (r - Math.max(g, b));
+                cnt++;
+            }
+            for (int x = w - band; x < w; x++) {
+                int c = px[row + x];
+                int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                sum += (r - Math.max(g, b));
+                cnt++;
+            }
+        }
+        return cnt > 0 ? sum / cnt : 0.0;
     }
 
     private static final int[][] CHIP_CAP_RGB = {
@@ -4360,6 +4385,7 @@ public final class SolverEngine {
 
         VisionOutput out = new VisionOutput();
         out.detectedStageNo = effStageCfg.stageNo;
+        out.isUnstableRedVignette = (borderRedDominance(px, W, H) > 25.0);
         out.detectedScore = effScore;
         out.detectedTargetScore = effStageCfg.targetScore;
         out.cells = createStageBoard(effStageCfg, effScore);
