@@ -3170,7 +3170,6 @@ public final class CaptureOverlayService extends Service {
         if (targetStage != st.stageNo) {
             st.stageNo = targetStage;
             st.curScore = Math.max(0, TrafficState.score);
-            st.lastBestPlan = null;
             autoStageSynced = true;
             changed = true;
             st.enqueueLogEvent("save", "ТРАФИК", "этап из трафика: Эт." + targetStage + " (score=" + st.curScore + ")", null, false);
@@ -3179,7 +3178,7 @@ public final class CaptureOverlayService extends Service {
             changed = true;
         }
         if (changed) {
-            try { refreshUi(); } catch (Throwable ignored) {}
+            try { refreshOverlayUi(); } catch (Throwable ignored) {}
         }
     }
 
