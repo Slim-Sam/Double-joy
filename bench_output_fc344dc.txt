@@ -1,0 +1,30 @@
+========================================================================================================
+BenchMain — Double-joy SolverEngine (gameId=2)
+position           | mode     | time_ms |  budget | timeout |   nodes |   dedup | predLen | brkIdx | finalScore | best_move_sig               
+------------------------------------------------------------------------------------------------------------------------------------------
+P1_stage2_open     | fast     |     105 |     250 |      no |    2092 |     630 |       6 |     -1 |         22 | s1->12,s3->17,s2->9         
+P1_stage2_open     | balanced |     220 |     600 |      no |    3547 |     630 |       6 |     -1 |         22 | s1->12,s3->17,s2->9         
+P1_stage2_open     | survival |     291 |     900 |      no |    4327 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
+P1_stage2_open     | deep     |     149 |    1400 |      no |    5887 |     630 |       6 |     -1 |         22 | s1->12,s3->17,s2->9         
+P2_stage4_mid      | fast     |      50 |     250 |      no |     891 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->3         
+P2_stage4_mid      | balanced |     162 |     600 |      no |    1627 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->3         
+P2_stage4_mid      | survival |     161 |     900 |      no |    1949 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->6         
+P2_stage4_mid      | deep     |     197 |    1400 |      no |    1949 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->6         
+P3_stage7_tight    | fast     |      37 |     250 |      no |     459 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | balanced |     126 |     600 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | survival |     118 |     900 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | deep     |     100 |    1400 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P4_stage7_vtight   | fast     |      20 |     250 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | balanced |      61 |     600 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | survival |      57 |     900 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | deep     |      42 |    1400 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+--------------------------------------------------------------------------------------------------------
+TOTAL_MS=1896
+========================================================================================================
+HEAD_SHA=fc344dc4b9c4241f4c916cbde549fe8e1efdd2d0
+=== FixtureMain: double_joy_android_apk/fixtures/cardmaster_fixture_stage1002.txt (pkts=17) ===
+passId=1002 moveCounter=9 score=22
+placedHands: #5->cell2[(4,3)] #9->cell15[(3,4),(1,2)] #7->cell19[(6,5)] #8->cell31[(5,8)]
+window: #10[(5,2),(4,4)] #11[(3,6)] #12[(6,3)]
+futureGroups.size=2
+placeLog: [seq7->cell19 merge=""] [seq9->cell15 merge=""]
