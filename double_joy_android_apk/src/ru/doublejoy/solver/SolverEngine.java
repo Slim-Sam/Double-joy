@@ -2408,11 +2408,52 @@ public final class SolverEngine {
         return cp.get(idx);
     }
 
+    private static void buildColorPrototypes(
+            Map<Integer, int[]> customPalette,
+            int[][] capProto, int[][] sideProto, double[] hueProto
+    ) {
+        for (int c = 1; c <= 8; c++) {
+            int[] ov = customPalette != null ? customPalette.get(c) : null;
+            if (ov != null) {
+                capProto[c] = new int[]{ov[0], ov[1], ov[2]};
+                sideProto[c] = new int[]{(int) (ov[0] * 0.74), (int) (ov[1] * 0.70), (int) (ov[2] * 0.74)};
+                hueProto[c] = rgbToHsvOpenCv(ov[0], ov[1], ov[2])[0];
+            } else if (activeGameId == 2) {
+                int[] ny = NEWYEAR_PALETTE_RGB[c];
+                capProto[c] = new int[]{ny[0], ny[1], ny[2]};
+                sideProto[c] = new int[]{(int) (ny[0] * 0.74), (int) (ny[1] * 0.70), (int) (ny[2] * 0.74)};
+                hueProto[c] = rgbToHsvOpenCv(ny[0], ny[1], ny[2])[0];
+            } else {
+                capProto[c] = CHIP_CAP_RGB[c];
+                sideProto[c] = CHIP_SIDE_RGB[c];
+                hueProto[c] = CHIP_PROTO_HUE[c];
+            }
+        }
+    }
+
     private static int classifySinglePixel(
             int r, int g, int b,
             int[][] capProto, int[][] sideProto, double[] hueProto, boolean capMode
     ) {
         int[] hsv = rgbToHsvOpenCv(r, g, b);
+        // Для новогодней палитры (gameId==2) цвет #7 — серый (75,84,100), S≈64.
+        // Проверяем близость к серому прототипу ДО отсечки hsv[1] < 65, без слагаемого по оттенку.
+        if (activeGameId == 2 && hsv[1] < 75 && hsv[2] >= (capMode ? 65 : 70)) {
+            double dCap7 = Math.sqrt(
+                    Math.pow(r - capProto[7][0], 2) +
+                    Math.pow(g - capProto[7][1], 2) +
+                    Math.pow(b - capProto[7][2], 2)
+            );
+            double dSide7 = Math.sqrt(
+                    Math.pow(r - sideProto[7][0], 2) +
+                    Math.pow(g - sideProto[7][1], 2) +
+                    Math.pow(b - sideProto[7][2], 2)
+            );
+            double rgbD7 = capMode ? dCap7 : Math.min(dSide7, 0.85 * dCap7 + 12.0);
+            if (rgbD7 <= (capMode ? 28.0 : 26.0)) {
+                return 7;
+            }
+        }
         if (hsv[1] < 65 || hsv[2] < (capMode ? 65 : 98)) return 0;
         int bestCid = 1;
         double bestLoss = 1e18;
@@ -2428,9 +2469,9 @@ public final class SolverEngine {
                     Math.pow(b - sideProto[cid][2], 2)
             );
             double rgbD = capMode ? dCap : Math.min(dSide, 0.85 * dCap + 12.0);
-            double dh = Math.abs(hsv[0] - hueProto[cid]);
+            double dh = (activeGameId == 2 && cid == 7) ? 0.0 : Math.abs(hsv[0] - hueProto[cid]);
             dh = Math.min(dh, 180.0 - dh);
-            double loss = rgbD + 2.8 * dh;
+            double loss = (activeGameId == 2 && cid == 7) ? rgbD : (rgbD + 2.8 * dh);
             if (loss < bestLoss) {
                 bestLoss = loss;
                 bestCid = cid;
@@ -3569,18 +3610,7 @@ public final class SolverEngine {
         int[][] capProto = new int[9][3];
         int[][] sideProto = new int[9][3];
         double[] hueProto = new double[9];
-        for (int c = 1; c <= 8; c++) {
-            int[] ov = customPalette != null ? customPalette.get(c) : null;
-            if (ov != null) {
-                capProto[c] = new int[]{ov[0], ov[1], ov[2]};
-                sideProto[c] = new int[]{(int) (ov[0] * 0.74), (int) (ov[1] * 0.70), (int) (ov[2] * 0.74)};
-                hueProto[c] = rgbToHsvOpenCv(ov[0], ov[1], ov[2])[0];
-            } else {
-                capProto[c] = CHIP_CAP_RGB[c];
-                sideProto[c] = CHIP_SIDE_RGB[c];
-                hueProto[c] = CHIP_PROTO_HUE[c];
-            }
-        }
+        buildColorPrototypes(customPalette, capProto, sideProto, hueProto);
 
         // 1. Find upper clean background valley between board bottom and top of 3 hand stacks
         int xl0 = (int) (0.17 * W), xr0 = (int) (0.83 * W);
@@ -4075,18 +4105,7 @@ public final class SolverEngine {
         int[][] capProto = new int[9][3];
         int[][] sideProto = new int[9][3];
         double[] hueProto = new double[9];
-        for (int c = 1; c <= 8; c++) {
-            int[] ov = customPalette != null ? customPalette.get(c) : null;
-            if (ov != null) {
-                capProto[c] = new int[]{ov[0], ov[1], ov[2]};
-                sideProto[c] = new int[]{(int) (ov[0] * 0.74), (int) (ov[1] * 0.70), (int) (ov[2] * 0.74)};
-                hueProto[c] = rgbToHsvOpenCv(ov[0], ov[1], ov[2])[0];
-            } else {
-                capProto[c] = CHIP_CAP_RGB[c];
-                sideProto[c] = CHIP_SIDE_RGB[c];
-                hueProto[c] = CHIP_PROTO_HUE[c];
-            }
-        }
+        buildColorPrototypes(customPalette, capProto, sideProto, hueProto);
 
         double minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
         Map<Integer, double[]> rawMap = new HashMap<>();
