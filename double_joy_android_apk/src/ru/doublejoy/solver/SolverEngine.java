@@ -1506,7 +1506,7 @@ public final class SolverEngine {
         return suite.get(round % suite.size());
     }
 
-    private static double evaluateRolloutLookahead(CellState[] leafCells, int[][] hexDist, double staticEval, int leafScore, int targetScore, String mode, List<List<Layer>> predictedNextHand) {
+    private static double evaluateRolloutLookahead(CellState[] leafCells, int[][] hexDist, double staticEval, int leafScore, int targetScore, String mode, List<List<Layer>>[] predQueue) {
         int initEmp = 0;
         for (int cid = 1; cid <= MAX_POS_COUNT; cid++) {
             if (leafCells[cid] != null && leafCells[cid].isEmptyPlaceable()) initEmp++;
@@ -1516,19 +1516,57 @@ public final class SolverEngine {
 
         double prog = (targetScore > 0) ? ((double) leafScore / targetScore) : 0.50;
         List<List<List<Layer>>> suite = (prog < 0.35) ? ROLLOUT_EARLY : (prog < 0.78 ? ROLLOUT_MID : ROLLOUT_LATE);
-        // Точное предсказание следующей руки из логов идёт ПЕРЕД синтетической выборкой:
-        // если переход известен — прокатка играет реальную будущую руку, а не модельную.
-        List<List<List<Layer>>> handsToPlay = new ArrayList<>(suite.size() + 4);
-        if (predictedNextHand != null && predictedNextHand.size() == 3) {
-            // Реальная следующая рука (таблица переходов, ~98% точность) должна
-            // весить больше синтетики: раньше она входила1 раз из17 и взгляд
-            // вперёд фактически решал сьют. Играем её4 раза из20.
-            for (int pw = 0; pw < 4; pw++) handsToPlay.add(predictedNextHand);
-        }
-        handsToPlay.addAll(suite);
-        int nHands = handsToPlay.size();
         int aliveCnt = 0;
         double rSum = 0.0;
+
+        // 1. Последовательный rollout по цепочке predictNextHand (очередь[0] -> очередь[1] -> ... до обрыва)
+        if (predQueue != null) {
+            CellState[] qcb = leafCells;
+            int qcs = leafScore;
+            for (int qi = 0; qi < predQueue.length; qi++) {
+                List<List<Layer>> qh = predQueue[qi];
+                if (qh == null || qh.size() != 3) break;
+                if (targetScore > 0 && qcs >= targetScore) {
+                    aliveCnt++;
+                    rSum += evaluateBoard(qcb, hexDist, qcs, leafScore, targetScore, 3, 3, 0, 0, mode) + 5000.0;
+                    break;
+                }
+                boolean[] used = new boolean[3];
+                boolean ok = true;
+                for (int st = 0; st < 3; st++) {
+                    if (targetScore > 0 && qcs >= targetScore) break;
+                    int bSi = -1;
+                    SimResult bSim = null;
+                    double bVal = -1e18;
+                    for (int si = 0; si < 3; si++) {
+                        if (used[si]) continue;
+                        List<Layer> card = qh.get(si);
+                        for (int cid = 1; cid <= MAX_POS_COUNT; cid++) {
+                            if (!qcb[cid].isEmptyPlaceable()) continue;
+                            SimResult sm = simulatePlaceCard(qcb, card, cid, qcs);
+                            if (!sm.valid) continue;
+                            double v = evaluateBoard(sm.newCells, hexDist, sm.finalScore, qcs, targetScore, st + 1, 3, sm.unlockedCells.size(), sm.comboBonusScore, mode);
+                            if (v > bVal) {
+                                bVal = v;
+                                bSi = si;
+                                bSim = sm;
+                            }
+                        }
+                    }
+                    if (bSim == null) { ok = false; break; }
+                    used[bSi] = true;
+                    qcb = bSim.newCells;
+                    qcs = bSim.finalScore;
+                }
+                if (!ok) break;
+                aliveCnt++;
+                rSum += evaluateBoard(qcb, hexDist, qcs, leafScore, targetScore, 3, 3, 0, 0, mode);
+            }
+        }
+
+        // 2. Синтетические стратифицированные руки — добивка хвоста
+        List<List<List<Layer>>> handsToPlay = suite;
+        int nHands = handsToPlay.size();
 
         for (int h = 0; h < nHands; h++) {
             List<List<Layer>> rh = handsToPlay.get(h);
@@ -1894,7 +1932,7 @@ public final class SolverEngine {
 
         // Build deterministic predictor queue (depth >= 6) from predictNextHand chain
         String seedHandSig = slotsSig(handToSlots(validHand));
-        buildPredictorQueue(stageNo, predNextHand, 6, curScore, seedHandSig != null ? seedHandSig : "");
+        List<List<Layer>>[] predQueue = buildPredictorQueue(stageNo, predNextHand, 6, curScore, seedHandSig != null ? seedHandSig : "");
 
         if (!finalists.get(0).isWin && rolloutLimit > 0 && !timedOut) {
             List<Node> rolloutPool = new ArrayList<>(rolloutLimit);
@@ -1918,7 +1956,7 @@ public final class SolverEngine {
                         timedOut = true;
                         break;
                     }
-                    fn.eval = evaluateRolloutLookahead(fn.cells, hexDist, fn.eval, fn.score, targetScore, mode, predNextHand);
+                    fn.eval = evaluateRolloutLookahead(fn.cells, hexDist, fn.eval, fn.score, targetScore, mode, predQueue);
                 }
                 // CRITICAL: Re-rank rolloutPool strictly among rollout-evaluated candidates so unscaled rank-#15+ nodes never hijack #1!
                 Collections.sort(rolloutPool, (a, b) -> Double.compare(b.eval, a.eval));

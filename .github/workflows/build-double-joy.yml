@@ -51,6 +51,33 @@ jobs:
           name: bench-output
           path: /tmp/bench_output.txt
 
+      - name: Сохранить bench_output.txt в ветку bench-outputs
+        if: hashFiles('double_joy_android_apk/BenchMain.java') != ''
+        env:
+          GH_TOKEN: '${{ github.token }}'
+        run: |
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin bench-outputs:refs/remotes/origin/bench-outputs 2>/dev/null || true
+          mkdir -p /tmp/bench_repo
+          if git show-ref --verify --quiet refs/remotes/origin/bench-outputs; then
+            git worktree add /tmp/bench_repo origin/bench-outputs
+            cd /tmp/bench_repo
+            git checkout -B bench-outputs
+          else
+            git worktree add --detach /tmp/bench_repo HEAD
+            cd /tmp/bench_repo
+            git checkout --orphan bench-outputs
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          cp /tmp/bench_output.txt "bench_output_${SHORT_SHA}.txt"
+          git add "bench_output_${SHORT_SHA}.txt"
+          git commit -m "bench: output for ${SHORT_SHA}"
+          git push origin bench-outputs
+          cd - >/dev/null
+          git worktree remove --force /tmp/bench_repo || true
+
       - name: Ключ подписи из секретов
         env:
           DJ_KEYSTORE_B64: '${{ secrets.DOUBLEJOY_KEYSTORE_B64 }}'
