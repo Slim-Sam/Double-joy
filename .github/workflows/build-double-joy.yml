@@ -1,0 +1,73 @@
+name: Сборка Double-joy APK (вручную)
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Тег релиза'
+        required: true
+        default: 'v1.0.48'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: doublejoy-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK 34
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'platforms;android-34' 'build-tools;34.0.0'
+
+      - name: Ключ подписи из секретов
+        env:
+          DJ_KEYSTORE_B64: '${{ secrets.DOUBLEJOY_KEYSTORE_B64 }}'
+        run: |
+          if [ -n "$DJ_KEYSTORE_B64" ]; then
+            echo "$DJ_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release-key.jks"
+            {
+              echo "DJ_KEYSTORE=$RUNNER_TEMP/release-key.jks"
+              echo "DJ_KEY_ALIAS=${{ secrets.DOUBLEJOY_KEY_ALIAS }}"
+              echo "DJ_KEY_PASSWORD=${{ secrets.DOUBLEJOY_KEY_PASSWORD }}"
+              echo "DJ_STORE_PASSWORD=${{ secrets.DOUBLEJOY_STORE_PASSWORD }}"
+              echo "SIGNING_MODE=release-secret"
+            } >> "$GITHUB_ENV"
+            echo "Подпись: release-key.jks из секретов"
+          else
+            echo "SIGNING_MODE=debug-generated" >> "$GITHUB_ENV"
+            echo "::warning::Секреты подписи не заданы — будет ОТЛАДОЧНАЯ подпись, такой APK не встанет обновлением поверх релизной сборки"
+          fi
+
+      - name: Собрать APK
+        env:
+          PROJ: '${{ github.workspace }}/double_joy_android_apk'
+        run: |
+          VER="${{ inputs.tag }}"
+          VER="${VER#v}"
+          APK_NAME="Double-joy_${VER}.apk"
+          echo "APK_PATH=$RUNNER_TEMP/$APK_NAME" >> "$GITHUB_ENV"
+          mkdir -p /home/user
+          ln -sfn "$PWD/double_joy_android_apk" /home/user/double_joy_android_apk
+          OUT_APK="$RUNNER_TEMP/$APK_NAME" bash double_joy_android_apk/build_apk.sh
+          echo "Готово: $RUNNER_TEMP/$APK_NAME (SIGNING_MODE=$SIGNING_MODE)"
+
+      - name: Прикрепить APK к релизу
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          TAG: '${{ inputs.tag }}'
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Двойная радость $TAG" --generate-notes
+          gh release upload "$TAG" "$APK_PATH" --clobber
+          gh release view "$TAG" --json assets -q '.assets[] | .name + " " + (.size|tostring) + " " + .url'
