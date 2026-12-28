@@ -3238,7 +3238,8 @@ public final class CaptureOverlayService extends Service {
             String src = hasTrafficOracle ? "traffic" : "screen";
             Map<Integer, List<SolverEngine.Layer>> waits = resolveWaitsFromTrafficOrScreen(st);
             try {
-                SolverEngine.StageCfg scfg = st.stages != null ? st.stages.get(st.stageNo) : null;
+                Map<Integer, SolverEngine.StageCfg> sMap = SolverEngine.getStages(this);
+                SolverEngine.StageCfg scfg = sMap != null ? sMap.get(st.stageNo) : null;
                 int tgt = (scfg != null) ? scfg.targetScore : 0;
                 long t0 = System.nanoTime();
                 st.lastPlan = SolverEngine.solveBestPlan(

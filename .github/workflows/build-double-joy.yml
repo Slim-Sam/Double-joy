@@ -101,10 +101,19 @@ jobs:
         run: |
           ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
           mkdir -p /tmp/app_compile_check
-          javac -cp "$ANDROID_JAR" -d /tmp/app_compile_check \
-            double_joy_android_apk/src/ru/doublejoy/solver/*.java \
+          set -o pipefail
+          if ! javac -cp "$ANDROID_JAR" -d /tmp/app_compile_check \
+            double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/HandTransitionsData.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/AppState.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/TrafficState.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/CardMasterParser.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/CaptureOverlayService.java \
             double_joy_android_apk/src/ru/snowy/traptest/GateDecoder.java \
-            double_joy_android_apk/src/ru/snowy/traptest/SocksServer.java
+            double_joy_android_apk/src/ru/snowy/traptest/SocksServer.java 2>&1 | tee /tmp/compile_check.log; then
+            echo "::error::$(tail -n 20 /tmp/compile_check.log | tr '\n' ' ')"
+            exit 1
+          fi
 
       - name: Загрузить артефакт bench_output.txt
         if: hashFiles('double_joy_android_apk/BenchMain.java') != ''
