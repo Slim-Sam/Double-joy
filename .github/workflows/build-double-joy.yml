@@ -96,6 +96,16 @@ jobs:
           java -cp "/tmp/vision_classes:$ANDROID_JAR" VisionTestMain | tee /tmp/vision_output.txt
           cat /tmp/vision_output.txt >> /tmp/bench_output.txt
 
+      - name: Compile-check Android Java sources (publish=false)
+        if: inputs.publish != true
+        run: |
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir -p /tmp/app_compile_check
+          javac -cp "$ANDROID_JAR" -d /tmp/app_compile_check \
+            double_joy_android_apk/src/ru/doublejoy/solver/*.java \
+            double_joy_android_apk/src/ru/snowy/traptest/GateDecoder.java \
+            double_joy_android_apk/src/ru/snowy/traptest/SocksServer.java
+
       - name: Загрузить артефакт bench_output.txt
         if: hashFiles('double_joy_android_apk/BenchMain.java') != ''
         uses: actions/upload-artifact@v4
