@@ -181,7 +181,7 @@ public final class CaptureOverlayService extends Service {
         ensureDefaultGeometry();
 
         startForegroundWithProjectionType();
-        boolean vpnGranted = (intent == null) || intent.getBooleanExtra("EXTRA_VPN_GRANTED", false);
+        boolean vpnGranted = (intent != null) && intent.getBooleanExtra("EXTRA_VPN_GRANTED", false);
         startTrafficCaptureOnce(vpnGranted);
 
         if (intent != null && intent.hasExtra(EXTRA_RESULT_CODE)) {
@@ -3157,6 +3157,7 @@ public final class CaptureOverlayService extends Service {
     private void startTrafficCaptureOnce(boolean vpnGranted) {
         if (trafficStarted) return;
         if (!vpnGranted) {
+            TrafficState.reset();
             TrafficState.markStopped();
             AppState.get().enqueueLogEvent("save", "ТРАФИК", "VPN запрещён — работа только по экрану", null, false);
             return;

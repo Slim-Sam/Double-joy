@@ -80,7 +80,7 @@ public final class CardMasterParser {
                 break;
             }
         }
-        if (passId > 0) {
+        if (passId >= 1001 && passId <= 1016) {
             TrafficState.updateBattle(passId, moveCounter, score, placed, window, future, nowMs);
         }
     }
