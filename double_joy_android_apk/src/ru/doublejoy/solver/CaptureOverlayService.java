@@ -3187,7 +3187,7 @@ public final class CaptureOverlayService extends Service {
             String src = (TrafficState.window != null && !TrafficState.window.isEmpty()) ? "traffic" : "screen";
             String planMsg = "Эт." + st.stageNo + " счёт=" + st.curScore + " источник=" + src;
             if (st.lastPlan != null) {
-                planMsg += " итог=" + st.lastPlan.finalScore + " пусто=" + st.lastPlan.finalEmpty;
+                planMsg += " итог=" + st.lastPlan.finalScore + " пусто=" + st.lastPlan.finalEmptyCells;
             }
             st.enqueueLogEvent("save", "ПЛАН", planMsg, null, false);
         }
