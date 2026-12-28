@@ -181,6 +181,7 @@ public final class CaptureOverlayService extends Service {
         ensureDefaultGeometry();
 
         startForegroundWithProjectionType();
+        startTrafficCaptureOnce();
 
         if (intent != null && intent.hasExtra(EXTRA_RESULT_CODE)) {
             int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0);
@@ -3146,6 +3147,45 @@ public final class CaptureOverlayService extends Service {
             }
         }
         worker.shutdownNow();
+        stopTrafficCapture();
         super.onDestroy();
+    }
+
+    private boolean trafficStarted = false;
+
+    private void startTrafficCaptureOnce() {
+        if (trafficStarted) return;
+        trafficStarted = true;
+        TrafficState.reset();
+        ru.snowy.traptest.GateDecoder.setCardMasterListener((dir, name, raw) -> {
+            try {
+                long now = System.currentTimeMillis();
+                if (name.contains("PlaceReq")) {
+                    CardMasterParser.parsePlaceReq(raw, 0, raw.length, now);
+                } else if (name.contains("ViewResp") || name.contains("PlaceResp")) {
+                    CardMasterParser.parseBattleMessage(raw, 0, raw.length, now);
+                }
+            } catch (Throwable t) {
+                android.util.Log.w("DoubleJoy", "CardMasterParser error: " + t.getMessage());
+            }
+        });
+        try {
+            Intent vpn = new Intent(this, ru.snowy.traptest.TunnelService.class);
+            vpn.setAction("ru.snowy.traptest.START");
+            startService(vpn);
+        } catch (Throwable t) {
+            android.util.Log.w("DoubleJoy", "TunnelService start failed: " + t.getMessage());
+        }
+    }
+
+    private void stopTrafficCapture() {
+        if (!trafficStarted) return;
+        trafficStarted = false;
+        try {
+            stopService(new Intent(this, ru.snowy.traptest.TunnelService.class));
+        } catch (Throwable ignored) {}
+        ru.snowy.traptest.GateDecoder.setCardMasterListener(null);
+        TrafficState.markStopped();
+        android.util.Log.i("DoubleJoy", "трафик остановлен (плашка закрыта)");
     }
 }

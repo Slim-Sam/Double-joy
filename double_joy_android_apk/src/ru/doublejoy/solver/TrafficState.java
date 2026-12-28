@@ -82,4 +82,22 @@ public final class TrafficState {
         tsMs = nowMs;
         updateSeq++;
     }
+
+    public static synchronized void reset() {
+        passId = 0;
+        moveCounter = 0;
+        score = 0;
+        tsMs = 0;
+        updateSeq = 0;
+        incomplete = true;
+        placedHands = new LinkedHashMap<>();
+        window = new ArrayList<>();
+        futureGroups = new ArrayList<>();
+        placeLog.clear();
+    }
+
+    public static synchronized void markStopped() {
+        tsMs = 0;
+        incomplete = true;
+    }
 }
