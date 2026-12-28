@@ -1,0 +1,106 @@
+import ru.doublejoy.solver.SolverEngine;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Vision test harness for real Stage 2 screenshots from 2026-12-28 session log.
+ * Runs pure-Java SolverEngine.analyzeHeaderAndHandArgb and analyzeScreenshotArgb.
+ */
+public class VisionTestMain {
+    static int[] loadArgb(String path, int[] wh) throws Exception {
+        BufferedImage img = ImageIO.read(new File(path));
+        if (img == null) throw new IllegalStateException("Cannot read image: " + path);
+        int w = img.getWidth();
+        int h = img.getHeight();
+        wh[0] = w;
+        wh[1] = h;
+        return img.getRGB(0, 0, w, h, null, 0, w);
+    }
+
+    static double borderRedDominance(int[] px, int w, int h) {
+        int band = Math.max(2, w / 30);
+        double sum = 0;
+        long cnt = 0;
+        for (int y = 0; y < h; y += 2) {
+            int row = y * w;
+            for (int x = 0; x < band; x++) {
+                int c = px[row + x];
+                int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                sum += (r - Math.max(g, b));
+                cnt++;
+            }
+            for (int x = w - band; x < w; x++) {
+                int c = px[row + x];
+                int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                sum += (r - Math.max(g, b));
+                cnt++;
+            }
+        }
+        return cnt > 0 ? sum / cnt : 0.0;
+    }
+
+    static Map<Integer, SolverEngine.StageCfg> buildMinimalStages() {
+        Map<Integer, SolverEngine.StageCfg> m = new HashMap<>();
+        int[] targets = {0, 120, 180, 300, 350, 400, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900};
+        for (int i = 1; i <= 16; i++) {
+            SolverEngine.StageCfg sc = new SolverEngine.StageCfg();
+            sc.stageNo = i;
+            sc.targetScore = targets[i];
+            m.put(i, sc);
+        }
+        return m;
+    }
+
+    static String fmtCell(List<SolverEngine.Layer> ls) {
+        if (ls == null || ls.isEmpty()) return "empty";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < ls.size(); i++) {
+            if (i > 0) sb.append("->");
+            sb.append(ls.get(i).colour).append("x").append(ls.get(i).count);
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) throws Exception {
+        Map<Integer, SolverEngine.StageCfg> stages = buildMinimalStages();
+        String[] files = {
+                "double_joy_android_apk/fixtures/stage2_017.jpg",
+                "double_joy_android_apk/fixtures/stage2_027.jpg",
+                "double_joy_android_apk/fixtures/stage2_028.jpg"
+        };
+        System.out.println("=== VisionTestMain: stage2 fixtures ===");
+        for (String f : files) {
+            int[] wh = new int[2];
+            int[] px = loadArgb(f, wh);
+            double rDom = borderRedDominance(px, wh[0], wh[1]);
+            SolverEngine.VisionOutput hh = SolverEngine.analyzeHeaderAndHandArgb(px, wh[0], wh[1], null, stages);
+            System.out.printf("%s  size=%dx%d  borderRDom=%.1f  stage=%d  score=%d  target=%d%n",
+                    new File(f).getName(), wh[0], wh[1], rDom,
+                    hh.detectedStageNo, hh.detectedScore, hh.detectedTargetScore);
+        }
+
+        // Compare board reads for 027 vs 028
+        int[] wh27 = new int[2], wh28 = new int[2];
+        int[] px27 = loadArgb(files[1], wh27);
+        int[] px28 = loadArgb(files[2], wh28);
+        SolverEngine.StageCfg st2 = stages.get(2);
+        SolverEngine.VisionOutput b27 = SolverEngine.analyzeScreenshotArgb(px27, wh27[0], wh27[1], st2, 22, 0, null, null, stages);
+        SolverEngine.VisionOutput b28 = SolverEngine.analyzeScreenshotArgb(px28, wh28[0], wh28[1], st2, 22, 0, null, null, stages);
+        int diffs = 0;
+        for (int c = 1; c < Math.min(b27.boardLayers.size(), b28.boardLayers.size()); c++) {
+            String s27 = fmtCell(b27.boardLayers.get(c));
+            String s28 = fmtCell(b28.boardLayers.get(c));
+            if (!s27.equals(s28)) {
+                diffs++;
+                System.out.printf("  DIFF cell#%d: 027=[%s] vs 028=[%s]%n", c, s27, s28);
+            }
+        }
+        System.out.printf("BOARD_DIFF_027_VS_028=%d%n", diffs);
+        System.out.println("VISION_TEST_DONE=1");
+    }
+}
