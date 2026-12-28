@@ -1518,7 +1518,7 @@ public final class CaptureOverlayService extends Service {
                             st.cells, waits1, st.curScore, stg.targetScore, effectiveMode, st.stageNo, st.justScannedStage
                     );
                     long ms1 = (System.nanoTime() - t0_1) / 1_000_000L;
-                    logPlanLine(st, effectiveMode, lastBoardSource, st.lastPlan, ms1);
+                    logPlanLine(st, effectiveMode, "screen", st.lastPlan, ms1);
                     // Прогноз следующей руки — обновляется при каждом расчёте (все режимы).
                     st.lastPredHandText = (st.lastPlan != null && st.lastPlan.predictedHandText != null)
                             ? st.lastPlan.predictedHandText : "";
@@ -2087,7 +2087,7 @@ public final class CaptureOverlayService extends Service {
                                         st.cells, waits2, st.curScore, stgTarget, st.mode, st.stageNo, false
                                 );
                                 long ms2 = (System.nanoTime() - t0_2) / 1_000_000L;
-                                logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms2);
+                                logPlanLine(st, st.mode, "screen", st.lastPlan, ms2);
                             }
                             st.hasPendingNativeUpdate = true;
                         }
@@ -3185,16 +3185,22 @@ public final class CaptureOverlayService extends Service {
         if (TrafficState.placedHands.isEmpty() && TrafficState.placeLog.isEmpty()) {
             return false;
         }
-        SolverEngine.CellState[] board = SolverEngine.cloneBoard(st.cells);
+        SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
         if (board == null) return false;
         int simScore = 0;
         int applied = 0;
         java.util.Set<Integer> seenSeq = new java.util.HashSet<>();
         for (TrafficState.PlaceLogEntry pr : TrafficState.placeLog) {
             if (pr == null || !seenSeq.add(pr.seq)) continue;
-            TrafficState.HandEntry he = TrafficState.placedHands.get(pr.seq);
-            if (he == null || he.layers == null || he.layers.isEmpty()) continue;
-            SolverEngine.SimResult sr = SolverEngine.simulatePlaceCard(board, he.layers, pr.cellId, simScore);
+            List<SolverEngine.Layer> layers = (pr.layers != null && !pr.layers.isEmpty()) ? pr.layers : null;
+            if (layers == null) {
+                TrafficState.HandEntry he = TrafficState.placedHands.get(pr.seq);
+                if (he != null && he.layers != null && !he.layers.isEmpty()) {
+                    layers = he.layers;
+                }
+            }
+            if (layers == null) continue;
+            SolverEngine.SimResult sr = SolverEngine.simulatePlaceCard(board, layers, pr.cellId, simScore);
             if (sr != null && sr.newCells != null) {
                 board = sr.newCells;
                 simScore = sr.finalScore;

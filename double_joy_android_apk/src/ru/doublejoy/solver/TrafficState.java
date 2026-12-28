@@ -27,12 +27,18 @@ public final class TrafficState {
         public final int cellId;
         public final String mergeStr;
         public final long tsMs;
+        public final List<SolverEngine.Layer> layers;
 
         public PlaceLogEntry(int seq, int cellId, String mergeStr, long tsMs) {
+            this(seq, cellId, mergeStr, tsMs, null);
+        }
+
+        public PlaceLogEntry(int seq, int cellId, String mergeStr, long tsMs, List<SolverEngine.Layer> layers) {
             this.seq = seq;
             this.cellId = cellId;
             this.mergeStr = mergeStr != null ? mergeStr : "";
             this.tsMs = tsMs;
+            this.layers = layers != null ? new ArrayList<>(layers) : new ArrayList<>();
         }
     }
 
@@ -72,7 +78,22 @@ public final class TrafficState {
     }
 
     public static synchronized void recordPlaceReq(int seq, int cellId, String mergeStr, long nowMs) {
-        placeLog.add(new PlaceLogEntry(seq, cellId, mergeStr, nowMs));
+        List<SolverEngine.Layer> capturedLayers = null;
+        if (window != null) {
+            for (HandEntry he : window) {
+                if (he != null && he.seq == seq && he.layers != null && !he.layers.isEmpty()) {
+                    capturedLayers = new ArrayList<>(he.layers);
+                    break;
+                }
+            }
+        }
+        if (capturedLayers == null && placedHands != null) {
+            HandEntry he = placedHands.get(seq);
+            if (he != null && he.layers != null && !he.layers.isEmpty()) {
+                capturedLayers = new ArrayList<>(he.layers);
+            }
+        }
+        placeLog.add(new PlaceLogEntry(seq, cellId, mergeStr, nowMs, capturedLayers));
         tsMs = nowMs;
         updateSeq++;
     }
