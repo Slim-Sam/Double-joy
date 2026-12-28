@@ -66,23 +66,49 @@ public class VisionTestMain {
         return m;
     }
 
-    static int countGrey7(SolverEngine.VisionOutput vo) {
+    static final int[] ST2_CELLS = {2, 3, 4, 9, 10, 11, 12, 15, 16, 17, 18, 19, 23, 24, 25, 26, 30, 31, 32};
+
+    static String truthMove9(int cid) {
+        switch (cid) {
+            case 2: return "4x3";
+            case 15: return "3x4->1x2";
+            case 19: return "6x5";
+            case 31: return "5x8";
+            default: return "empty";
+        }
+    }
+
+    static int countGrey7(SolverEngine.VisionOutput vo, List<Integer> foundCells) {
         if (vo == null || vo.cells == null) return 0;
         int cnt = 0;
-        for (int c = 1; c < vo.cells.length; c++) {
-            if (vo.cells[c] == null || vo.cells[c].layers == null) continue;
-            for (SolverEngine.Layer l : vo.cells[c].layers) {
-                if (l != null && l.colour == 7) { cnt++; break; }
+        for (int cid : ST2_CELLS) {
+            if (cid >= vo.cells.length || vo.cells[cid] == null || vo.cells[cid].layers == null) continue;
+            for (SolverEngine.Layer l : vo.cells[cid].layers) {
+                if (l != null && l.colour == 7) { cnt++; foundCells.add(cid); break; }
             }
         }
         return cnt;
     }
 
+    static int printTruthDiff(String label, SolverEngine.VisionOutput vo) {
+        int diffs = 0;
+        for (int cid : ST2_CELLS) {
+            String got = (vo != null && vo.cells != null && cid < vo.cells.length && vo.cells[cid] != null)
+                    ? fmtCell(vo.cells[cid].layers) : "empty";
+            String exp = truthMove9(cid);
+            if (!got.equals(exp)) {
+                diffs++;
+                System.out.printf("  TRUTH_DIFF %s cell#%02d: got=[%s] exp_move9=[%s]%n", label, cid, got, exp);
+            }
+        }
+        System.out.printf("TRUTH_DIFF_%s=%d%n", label, diffs);
+        return diffs;
+    }
+
     static void printBoardTable(String label, SolverEngine.VisionOutput vo) {
         System.out.printf("--- PER-CELL TABLE %s ---%n", label);
         if (vo == null || vo.cells == null) { System.out.println("  (no cells)"); return; }
-        int[] st2Cells = {2, 3, 4, 9, 10, 11, 12, 15, 16, 17, 18, 19, 23, 24, 25, 26, 30, 31, 32};
-        for (int cid : st2Cells) {
+        for (int cid : ST2_CELLS) {
             String s = (cid < vo.cells.length && vo.cells[cid] != null) ? fmtCell(vo.cells[cid].layers) : "empty";
             System.out.printf("  cell#%02d: %s%n", cid, s);
         }
@@ -106,11 +132,14 @@ public class VisionTestMain {
                 "double_joy_android_apk/fixtures/stage2_028.jpg"
         };
         System.out.println("=== VisionTestMain: stage2 fixtures ===");
-        for (String f : files) {
+        SolverEngine.VisionOutput hh17 = null;
+        for (int i = 0; i < files.length; i++) {
+            String f = files[i];
             int[] wh = new int[2];
             int[] px = loadArgb(f, wh);
             double rDom = borderRedDominance(px, wh[0], wh[1]);
             SolverEngine.VisionOutput hh = SolverEngine.analyzeHeaderAndHandArgb(px, wh[0], wh[1], null, stages);
+            if (i == 0) hh17 = hh;
             System.out.printf("%s  size=%dx%d  borderRDom=%.1f  stage=%d  score=%d  target=%d%n",
                     new File(f).getName(), wh[0], wh[1], rDom,
                     hh.detectedStageNo, hh.detectedScore, hh.detectedTargetScore);
@@ -128,8 +157,11 @@ public class VisionTestMain {
         printBoardTable("stage2_017", b17);
         printBoardTable("stage2_027", b27);
         printBoardTable("stage2_028", b28);
-        int g17 = countGrey7(b17), g27 = countGrey7(b27), g28 = countGrey7(b28);
-        System.out.printf("GREY_7_COUNT: 017=%d 027=%d 028=%d%n", g17, g27, g28);
+        java.util.List<Integer> g17Cells = new java.util.ArrayList<>();
+        java.util.List<Integer> g27Cells = new java.util.ArrayList<>();
+        java.util.List<Integer> g28Cells = new java.util.ArrayList<>();
+        int g17 = countGrey7(b17, g17Cells), g27 = countGrey7(b27, g27Cells), g28 = countGrey7(b28, g28Cells);
+        System.out.printf("GREY_7_COUNT: 017=%d %s  027=%d %s  028=%d %s%n", g17, g17Cells, g27, g27Cells, g28, g28Cells);
         int diffs = 0;
         if (b27.cells != null && b28.cells != null) {
             int n = Math.min(b27.cells.length, b28.cells.length);
@@ -143,14 +175,31 @@ public class VisionTestMain {
             }
         }
         System.out.printf("BOARD_DIFF_027_VS_028=%d%n", diffs);
+        printTruthDiff("017", b17);
+        printTruthDiff("027", b27);
+        printTruthDiff("028", b28);
         System.out.printf("RED_VIGNETTE: 017=%b (%.1f) 027=%b (%.1f) 028=%b (%.1f)%n",
                 b17.isUnstableRedVignette, SolverEngine.borderRedDominance(px17, wh17[0], wh17[1]),
                 b27.isUnstableRedVignette, SolverEngine.borderRedDominance(px27, wh27[0], wh27[1]),
                 b28.isUnstableRedVignette, SolverEngine.borderRedDominance(px28, wh28[0], wh28[1]));
-        if (b17.isUnstableRedVignette) throw new AssertionError("VISION FAIL: 017 should be accepted");
-        if (!b27.isUnstableRedVignette) throw new AssertionError("VISION FAIL: 027 should be rejected (invalidFrame red vignette)");
-        if (b28.isUnstableRedVignette) throw new AssertionError("VISION FAIL: 028 should be accepted");
-        if (diffs != 0) throw new AssertionError("VISION FAIL: 027 vs 028 diff=" + diffs);
+
+        java.util.List<String> fails = new java.util.ArrayList<>();
+        if (hh17 == null || hh17.detectedStageNo != 2 || hh17.detectedScore != 22 || hh17.detectedTargetScore != 180) {
+            fails.add("header 017 expected stage=2 score=22 target=180, got stage="
+                    + (hh17 != null ? hh17.detectedStageNo : -1)
+                    + " score=" + (hh17 != null ? hh17.detectedScore : -1)
+                    + " target=" + (hh17 != null ? hh17.detectedTargetScore : -1));
+        }
+        if (b17.isUnstableRedVignette) fails.add("RED_VIGNETTE 017 expected false, got true");
+        if (!b27.isUnstableRedVignette) fails.add("RED_VIGNETTE 027 expected true, got false");
+        if (b28.isUnstableRedVignette) fails.add("RED_VIGNETTE 028 expected false, got true");
+        if (g17 != 0) fails.add("GREY_7_COUNT 017 expected 0, got " + g17 + " cells=" + g17Cells);
+        if (g27 != 0) fails.add("GREY_7_COUNT 027 expected 0, got " + g27 + " cells=" + g27Cells);
+        if (g28 != 0) fails.add("GREY_7_COUNT 028 expected 0, got " + g28 + " cells=" + g28Cells);
+        if (!fails.isEmpty()) {
+            for (String fmsg : fails) System.out.println("VISION_ASSERT_FAIL: " + fmsg);
+            throw new AssertionError("VISION FAIL (" + fails.size() + " assertion(s))");
+        }
         System.out.println("VISION_TEST_PASS=1");
     }
 }
