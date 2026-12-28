@@ -44,7 +44,7 @@ public final class MainActivity extends Activity {
 
     private static final int REQ_OVERLAY_PERM = 201;
     private static final int REQ_MEDIA_PROJECTION = 202;
-    private static final int REQ_VPN = 203;
+    private static final int REQ_VPN = 206;
     private int pendingProjResultCode = 0;
     private Intent pendingProjData = null;
     private static final int REQ_FILE_CHOOSER = 203;
