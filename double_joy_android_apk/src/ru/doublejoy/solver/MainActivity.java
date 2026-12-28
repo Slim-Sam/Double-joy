@@ -222,10 +222,11 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void startOverlayWithProjection(int resultCode, Intent data) {
+    private void startOverlayWithProjection(int resultCode, Intent data, boolean vpnGranted) {
         Intent svc = new Intent(this, CaptureOverlayService.class);
         svc.putExtra(CaptureOverlayService.EXTRA_RESULT_CODE, resultCode);
         svc.putExtra(CaptureOverlayService.EXTRA_RESULT_DATA, data);
+        svc.putExtra("EXTRA_VPN_GRANTED", vpnGranted);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(svc);
         } else {
@@ -252,17 +253,19 @@ public final class MainActivity extends Activity {
                 if (vpnIntent != null) {
                     startActivityForResult(vpnIntent, REQ_VPN);
                 } else {
-                    startOverlayWithProjection(pendingProjResultCode, pendingProjData);
+                    startOverlayWithProjection(pendingProjResultCode, pendingProjData, true);
                 }
             } else {
                 Toast.makeText(this, "Захват экрана отменён", Toast.LENGTH_SHORT).show();
             }
         } else if (requestCode == REQ_VPN) {
-            if (resultCode != RESULT_OK) {
+            boolean vpnOk = (resultCode == RESULT_OK);
+            if (!vpnOk) {
                 android.util.Log.i("DoubleJoy", "VPN не разрешён, трафик выключен");
+                AppState.get().enqueueLogEvent("save", "ТРАФИК", "VPN не разрешён, трафик выключен");
             }
             if (pendingProjData != null) {
-                startOverlayWithProjection(pendingProjResultCode, pendingProjData);
+                startOverlayWithProjection(pendingProjResultCode, pendingProjData, vpnOk);
             }
         } else if (requestCode == REQ_FILE_CHOOSER) {
             if (filePathCallback != null) {

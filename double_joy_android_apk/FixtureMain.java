@@ -90,14 +90,7 @@ public class FixtureMain {
                 byte[] raw = hexToBytes(parts[3]);
                 pkts++;
                 ts += 100L;
-                if (name.contains("PlaceReq")) {
-                    CardMasterParser.parsePlaceReq(raw, 0, raw.length, ts);
-                } else if (name.contains("ViewResp") || name.contains("PlaceResp")) {
-                    int[] f1 = extractOuterF1(raw);
-                    if (f1 != null) {
-                        CardMasterParser.parseBattleMessage(raw, f1[0], f1[1], ts);
-                    }
-                }
+                CardMasterParser.dispatch(name, raw, ts);
             }
         }
 

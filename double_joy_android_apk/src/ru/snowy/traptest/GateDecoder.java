@@ -24,7 +24,7 @@ import java.util.zip.GZIPInputStream;
  *   p = ((c ^ X) - A) & 255, (X7, A7) from idx — see tools/traffic/DECRYPT_GUIDE.md.
  * ContinueResp bodies are gzip after decryption.
  */
-final class GateDecoder {
+public final class GateDecoder {
     private final Consumer<String> logger;
     private final ByteArrayOutputStream pendUp = new ByteArrayOutputStream();
     private final ByteArrayOutputStream pendDown = new ByteArrayOutputStream();

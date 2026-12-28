@@ -178,6 +178,71 @@ public final class CardMasterParser {
         return (colour > 0 && count > 0) ? new SolverEngine.Layer(colour, count) : null;
     }
 
+    /** Extract outer field 1 (battle message) from CardMasterViewRespS2C / PlaceRespS2C / InfoRespS2C / Push. */
+    public static int[] extractOuterF1(byte[] b, int off, int end) {
+        int p = off;
+        while (p < end) {
+            long[] tag = readVarint(b, p, end);
+            if (tag == null) break;
+            p = (int) tag[1];
+            int fn = (int) (tag[0] >>> 3);
+            int wt = (int) (tag[0] & 7);
+            if (wt == 2) {
+                long[] ln = readVarint(b, p, end);
+                if (ln == null) break;
+                int s = (int) ln[1];
+                int e = s + (int) ln[0];
+                if (fn == 1 && e <= end) return new int[]{s, e};
+                p = e;
+            } else if (wt == 0) {
+                long[] v = readVarint(b, p, end);
+                if (v == null) break;
+                p = (int) v[1];
+            } else if (wt == 5) p += 4;
+            else if (wt == 1) p += 8;
+            else break;
+        }
+        return null;
+    }
+
+    /**
+     * Single shared dispatch used by both live CaptureOverlayService and FixtureMain.
+     * Returns a short log summary line (or null if packet is ignored).
+     */
+    public static String dispatch(String name, byte[] raw, long nowMs) {
+        if (name == null || raw == null || raw.length == 0) return null;
+        if (name.contains("PlaceReq")) {
+            long prevSeq = TrafficState.updateSeq;
+            parsePlaceReq(raw, 0, raw.length, nowMs);
+            if (TrafficState.updateSeq != prevSeq && !TrafficState.placeLog.isEmpty()) {
+                TrafficState.PlaceLogEntry last = TrafficState.placeLog.get(TrafficState.placeLog.size() - 1);
+                return "PlaceReq seq" + last.seq + "->cell" + last.cellId
+                        + (last.mergeStr.isEmpty() ? "" : " merge=" + last.mergeStr);
+            }
+            return null;
+        }
+        if (name.contains("ViewResp") || name.contains("PlaceResp")
+                || name.contains("InfoResp") || name.contains("Push")) {
+            int[] f1 = extractOuterF1(raw, 0, raw.length);
+            if (f1 != null) {
+                long prevSeq = TrafficState.updateSeq;
+                parseBattleMessage(raw, f1[0], f1[1], nowMs);
+                if (TrafficState.updateSeq != prevSeq) {
+                    StringBuilder wseq = new StringBuilder();
+                    for (int i = 0; i < TrafficState.window.size(); i++) {
+                        if (i > 0) wseq.append(",");
+                        wseq.append("#").append(TrafficState.window.get(i).seq);
+                    }
+                    return "battle pass=" + TrafficState.passId
+                            + " move=" + TrafficState.moveCounter
+                            + " score=" + TrafficState.score
+                            + " win=[" + wseq + "]";
+                }
+            }
+        }
+        return null;
+    }
+
     public static void parsePlaceReq(byte[] data, int off, int end, long nowMs) {
         int cellId = 0;
         int seq = 0;
