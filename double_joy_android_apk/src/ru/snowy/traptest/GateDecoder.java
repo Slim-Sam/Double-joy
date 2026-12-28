@@ -472,6 +472,16 @@ final class GateDecoder {
     // режет поля (60 шт. + hex 192B), а состав отрядов и герои нужны целиком.
     // CardMaster («Двойная радость»): пакеты маленькие (~250B), но generic-обрезка
     // на 192B срезала хвост очереди рук (f11) в PlaceResp/ViewResp — нужен полный hex.
+    public interface CardMasterListener {
+        void onPacket(String dir, String name, byte[] raw);
+    }
+
+    private static volatile CardMasterListener sCardMasterListener = null;
+
+    public static void setCardMasterListener(CardMasterListener listener) {
+        sCardMasterListener = listener;
+    }
+
     private void dumpFullHex(String dir, int idx, String name, byte[] plain) {
         if (!name.contains("PlayerOwnedMarch") && !name.contains("FormationInfo")
                 && !name.contains("EyGameLoginResp") && !name.contains("GetAllEquipment")
@@ -492,6 +502,10 @@ final class GateDecoder {
             }
         }
         scanHorde28(dir, name, raw);
+        CardMasterListener l = sCardMasterListener;
+        if (l != null && name != null && name.contains("CardMaster")) {
+            try { l.onPacket(dir, name, raw); } catch (Throwable ignored) {}
+        }
         String hex = hexHead(raw, raw.length);
         int chunk = 6000;
         int parts = (hex.length() + chunk - 1) / chunk;

@@ -60,6 +60,21 @@ jobs:
           echo "HEAD_SHA=$(git -C /tmp/bench_before_wt rev-parse HEAD)" | tee -a /tmp/bench_output_510fac2.txt
           git worktree remove --force /tmp/bench_before_wt || true
 
+      - name: Фикстура CardMasterParser (stage 1002)
+        if: hashFiles('double_joy_android_apk/FixtureMain.java') != ''
+        run: |
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir -p /tmp/fixture_classes
+          javac -cp "$ANDROID_JAR" -d /tmp/fixture_classes \
+            double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/HandTransitionsData.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/AppState.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/TrafficState.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/CardMasterParser.java \
+            double_joy_android_apk/FixtureMain.java
+          java -cp "/tmp/fixture_classes:$ANDROID_JAR" FixtureMain | tee /tmp/fixture_output.txt
+          cat /tmp/fixture_output.txt >> /tmp/bench_output.txt
+
       - name: Загрузить артефакт bench_output.txt
         if: hashFiles('double_joy_android_apk/BenchMain.java') != ''
         uses: actions/upload-artifact@v4
