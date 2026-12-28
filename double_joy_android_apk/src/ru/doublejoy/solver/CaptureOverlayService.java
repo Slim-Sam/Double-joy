@@ -3168,17 +3168,28 @@ public final class CaptureOverlayService extends Service {
         AppState st = AppState.get();
         boolean changed = false;
         if (targetStage != st.stageNo) {
-            st.stageNo = targetStage;
+            try { st.changeStage(this, targetStage); } catch (Throwable t) { st.stageNo = targetStage; }
             st.curScore = Math.max(0, TrafficState.score);
+            st.lastPlan = null;
             autoStageSynced = true;
             changed = true;
             st.enqueueLogEvent("save", "ТРАФИК", "этап из трафика: Эт." + targetStage + " (score=" + st.curScore + ")", null, false);
+            if (TrafficState.moveCounter > 0) {
+                TrafficState.incomplete = true;
+                st.enqueueLogEvent("save", "ТРАФИК", "доска неполная, привязка по экрану ещё не сделана", null, false);
+            }
         } else if (TrafficState.score >= 0 && TrafficState.score != st.curScore) {
             st.curScore = TrafficState.score;
             changed = true;
         }
         if (changed) {
             try { refreshOverlayUi(); } catch (Throwable ignored) {}
+            String src = (TrafficState.window != null && !TrafficState.window.isEmpty()) ? "traffic" : "screen";
+            String planMsg = "Эт." + st.stageNo + " счёт=" + st.curScore + " источник=" + src;
+            if (st.lastPlan != null) {
+                planMsg += " итог=" + st.lastPlan.finalScore + " пусто=" + st.lastPlan.finalEmpty;
+            }
+            st.enqueueLogEvent("save", "ПЛАН", planMsg, null, false);
         }
     }
 
