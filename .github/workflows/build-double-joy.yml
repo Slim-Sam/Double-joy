@@ -100,7 +100,8 @@ jobs:
         if: inputs.publish != true
         run: |
           ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
-          mkdir -p /tmp/app_compile_check
+          mkdir -p /tmp/app_compile_check /tmp/stubs/ru/snowy/traptest
+          echo 'package ru.snowy.traptest; public class TunnelService extends android.net.VpnService {}' > /tmp/stubs/ru/snowy/traptest/TunnelService.java
           set -o pipefail
           if ! javac -cp "$ANDROID_JAR" -d /tmp/app_compile_check \
             double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java \
@@ -110,7 +111,8 @@ jobs:
             double_joy_android_apk/src/ru/doublejoy/solver/CardMasterParser.java \
             double_joy_android_apk/src/ru/doublejoy/solver/CaptureOverlayService.java \
             double_joy_android_apk/src/ru/snowy/traptest/GateDecoder.java \
-            double_joy_android_apk/src/ru/snowy/traptest/SocksServer.java 2>&1 | tee /tmp/compile_check.log; then
+            double_joy_android_apk/src/ru/snowy/traptest/SocksServer.java \
+            /tmp/stubs/ru/snowy/traptest/TunnelService.java 2>&1 | tee /tmp/compile_check.log; then
             echo "::error::$(tail -n 20 /tmp/compile_check.log | tr '\n' ' ')"
             exit 1
           fi

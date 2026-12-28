@@ -3170,7 +3170,7 @@ public final class CaptureOverlayService extends Service {
     private boolean trafficStarted = false;
     private boolean trafficStopLogged = false;
     private boolean autoStageSynced = false;
-    private int lastHandledTrafficSeq = -1;
+    private long lastHandledTrafficSeq = -1L;
 
     private Map<Integer, List<SolverEngine.Layer>> resolveWaitsFromTrafficOrScreen(AppState st) {
         if (TrafficState.window != null && !TrafficState.window.isEmpty()) {
@@ -3227,7 +3227,7 @@ public final class CaptureOverlayService extends Service {
             st.curScore = TrafficState.score;
             changed = true;
         }
-        int seq = TrafficState.updateSeq;
+        long seq = TrafficState.updateSeq;
         if (seq != lastHandledTrafficSeq && st.cells != null) {
             lastHandledTrafficSeq = seq;
             changed = true;
