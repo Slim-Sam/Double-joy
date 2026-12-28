@@ -174,7 +174,7 @@ public class VisionTestMain {
             System.out.printf("PHONE_PATH_%s: rotationDeg=%d invalidFrame=%b diffs=%d occFull=%d%n",
                     label, res.rotationDeg, res.invalidFrame, diffCount, occFull);
             if (res.diffs != null) {
-                for (SolverEngine.BoardCellDiff d : res.diffs) {
+                for (SolverEngine.CellDiff d : res.diffs) {
                     System.out.printf("  PHONE_DIFF_%s cell#%02d: app=[%s] game=[%s]%n",
                             label, d.cellId, fmtCell(d.appLayers), fmtCell(d.gameLayers));
                 }
