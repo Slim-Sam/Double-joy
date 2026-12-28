@@ -3157,16 +3157,19 @@ public final class CaptureOverlayService extends Service {
         if (trafficStarted) return;
         trafficStarted = true;
         TrafficState.reset();
-        ru.snowy.traptest.GateDecoder.setCardMasterListener((dir, name, raw) -> {
-            try {
-                long now = System.currentTimeMillis();
-                if (name.contains("PlaceReq")) {
-                    CardMasterParser.parsePlaceReq(raw, 0, raw.length, now);
-                } else if (name.contains("ViewResp") || name.contains("PlaceResp")) {
-                    CardMasterParser.parseBattleMessage(raw, 0, raw.length, now);
+        ru.snowy.traptest.GateDecoder.setCardMasterListener(new ru.snowy.traptest.GateDecoder.CardMasterListener() {
+            @Override
+            public void onPacket(String dir, String name, byte[] raw) {
+                try {
+                    long now = System.currentTimeMillis();
+                    if (name.contains("PlaceReq")) {
+                        CardMasterParser.parsePlaceReq(raw, 0, raw.length, now);
+                    } else if (name.contains("ViewResp") || name.contains("PlaceResp")) {
+                        CardMasterParser.parseBattleMessage(raw, 0, raw.length, now);
+                    }
+                } catch (Throwable t) {
+                    android.util.Log.w("DoubleJoy", "CardMasterParser error: " + t.getMessage());
                 }
-            } catch (Throwable t) {
-                android.util.Log.w("DoubleJoy", "CardMasterParser error: " + t.getMessage());
             }
         });
         try {
