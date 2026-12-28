@@ -2437,8 +2437,8 @@ public final class SolverEngine {
     ) {
         int[] hsv = rgbToHsvOpenCv(r, g, b);
         // Для новогодней палитры (gameId==2) цвет #7 — серый (75,84,100), S≈64.
-        // Проверяем близость к серому прототипу ДО отсечки hsv[1] < 65, без слагаемого по оттенку.
-        if (activeGameId == 2 && hsv[1] < 75 && hsv[2] >= (capMode ? 65 : 70)) {
+        // Проверяем близость к серому прототипу ДО отсечки hsv[1] < 65, без условия по S и без hue-терма.
+        if (activeGameId == 2 && hsv[2] >= (capMode ? 65 : 70)) {
             double dCap7 = Math.sqrt(
                     Math.pow(r - capProto[7][0], 2) +
                     Math.pow(g - capProto[7][1], 2) +
@@ -2458,6 +2458,7 @@ public final class SolverEngine {
         int bestCid = 1;
         double bestLoss = 1e18;
         for (int cid = 1; cid <= 8; cid++) {
+            if (activeGameId == 2 && cid == 7) continue;
             double dCap = Math.sqrt(
                     Math.pow(r - capProto[cid][0], 2) +
                     Math.pow(g - capProto[cid][1], 2) +
@@ -2469,9 +2470,9 @@ public final class SolverEngine {
                     Math.pow(b - sideProto[cid][2], 2)
             );
             double rgbD = capMode ? dCap : Math.min(dSide, 0.85 * dCap + 12.0);
-            double dh = (activeGameId == 2 && cid == 7) ? 0.0 : Math.abs(hsv[0] - hueProto[cid]);
+            double dh = Math.abs(hsv[0] - hueProto[cid]);
             dh = Math.min(dh, 180.0 - dh);
-            double loss = (activeGameId == 2 && cid == 7) ? rgbD : (rgbD + 2.8 * dh);
+            double loss = rgbD + 2.8 * dh;
             if (loss < bestLoss) {
                 bestLoss = loss;
                 bestCid = cid;
