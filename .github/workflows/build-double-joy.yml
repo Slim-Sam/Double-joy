@@ -89,7 +89,11 @@ jobs:
           fi
           cp /tmp/bench_output.txt "bench_output_${SHORT_SHA}.txt"
           git add "bench_output_${SHORT_SHA}.txt"
-          git commit -m "bench: output for ${SHORT_SHA}"
+          if [ -f /tmp/bench_output_510fac2.txt ]; then
+            cp /tmp/bench_output_510fac2.txt "bench_output_510fac2.txt"
+            git add "bench_output_510fac2.txt"
+          fi
+          git commit -m "bench: output for ${SHORT_SHA} + baseline 510fac2"
           git push origin bench-outputs
           cd - >/dev/null
           git worktree remove --force /tmp/bench_repo || true
