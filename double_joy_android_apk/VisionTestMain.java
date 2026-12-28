@@ -51,9 +51,41 @@ public class VisionTestMain {
             SolverEngine.StageCfg sc = new SolverEngine.StageCfg();
             sc.stageNo = i;
             sc.targetScore = targets[i];
+            if (i == 2) {
+                // Real stage 2 cells from double_joy_android_apk/assets/stages_config.json (boardId=511, 19 cells)
+                sc.boardId = 511;
+                int[] st2Cells = {2, 3, 4, 9, 10, 11, 12, 15, 16, 17, 18, 19, 23, 24, 25, 26, 30, 31, 32};
+                for (int cid : st2Cells) {
+                    SolverEngine.StageCellCfg cc = new SolverEngine.StageCellCfg();
+                    cc.cellId = cid;
+                    sc.cells.add(cc);
+                }
+            }
             m.put(i, sc);
         }
         return m;
+    }
+
+    static int countGrey7(SolverEngine.VisionOutput vo) {
+        if (vo == null || vo.cells == null) return 0;
+        int cnt = 0;
+        for (int c = 1; c < vo.cells.length; c++) {
+            if (vo.cells[c] == null || vo.cells[c].layers == null) continue;
+            for (SolverEngine.Layer l : vo.cells[c].layers) {
+                if (l != null && l.colour == 7) { cnt++; break; }
+            }
+        }
+        return cnt;
+    }
+
+    static void printBoardTable(String label, SolverEngine.VisionOutput vo) {
+        System.out.printf("--- PER-CELL TABLE %s ---%n", label);
+        if (vo == null || vo.cells == null) { System.out.println("  (no cells)"); return; }
+        int[] st2Cells = {2, 3, 4, 9, 10, 11, 12, 15, 16, 17, 18, 19, 23, 24, 25, 26, 30, 31, 32};
+        for (int cid : st2Cells) {
+            String s = (cid < vo.cells.length && vo.cells[cid] != null) ? fmtCell(vo.cells[cid].layers) : "empty";
+            System.out.printf("  cell#%02d: %s%n", cid, s);
+        }
     }
 
     static String fmtCell(List<SolverEngine.Layer> ls) {
@@ -93,6 +125,11 @@ public class VisionTestMain {
         SolverEngine.VisionOutput b17 = SolverEngine.analyzeScreenshotArgb(px17, wh17[0], wh17[1], st2, 22, 0, null, null, stages);
         SolverEngine.VisionOutput b27 = SolverEngine.analyzeScreenshotArgb(px27, wh27[0], wh27[1], st2, 22, 0, null, null, stages);
         SolverEngine.VisionOutput b28 = SolverEngine.analyzeScreenshotArgb(px28, wh28[0], wh28[1], st2, 22, 0, null, null, stages);
+        printBoardTable("stage2_017", b17);
+        printBoardTable("stage2_027", b27);
+        printBoardTable("stage2_028", b28);
+        int g17 = countGrey7(b17), g27 = countGrey7(b27), g28 = countGrey7(b28);
+        System.out.printf("GREY_7_COUNT: 017=%d 027=%d 028=%d%n", g17, g27, g28);
         int diffs = 0;
         if (b27.cells != null && b28.cells != null) {
             int n = Math.min(b27.cells.length, b28.cells.length);
