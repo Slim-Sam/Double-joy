@@ -3222,6 +3222,14 @@ public final class CaptureOverlayService extends Service {
             android.util.Log.w("DoubleJoy", msg);
             AppState.get().enqueueLogEvent("save", "ТРАФИК", msg, null, false);
         }
+        // Fallback: if no battle packet arrives within 3.5s, trigger one automatic screen scan (allowStageDetect=true).
+        analysisHandler.postDelayed(() -> {
+            if (!autoStageSynced && TrafficState.passId < 1001 && sActiveService == this) {
+                autoStageSynced = true;
+                AppState.get().enqueueLogEvent("save", "ТРАФИК", "battle не пришёл за 3.5с — автоскан экрана (Этап)", null, false);
+                try { triggerScreenScan(false); } catch (Throwable ignored) {}
+            }
+        }, 3500L);
     }
 
     private void stopTrafficCapture() {

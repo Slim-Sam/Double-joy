@@ -84,11 +84,13 @@ public class VisionTestMain {
                     hh.detectedStageNo, hh.detectedScore, hh.detectedTargetScore);
         }
 
-        // Compare board reads for 027 vs 028
-        int[] wh27 = new int[2], wh28 = new int[2];
+        // Compare board reads for 017, 027 vs 028
+        int[] wh17 = new int[2], wh27 = new int[2], wh28 = new int[2];
+        int[] px17 = loadArgb(files[0], wh17);
         int[] px27 = loadArgb(files[1], wh27);
         int[] px28 = loadArgb(files[2], wh28);
         SolverEngine.StageCfg st2 = stages.get(2);
+        SolverEngine.VisionOutput b17 = SolverEngine.analyzeScreenshotArgb(px17, wh17[0], wh17[1], st2, 22, 0, null, null, stages);
         SolverEngine.VisionOutput b27 = SolverEngine.analyzeScreenshotArgb(px27, wh27[0], wh27[1], st2, 22, 0, null, null, stages);
         SolverEngine.VisionOutput b28 = SolverEngine.analyzeScreenshotArgb(px28, wh28[0], wh28[1], st2, 22, 0, null, null, stages);
         int diffs = 0;
@@ -104,11 +106,13 @@ public class VisionTestMain {
             }
         }
         System.out.printf("BOARD_DIFF_027_VS_028=%d%n", diffs);
-        System.out.printf("RED_VIGNETTE: 027=%b (%.1f) 028=%b (%.1f)%n",
+        System.out.printf("RED_VIGNETTE: 017=%b (%.1f) 027=%b (%.1f) 028=%b (%.1f)%n",
+                b17.isUnstableRedVignette, SolverEngine.borderRedDominance(px17, wh17[0], wh17[1]),
                 b27.isUnstableRedVignette, SolverEngine.borderRedDominance(px27, wh27[0], wh27[1]),
                 b28.isUnstableRedVignette, SolverEngine.borderRedDominance(px28, wh28[0], wh28[1]));
-        if (!b27.isUnstableRedVignette) throw new AssertionError("VISION FAIL: 027 should be flagged unstable red vignette");
-        if (b28.isUnstableRedVignette) throw new AssertionError("VISION FAIL: 028 should NOT be flagged unstable red vignette");
+        if (b17.isUnstableRedVignette) throw new AssertionError("VISION FAIL: 017 should be accepted");
+        if (!b27.isUnstableRedVignette) throw new AssertionError("VISION FAIL: 027 should be rejected (invalidFrame red vignette)");
+        if (b28.isUnstableRedVignette) throw new AssertionError("VISION FAIL: 028 should be accepted");
         if (diffs != 0) throw new AssertionError("VISION FAIL: 027 vs 028 diff=" + diffs);
         System.out.println("VISION_TEST_PASS=1");
     }
