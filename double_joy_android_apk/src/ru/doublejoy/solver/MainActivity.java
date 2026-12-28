@@ -126,6 +126,7 @@ public final class MainActivity extends Activity {
         });
 
         setContentView(webView);
+        ApkUpdaterStatus.attachWebView(webView);
         webView.loadUrl("file:///android_asset/solver.html");
     }
 
@@ -155,6 +156,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        ApkUpdaterStatus.detachWebView(webView);
         if (sActiveInstance == this) {
             sActiveInstance = null;
         }
@@ -720,6 +722,22 @@ public final class MainActivity extends Activity {
             try {
                 AppState.get().setSaveUiScreenshots(value);
             } catch (Exception ignored) {}
+        }
+
+        @JavascriptInterface
+        public boolean startApkUpdate() {
+            try {
+                return ApkUpdater.start(MainActivity.this, null);
+            } catch (Exception e) {
+                ApkUpdaterStatus.emit(ApkUpdaterStatus.STATE_ERROR,
+                        "Не удалось запустить обновление: " + e.getMessage());
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public void openApkUpdateSettings() {
+            runOnUiThread(() -> ApkUpdater.openInstallPermissionSettings(MainActivity.this));
         }
     }
 }

@@ -4,16 +4,24 @@ set -euo pipefail
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
 
-PROJ="/home/user/double_joy_android_apk"
-SDK="/tmp/android_sdk"
-AAPT2="$SDK/android-14/aapt2"
-D8="$SDK/android-14/d8"
-ZIPALIGN="$SDK/android-14/zipalign"
-APKSIGNER="$SDK/android-14/apksigner"
-ANDROID_JAR="$SDK/android-34/android.jar"
+PROJ="${PROJ:-/home/user/double_joy_android_apk}"
+if [ -n "${ANDROID_HOME:-}" ] && [ -d "$ANDROID_HOME/build-tools/34.0.0" ]; then
+  AAPT2="$ANDROID_HOME/build-tools/34.0.0/aapt2"
+  D8="$ANDROID_HOME/build-tools/34.0.0/d8"
+  ZIPALIGN="$ANDROID_HOME/build-tools/34.0.0/zipalign"
+  APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+  ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+else
+  SDK="/tmp/android_sdk"
+  AAPT2="$SDK/android-14/aapt2"
+  D8="$SDK/android-14/d8"
+  ZIPALIGN="$SDK/android-14/zipalign"
+  APKSIGNER="$SDK/android-14/apksigner"
+  ANDROID_JAR="$SDK/android-34/android.jar"
+fi
 
 WORK="/tmp/apk_build_work"
-OUT_APK="/home/user/Двойная_радость_Автозахват.apk"
+OUT_APK="${OUT_APK:-/home/user/Двойная_радость_Автозахват.apk}"
 
 rm -rf "$WORK"
 mkdir -p "$WORK/compiled_res" "$WORK/gen" "$WORK/classes" "$WORK/dex"
@@ -56,22 +64,29 @@ find "$WORK/classes" -name "*.class" > "$WORK/classes.txt"
 echo "[6/6] Zipaligning and signing APK (v1 + v2 + v3 schemes)..."
 "$ZIPALIGN" -f -p 4 "$WORK/unsigned_unaligned.apk" "$WORK/unsigned_aligned.apk"
 
-KEYSTORE="$PROJ/release-key.jks"
-KEYTOOL="/usr/lib/jvm/jdk-11/bin/keytool"
+KEYSTORE="${DJ_KEYSTORE:-$PROJ/release-key.jks}"
+KEY_ALIAS="${DJ_KEY_ALIAS:-doublejoy}"
+STORE_PASS="${DJ_STORE_PASSWORD:-doublejoy2026}"
+KEY_PASS="${DJ_KEY_PASSWORD:-doublejoy2026}"
+if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/keytool" ]; then
+  KEYTOOL="$JAVA_HOME/bin/keytool"
+else
+  KEYTOOL="/usr/lib/jvm/jdk-11/bin/keytool"
+fi
 if [ ! -f "$KEYSTORE" ]; then
   "$KEYTOOL" -genkeypair \
     -keystore "$KEYSTORE" \
-    -alias doublejoy \
+    -alias "$KEY_ALIAS" \
     -keyalg RSA -keysize 2048 -validity 10000 \
-    -storepass doublejoy2026 -keypass doublejoy2026 \
+    -storepass "$STORE_PASS" -keypass "$KEY_PASS" \
     -dname "CN=DoubleJoy Solver, OU=Tools, O=DoubleJoy, L=Barnaul, ST=Altai, C=RU"
 fi
 
 "$APKSIGNER" sign \
   --ks "$KEYSTORE" \
-  --ks-key-alias doublejoy \
-  --ks-pass pass:doublejoy2026 \
-  --key-pass pass:doublejoy2026 \
+  --ks-key-alias "$KEY_ALIAS" \
+  --ks-pass "pass:$STORE_PASS" \
+  --key-pass "pass:$KEY_PASS" \
   --v1-signing-enabled true \
   --v2-signing-enabled true \
   --v3-signing-enabled true \
