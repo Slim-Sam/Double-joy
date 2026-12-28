@@ -61,10 +61,10 @@ public class BenchMain {
     }
 
     static String moveSig(SolverEngine.SolvePlan p) {
-        if (p == null || p.moves == null || p.moves.isEmpty()) return "EMPTY";
+        if (p == null || p.steps == null || p.steps.isEmpty()) return "EMPTY";
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < p.moves.size(); i++) {
-            SolverEngine.SolveMove m = p.moves.get(i);
+        for (int i = 0; i < p.steps.size(); i++) {
+            SolverEngine.StepMove m = p.steps.get(i);
             if (i > 0) sb.append(",");
             sb.append("s").append(m.slotId).append("->").append(m.targetCellId);
         }
