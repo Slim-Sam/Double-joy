@@ -52,8 +52,8 @@ public class VisionTestMain {
             sc.stageNo = i;
             sc.targetScore = targets[i];
             if (i == 2) {
-                // Real stage 2 cells from double_joy_android_apk/assets/stages_config.json (boardId=511, 19 cells)
-                sc.boardId = 511;
+                // Real stage 2 cells from double_joy_android_apk/assets/stages_config.json (boardId=511, boardType=1, 19 cells)
+                sc.boardType = 1;
                 int[] st2Cells = {2, 3, 4, 9, 10, 11, 12, 15, 16, 17, 18, 19, 23, 24, 25, 26, 30, 31, 32};
                 for (int cid : st2Cells) {
                     SolverEngine.StageCellCfg cc = new SolverEngine.StageCellCfg();
