@@ -1635,10 +1635,74 @@ public final class SolverEngine {
         return solveTopPlans(baseBoard, waits, curScore, targetScore, mode, topK, 7, false);
     }
 
+    // --- Telemetry from last solveTopPlans call (bench & diagnostics) ---
+    public static volatile long sLastNodesEvaluated = 0;
+    public static volatile long sLastDedupSkipped = 0;
+    public static volatile long sLastSearchMs = 0;
+    public static volatile long sLastBudgetMs = 0;
+    public static volatile boolean sLastTimedOut = false;
+    public static volatile int sLastPredChainLen = 0;
+    public static volatile int sLastPredBreakIdx = -1;
+
+    public static long getSearchBudgetMs(String mode) {
+        if ("fast".equals(mode)) return 250L;
+        if ("survival".equals(mode)) return 900L;
+        if ("deep".equals(mode)) return 1400L;
+        return 600L;
+    }
+
+    /**
+     * Build a deterministic queue of >= depth next hands by chaining predictNextHand().
+     * Records sLastPredChainLen and sLastPredBreakIdx; tail after break is null so callers
+     * know exactly where the predictor chain ended.
+     */
+    static List<List<Layer>>[] buildPredictorQueue(
+            int stageNo, List<List<Layer>> firstPred, int depth, int score, String seedSig
+    ) {
+        @SuppressWarnings("unchecked")
+        List<List<Layer>>[] queue = new List[Math.max(1, depth)];
+        int chainLen = 0;
+        int breakIdx = -1;
+        List<List<Layer>> cur = firstPred;
+        for (int i = 0; i < queue.length; i++) {
+            if (cur == null || cur.isEmpty()) {
+                if (breakIdx < 0) breakIdx = i;
+                break;
+            }
+            queue[i] = cur;
+            chainLen++;
+            if (i + 1 >= queue.length) break;
+            List<HandItem> items = new ArrayList<>(cur.size());
+            for (int si = 0; si < cur.size(); si++) {
+                List<Layer> ls = cur.get(si);
+                if (ls == null || ls.isEmpty()) continue;
+                HandItem hi = new HandItem();
+                hi.slotId = si + 1;
+                hi.layers = ls;
+                StringBuilder sg = new StringBuilder();
+                for (Layer l : ls) sg.append(l.colour).append('_').append(l.count).append('|');
+                hi.sig = sg.toString();
+                items.add(hi);
+            }
+            cur = items.isEmpty() ? null : predictNextHand(stageNo, items);
+        }
+        sLastPredChainLen = chainLen;
+        sLastPredBreakIdx = breakIdx;
+        return queue;
+    }
+
     public static List<SolvePlan> solveTopPlans(
             CellState[] baseBoard, Map<Integer, List<Layer>> waits, int curScore, int targetScore,
             String mode, int topK, int stageNo, boolean isFreshStageScan
     ) {
+        long searchStartNs = System.nanoTime();
+        long budgetMs = getSearchBudgetMs(mode);
+        long deadlineNs = searchStartNs + budgetMs * 1_000_000L;
+        long nodesEvaluated = 0;
+        long dedupSkipped = 0;
+        boolean timedOut = false;
+        sLastBudgetMs = budgetMs;
+        sLastTimedOut = false;
         CellState[] rootCells = cloneBoard(baseBoard);
         int initialEmpty = 0;
         for (int i = 1; i <= MAX_POS_COUNT; i++) {
@@ -1701,10 +1765,19 @@ public final class SolverEngine {
         List<Node> beam = new ArrayList<>();
         beam.add(root);
         List<Node> finished = new ArrayList<>();
+        Map<String, Node> globalVisited = new HashMap<>();
 
         for (int step = 0; step < totalCards; step++) {
+            if (System.nanoTime() >= deadlineNs) {
+                timedOut = true;
+                break;
+            }
             Map<String, Node> seen = new HashMap<>();
             for (Node node : beam) {
+                if (System.nanoTime() >= deadlineNs) {
+                    timedOut = true;
+                    break;
+                }
                 if (node.isWin || node.isDead || node.rem.length == 0) {
                     finished.add(node);
                     continue;
@@ -1716,6 +1789,7 @@ public final class SolverEngine {
                 if (placeable.isEmpty()) {
                     node.isDead = true;
                     node.eval = evaluateBoard(node.cells, hexDist, node.score, curScore, targetScore, node.moves.length, totalCards, node.unlocked, node.comboSum, mode);
+                    nodesEvaluated++;
                     finished.add(node);
                     continue;
                 }
@@ -1740,6 +1814,7 @@ public final class SolverEngine {
                         boolean won = targetScore > 0 && sim.finalScore >= targetScore;
 
                         double ev = evaluateBoard(sim.newCells, hexDist, sim.finalScore, curScore, targetScore, nm.length, totalCards, unl, cmb, mode);
+                        nodesEvaluated++;
 
                         Node child = new Node();
                         child.cells = sim.newCells;
@@ -1758,12 +1833,19 @@ public final class SolverEngine {
                             for (int i = 0; i < nextRem.length; i++) rs[i] = validHand.get(nextRem[i]).sig;
                             Arrays.sort(rs);
                             String sig = Arrays.toString(rs) + "||" + boardSig(sim.newCells, sim.finalScore);
+                            Node gPrev = globalVisited.get(sig);
+                            if (gPrev != null && child.eval <= gPrev.eval) {
+                                dedupSkipped++;
+                                continue;
+                            }
+                            globalVisited.put(sig, child);
                             Node prev = seen.get(sig);
                             if (prev == null || child.eval > prev.eval) seen.put(sig, child);
                         }
                     }
                 }
             }
+            if (timedOut) break;
             if (!seen.isEmpty()) {
                 List<Node> next = new ArrayList<>(seen.values());
                 Collections.sort(next, (a, b) -> Double.compare(b.eval, a.eval));
@@ -1810,7 +1892,11 @@ public final class SolverEngine {
             if (curSig != null) sPrevHandSig = curSig;
         }
 
-        if (!finalists.get(0).isWin && rolloutLimit > 0) {
+        // Build deterministic predictor queue (depth >= 6) from predictNextHand chain
+        String seedHandSig = slotsSig(handToSlots(validHand));
+        buildPredictorQueue(stageNo, predNextHand, 6, curScore, seedHandSig != null ? seedHandSig : "");
+
+        if (!finalists.get(0).isWin && rolloutLimit > 0 && !timedOut) {
             List<Node> rolloutPool = new ArrayList<>(rolloutLimit);
             List<Node> remainingPool = new ArrayList<>(finalists.size());
             for (Node fn : finalists) {
@@ -1828,6 +1914,10 @@ public final class SolverEngine {
             }
             if (rolloutPool.size() >= 2) {
                 for (Node fn : rolloutPool) {
+                    if (System.nanoTime() >= deadlineNs) {
+                        timedOut = true;
+                        break;
+                    }
                     fn.eval = evaluateRolloutLookahead(fn.cells, hexDist, fn.eval, fn.score, targetScore, mode, predNextHand);
                 }
                 // CRITICAL: Re-rank rolloutPool strictly among rollout-evaluated candidates so unscaled rank-#15+ nodes never hijack #1!
@@ -1837,6 +1927,11 @@ public final class SolverEngine {
                 finalists.addAll(remainingPool);
             }
         }
+
+        sLastNodesEvaluated = nodesEvaluated;
+        sLastDedupSkipped = dedupSkipped;
+        sLastSearchMs = (System.nanoTime() - searchStartNs) / 1_000_000L;
+        sLastTimedOut = timedOut;
 
         int outCount = Math.min(Math.max(1, topK), finalists.size());
         List<SolvePlan> outPlans = new ArrayList<>(outCount);

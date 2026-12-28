@@ -154,16 +154,12 @@ public class BenchMain {
 
         System.out.println("========================================================================================================");
         System.out.println("BenchMain — Double-joy SolverEngine (gameId=2)");
-        System.out.printf("%-18s | %-8s | %8s | %10s | %10s | %10s | %-28s%n",
-                "position", "mode", "time_ms", "finalScore", "plans", "empty0", "best_move_sig");
-        System.out.println("--------------------------------------------------------------------------------------------------------");
+        System.out.printf("%-18s | %-8s | %7s | %7s | %7s | %7s | %7s | %7s | %6s | %10s | %-28s%n",
+                "position", "mode", "time_ms", "budget", "timeout", "nodes", "dedup", "predLen", "brkIdx", "finalScore", "best_move_sig");
+        System.out.println("------------------------------------------------------------------------------------------------------------------------------------------");
 
         long totalMs = 0;
         for (Pos p : positions) {
-            int empty0 = 0;
-            for (int i = 1; i <= SolverEngine.MAX_POS_COUNT; i++) {
-                if (p.board[i].exist == 1 && p.board[i].isEmptyPlaceable()) empty0++;
-            }
             for (String mode : modes) {
                 long t0 = System.nanoTime();
                 List<SolverEngine.SolvePlan> plans = SolverEngine.solveTopPlans(
@@ -173,8 +169,15 @@ public class BenchMain {
                 totalMs += dtMs;
                 SolverEngine.SolvePlan best = plans.isEmpty() ? null : plans.get(0);
                 int fs = best != null ? best.finalScore : -1;
-                System.out.printf("%-18s | %-8s | %8d | %10d | %10d | %10d | %-28s%n",
-                        p.name, mode, dtMs, fs, plans.size(), empty0, moveSig(best));
+                System.out.printf("%-18s | %-8s | %7d | %7d | %7s | %7d | %7d | %7d | %6d | %10d | %-28s%n",
+                        p.name, mode, dtMs,
+                        SolverEngine.sLastBudgetMs,
+                        SolverEngine.sLastTimedOut ? "YES" : "no",
+                        SolverEngine.sLastNodesEvaluated,
+                        SolverEngine.sLastDedupSkipped,
+                        SolverEngine.sLastPredChainLen,
+                        SolverEngine.sLastPredBreakIdx,
+                        fs, moveSig(best));
             }
         }
         System.out.println("--------------------------------------------------------------------------------------------------------");
