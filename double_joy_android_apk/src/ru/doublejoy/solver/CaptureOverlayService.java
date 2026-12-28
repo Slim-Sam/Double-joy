@@ -3190,14 +3190,14 @@ public final class CaptureOverlayService extends Service {
         int simScore = 0;
         int applied = 0;
         java.util.Set<Integer> seenSeq = new java.util.HashSet<>();
-        for (TrafficState.PlaceRecord pr : TrafficState.placeLog) {
+        for (TrafficState.PlaceLogEntry pr : TrafficState.placeLog) {
             if (pr == null || !seenSeq.add(pr.seq)) continue;
             TrafficState.HandEntry he = TrafficState.placedHands.get(pr.seq);
             if (he == null || he.layers == null || he.layers.isEmpty()) continue;
             SolverEngine.SimResult sr = SolverEngine.simulatePlaceCard(board, he.layers, pr.cellId, simScore);
-            if (sr != null && sr.boardAfter != null) {
-                board = sr.boardAfter;
-                simScore = sr.newScore;
+            if (sr != null && sr.newCells != null) {
+                board = sr.newCells;
+                simScore = sr.finalScore;
                 applied++;
             }
         }
