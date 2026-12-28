@@ -92,12 +92,15 @@ public class VisionTestMain {
         SolverEngine.VisionOutput b27 = SolverEngine.analyzeScreenshotArgb(px27, wh27[0], wh27[1], st2, 22, 0, null, null, stages);
         SolverEngine.VisionOutput b28 = SolverEngine.analyzeScreenshotArgb(px28, wh28[0], wh28[1], st2, 22, 0, null, null, stages);
         int diffs = 0;
-        for (int c = 1; c < Math.min(b27.boardLayers.size(), b28.boardLayers.size()); c++) {
-            String s27 = fmtCell(b27.boardLayers.get(c));
-            String s28 = fmtCell(b28.boardLayers.get(c));
-            if (!s27.equals(s28)) {
-                diffs++;
-                System.out.printf("  DIFF cell#%d: 027=[%s] vs 028=[%s]%n", c, s27, s28);
+        if (b27.cells != null && b28.cells != null) {
+            int n = Math.min(b27.cells.length, b28.cells.length);
+            for (int c = 1; c < n; c++) {
+                String s27 = (b27.cells[c] == null) ? "empty" : fmtCell(b27.cells[c].layers);
+                String s28 = (b28.cells[c] == null) ? "empty" : fmtCell(b28.cells[c].layers);
+                if (!s27.equals(s28)) {
+                    diffs++;
+                    System.out.printf("  DIFF cell#%d: 027=[%s] vs 028=[%s]%n", c, s27, s28);
+                }
             }
         }
         System.out.printf("BOARD_DIFF_027_VS_028=%d%n", diffs);
