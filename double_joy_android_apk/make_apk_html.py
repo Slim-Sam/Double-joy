@@ -1820,13 +1820,24 @@ APK_PHONE_RUNTIME_JS = r"""
         <div class="apk-sheet-handle"></div>
       </div>
       <div class="apk-modal-hdr" style="padding-top:2px;">
-        <div class="apk-modal-title">💾 Сейвы и настройки (v1.0.47)</div>
+        <div class="apk-modal-title">💾 Сейвы и настройки (v1.0.48)</div>
         <button type="button" data-close-sheet="1" style="padding:4px 10px; font-size:12px;">✕ Закрыть</button>
       </div>
       <div class="apk-modal-body" id="apkMenuModalBody">
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:10px;">
           <button type="button" id="btnApkResetStageAction" class="btn-warning" style="padding:8px; font-weight:800;">🔄 Сброс этапа в 0</button>
           <button type="button" id="btnApkClearBoardAction" class="btn-danger-soft" style="padding:8px; font-weight:800;">🧹 Очистить поле</button>
+        </div>
+        <div id="apkUpdateCard" style="background:#172136; border:1px solid #334155; border-radius:9px; padding:8px 9px; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span style="font-size:12px; font-weight:700; color:#cbd5e1;">📦 Обновить APK:</span>
+            <button type="button" id="btnApkCheckUpdate" class="btn-primary" style="padding:6px 11px; font-size:12px; font-weight:800;">🔄 Проверить обновление</button>
+          </div>
+          <div id="apkUpdateStatusLine" style="font-size:11px; color:#94a3b8; line-height:1.35; margin-top:6px;">Проверка последних релизов GitHub (Slim-Sam/Double-joy).</div>
+          <div id="apkUpdateProgressWrap" style="display:none; height:5px; background:#0f172a; border-radius:999px; overflow:hidden; margin-top:6px;">
+            <div id="apkUpdateProgressFill" style="height:100%; width:35%; background:#22c55e; border-radius:999px; transition:width 0.25s ease;"></div>
+          </div>
+          <button type="button" id="btnApkUpdateSettings" style="display:none; margin-top:7px; width:100%; padding:6px 10px; font-size:11.5px; font-weight:700;">⚙ Настройки установки</button>
         </div>
         <div style="background:#172136; border:1px solid #334155; border-radius:9px; padding:8px 9px; margin-bottom:10px;">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
@@ -1897,6 +1908,87 @@ APK_PHONE_RUNTIME_JS = r"""
     })();
     document.getElementById("apkSolverModeHost").appendChild(el.solveModeSelect);
     document.getElementById("apkMenuModalBody").appendChild(el.saveLoadDrawer);
+
+    (function bindApkUpdaterUi() {
+      const btnCheck = document.getElementById("btnApkCheckUpdate");
+      const btnSettings = document.getElementById("btnApkUpdateSettings");
+      const statusLine = document.getElementById("apkUpdateStatusLine");
+      const progressWrap = document.getElementById("apkUpdateProgressWrap");
+      const progressFill = document.getElementById("apkUpdateProgressFill");
+      if (!btnCheck || !statusLine) return;
+
+      function applyUpdateStatus(state, message) {
+        statusLine.textContent = message || "";
+        if (state === "checking") {
+          btnCheck.disabled = true;
+          btnCheck.textContent = "⏳ Проверка…";
+          if (progressWrap) progressWrap.style.display = "block";
+          if (progressFill) progressFill.style.width = "30%";
+          if (btnSettings) btnSettings.style.display = "none";
+          statusLine.style.color = "#cbd5e1";
+        } else if (state === "downloading") {
+          btnCheck.disabled = true;
+          btnCheck.textContent = "⬇ Скачивание…";
+          if (progressWrap) progressWrap.style.display = "block";
+          if (progressFill) progressFill.style.width = "70%";
+          if (btnSettings) btnSettings.style.display = "none";
+          statusLine.style.color = "#93c5fd";
+        } else if (state === "installing") {
+          btnCheck.disabled = false;
+          btnCheck.textContent = "🔄 Проверить обновление";
+          if (progressWrap) progressWrap.style.display = "block";
+          if (progressFill) progressFill.style.width = "100%";
+          if (btnSettings) btnSettings.style.display = "none";
+          statusLine.style.color = "#86efac";
+        } else if (state === "up_to_date") {
+          btnCheck.disabled = false;
+          btnCheck.textContent = "🔄 Проверить обновление";
+          if (progressWrap) progressWrap.style.display = "none";
+          if (btnSettings) btnSettings.style.display = "none";
+          statusLine.style.color = "#86efac";
+        } else if (state === "needs_permission") {
+          btnCheck.disabled = false;
+          btnCheck.textContent = "🔄 Проверить обновление";
+          if (progressWrap) progressWrap.style.display = "none";
+          if (btnSettings) btnSettings.style.display = "block";
+          statusLine.style.color = "#fde68a";
+        } else if (state === "error") {
+          btnCheck.disabled = false;
+          btnCheck.textContent = "🔄 Проверить обновление";
+          if (progressWrap) progressWrap.style.display = "none";
+          if (btnSettings) btnSettings.style.display = "none";
+          statusLine.style.color = "#fca5a5";
+        } else {
+          btnCheck.disabled = false;
+          btnCheck.textContent = "🔄 Проверить обновление";
+          if (progressWrap) progressWrap.style.display = "none";
+          if (btnSettings) btnSettings.style.display = "none";
+          statusLine.style.color = "#94a3b8";
+        }
+      }
+
+      window.__onApkUpdateStatus = applyUpdateStatus;
+
+      btnCheck.addEventListener("click", () => {
+        if (window.AndroidHost && typeof window.AndroidHost.startApkUpdate === "function") {
+          applyUpdateStatus("checking", "Проверяю последнюю версию в GitHub Releases…");
+          const started = window.AndroidHost.startApkUpdate();
+          if (!started) {
+            statusLine.textContent = "Обновление уже выполняется…";
+          }
+        } else {
+          applyUpdateStatus("error", "Кнопка «Обновить APK» работает только внутри установленного APK (в браузере AndroidHost недоступен).");
+        }
+      });
+
+      if (btnSettings) {
+        btnSettings.addEventListener("click", () => {
+          if (window.AndroidHost && typeof window.AndroidHost.openApkUpdateSettings === "function") {
+            window.AndroidHost.openApkUpdateSettings();
+          }
+        });
+      }
+    })();
     el.saveLoadDrawer.classList.remove("hidden");
 
     const SOLVE_MODE_HINTS = {
@@ -2054,7 +2146,7 @@ APK_PHONE_RUNTIME_JS = r"""
       </div>
       <div class="apk-modal-body" id="apkCrestModalBody" style="display:flex; flex-direction:column; align-items:center; text-align:center;">
         <img src="${window.APK_SUD_CREST_URI}" style="width:min(90vw, 430px); height:auto; border-radius:14px; border:1.5px solid rgba(217,119,6,0.65); box-shadow:0 8px 28px rgba(0,0,0,0.75);" alt="[SUD] Suicide Squad — Двойная радость!" />
-        <div style="margin-top:10px; font-size:12.5px; color:#fde68a; font-weight:800;">Специальное издание для клана [SUD] Suicide Squad (v1.0.47)</div>
+        <div style="margin-top:10px; font-size:12.5px; color:#fde68a; font-weight:800;">Специальное издание для клана [SUD] Suicide Squad (v1.0.48)</div>
       </div>
     `;
     document.body.appendChild(crestModal);
@@ -3781,8 +3873,8 @@ def main() -> None:
     old_init_end = """      appendLog({
         cat: "save",
         tag: "СТАРТ",
-        html: `Сессия запущена (Этап ${state.stageNo}, Счёт ${state.curScore}). Версия (v1.0.47). Автосохранение включено.`,
-        plain: `Сессия запущена (Этап ${state.stageNo}, Счёт ${state.curScore}). Версия (v1.0.47). Автосохранение включено.`,
+        html: `Сессия запущена (Этап ${state.stageNo}, Счёт ${state.curScore}). Версия (v1.0.48). Автосохранение включено.`,
+        plain: `Сессия запущена (Этап ${state.stageNo}, Счёт ${state.curScore}). Версия (v1.0.48). Автосохранение включено.`,
       });
     }
   }"""
