@@ -154,8 +154,19 @@ public class VisionTestMain {
         return truth;
     }
 
-    static void runPhonePath(String label, int[] px, int w, int h, SolverEngine.CellState[] truth,
-                             Map<Integer, SolverEngine.StageCfg> stages) {
+    static int countTruthDiffExcl(SolverEngine.VisionOutput vo, java.util.Set<Integer> excl) {
+        int diffs = 0;
+        for (int cid : ST2_CELLS) {
+            if (excl != null && excl.contains(cid)) continue;
+            String got = (vo != null && vo.cells != null && cid < vo.cells.length && vo.cells[cid] != null)
+                    ? fmtCell(vo.cells[cid].layers) : "empty";
+            if (!got.equals(truthMove9(cid))) diffs++;
+        }
+        return diffs;
+    }
+
+    static int runPhonePath(String label, int[] px, int w, int h, SolverEngine.CellState[] truth,
+                            Map<Integer, SolverEngine.StageCfg> stages) {
         try {
             int[] wh540 = new int[2];
             int[] px540 = downscaleNearest(px, w, h, 540, wh540);
@@ -179,8 +190,10 @@ public class VisionTestMain {
                             label, d.cellId, fmtCell(d.appLayers), fmtCell(d.gameLayers));
                 }
             }
+            return diffCount;
         } catch (Throwable t) {
             System.out.printf("PHONE_PATH_ERROR_%s=%s: %s%n", label, t.getClass().getName(), t.getMessage());
+            return -1;
         }
     }
 
@@ -264,14 +277,60 @@ public class VisionTestMain {
 
         // STEP 1: phone path (540w) + 6-angle sweep on 028 (metrics only, no assertions)
         SolverEngine.CellState[] truth = buildTruthBoard(st2);
-        runPhonePath("017", px17, wh17[0], wh17[1], truth, stages);
-        runPhonePath("028", px28, wh28[0], wh28[1], truth, stages);
+        int phoneDiffs17 = runPhonePath("017", px17, wh17[0], wh17[1], truth, stages);
+        int phoneDiffs28 = runPhonePath("028", px28, wh28[0], wh28[1], truth, stages);
         int[] sweepRots = {0, 60, 120, 180, 240, 300};
         for (int rot : sweepRots) {
             SolverEngine.VisionOutput sr = SolverEngine.analyzeScreenshotArgb(px28, wh28[0], wh28[1], st2, 22, rot, null, null, stages);
             System.out.printf("ROT_SWEEP_028 rot=%d occupied=%d TRUTH_DIFF=%d%n",
                     rot, countOccupied(sr), countTruthDiffQuiet(sr));
         }
+
+        // STEP 2: bestRot=300 (from Step 1 bench_output_4de62a4.txt) — raw tables + 540w sweep
+        int bestRot = 300;
+        SolverEngine.VisionOutput r17 = SolverEngine.analyzeScreenshotArgb(px17, wh17[0], wh17[1], st2, 22, bestRot, null, null, stages);
+        SolverEngine.VisionOutput r27 = SolverEngine.analyzeScreenshotArgb(px27, wh27[0], wh27[1], st2, 22, bestRot, null, null, stages);
+        SolverEngine.VisionOutput r28 = SolverEngine.analyzeScreenshotArgb(px28, wh28[0], wh28[1], st2, 22, bestRot, null, null, stages);
+        printBoardTable("ROTATED_TABLE_017_rot" + bestRot, r17);
+        int tdRot17 = countTruthDiffQuiet(r17);
+        System.out.printf("TRUTH_DIFF_ROTATED_017=%d%n", tdRot17);
+        printBoardTable("ROTATED_TABLE_027_rot" + bestRot, r27);
+        int tdRot27 = countTruthDiffQuiet(r27);
+        System.out.printf("TRUTH_DIFF_ROTATED_027=%d%n", tdRot27);
+        printBoardTable("ROTATED_TABLE_028_rot" + bestRot, r28);
+        int tdRot28 = countTruthDiffQuiet(r28);
+        System.out.printf("TRUTH_DIFF_ROTATED_028=%d%n", tdRot28);
+
+        int[] wh28_540 = new int[2];
+        int[] px28_540 = downscaleNearest(px28, wh28[0], wh28[1], 540, wh28_540);
+        for (int rot : sweepRots) {
+            SolverEngine.VisionOutput sr540 = SolverEngine.analyzeScreenshotArgb(px28_540, wh28_540[0], wh28_540[1], st2, 22, rot, null, null, stages);
+            System.out.printf("ROT_SWEEP540_028 rot=%d occupied=%d TRUTH_DIFF=%d%n",
+                    rot, countOccupied(sr540), countTruthDiffQuiet(sr540));
+        }
+
+        // STEP 3: occlusion check at rot=0 and bestRot=300
+        Map<Integer, List<SolverEngine.Layer>> truthMap = new HashMap<>();
+        for (int cid : ST2_CELLS) {
+            truthMap.put(cid, new java.util.ArrayList<>(truth[cid].layers));
+        }
+        java.util.List<Integer> occ0 = new java.util.ArrayList<>();
+        java.util.List<Integer> occBest = new java.util.ArrayList<>();
+        for (int cid : ST2_CELLS) {
+            if (SolverEngine.findFrontBlockerAtAngle(st2, 0, cid, truthMap) >= 0) occ0.add(cid);
+            if (SolverEngine.findFrontBlockerAtAngle(st2, bestRot, cid, truthMap) >= 0) occBest.add(cid);
+        }
+        System.out.printf("OCCLUDED rot=0 cells=%s%n", occ0);
+        System.out.printf("OCCLUDED rot=%d cells=%s%n", bestRot, occBest);
+        java.util.Set<Integer> occBestSet = new java.util.HashSet<>(occBest);
+        int excl17 = countTruthDiffExcl(r17, occBestSet);
+        int excl27 = countTruthDiffExcl(r27, occBestSet);
+        int excl28 = countTruthDiffExcl(r28, occBestSet);
+        System.out.printf("TRUTH_DIFF_EXCL_OCCLUDED: 017=%d 027=%d 028=%d (excl=%s)%n", excl17, excl27, excl28, occBest);
+
+        // STEP 4: numeric summary
+        System.out.printf("C_SUMMARY: bestRot=%d bestTruthDiff028=%d phoneDiffs017=%d phoneDiffs028=%d occludedBest=%s%n",
+                bestRot, tdRot28, phoneDiffs17, phoneDiffs28, occBest);
 
         java.util.List<String> fails = new java.util.ArrayList<>();
         if (hh17 == null || hh17.detectedStageNo != 2 || hh17.detectedScore != 22 || hh17.detectedTargetScore != 180) {
