@@ -153,7 +153,10 @@ jobs:
           echo "APK_PATH=$RUNNER_TEMP/$APK_NAME" >> "$GITHUB_ENV"
           sudo mkdir -p /home/user
           sudo ln -sfn "$PWD/double_joy_android_apk" /home/user/double_joy_android_apk
-          OUT_APK="$RUNNER_TEMP/$APK_NAME" bash double_joy_android_apk/build_apk.sh
+          OUT_APK="$RUNNER_TEMP/$APK_NAME" bash double_joy_android_apk/build_apk.sh 2>&1 | tee /tmp/apk_build.log || {
+            echo "::error::$(tail -n 12 /tmp/apk_build.log | tr '\n' ' ')"
+            exit 1
+          }
           echo "Готово: $RUNNER_TEMP/$APK_NAME (SIGNING_MODE=$SIGNING_MODE)"
 
       - name: Прикрепить APK к релизу
