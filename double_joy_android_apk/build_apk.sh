@@ -41,6 +41,21 @@ echo "[3/6] Linking resources & generating R.java..."
   --java "$WORK/gen" \
   "$WORK/compiled_res/res.zip"
 
+echo "[3.5/6] Preparing hev-socks5-tunnel v2.21.0 AAR..."
+HEV_VER="2.21.0"
+HEV_URL="https://github.com/heiher/hev-socks5-tunnel/releases/download/${HEV_VER}/hev-socks5-tunnel.aar"
+HEV_AAR="/tmp/hev-socks5-tunnel-${HEV_VER}.aar"
+HEV_DIR="$WORK/hev"
+mkdir -p "$HEV_DIR"
+if [ ! -f "$HEV_AAR" ]; then
+  curl -fsSL "$HEV_URL" -o "$HEV_AAR"
+fi
+unzip -q -o "$HEV_AAR" classes.jar "jni/*" -d "$HEV_DIR"
+if [ -d "$HEV_DIR/jni" ]; then
+  mv "$HEV_DIR/jni" "$HEV_DIR/lib"
+fi
+HEV_JAR="$HEV_DIR/classes.jar"
+
 echo "[4/6] Compiling Java sources with javac (Java 11 -> bytecode 8)..."
 # Секрет .builtin_pat подставляется в СБОРОЧНУЮ копию src (в git плейсхолдер).
 rm -rf "$WORK/src"
@@ -51,15 +66,18 @@ if [ -f "$PROJ/.builtin_pat" ]; then
 fi
 find "$WORK/src" "$WORK/gen" -name "*.java" > "$WORK/sources.txt"
 javac -encoding UTF-8 -source 1.8 -target 1.8 \
-  -classpath "$ANDROID_JAR" \
+  -classpath "$ANDROID_JAR:$HEV_JAR" \
   -d "$WORK/classes" \
   @"$WORK/sources.txt"
 
 echo "[5/6] Converting .class files to classes.dex with d8..."
 find "$WORK/classes" -name "*.class" > "$WORK/classes.txt"
-"$D8" --lib "$ANDROID_JAR" --min-api 24 --output "$WORK/dex" @"$WORK/classes.txt"
+"$D8" --lib "$ANDROID_JAR" --min-api 24 --output "$WORK/dex" @"$WORK/classes.txt" "$HEV_JAR"
 
 (cd "$WORK/dex" && zip -q "$WORK/unsigned_unaligned.apk" classes.dex)
+if [ -d "$HEV_DIR/lib" ]; then
+  (cd "$HEV_DIR" && zip -0 -q -r "$WORK/unsigned_unaligned.apk" lib)
+fi
 
 echo "[6/6] Zipaligning and signing APK (v1 + v2 + v3 schemes)..."
 "$ZIPALIGN" -f -p 4 "$WORK/unsigned_unaligned.apk" "$WORK/unsigned_aligned.apk"

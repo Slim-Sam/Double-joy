@@ -1,0 +1,85 @@
+package ru.doublejoy.solver;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Passive read-only state holder populated by CardMasterParser from GateDecoder callbacks.
+ * Stage T1: populated for logging/inspection only; SolverEngine does not read it yet (T2).
+ */
+public final class TrafficState {
+    public static final class HandEntry {
+        public final int seq;
+        public final int cellId; // 0 for window/future hands
+        public final List<SolverEngine.Layer> layers;
+
+        public HandEntry(int seq, int cellId, List<SolverEngine.Layer> layers) {
+            this.seq = seq;
+            this.cellId = cellId;
+            this.layers = layers != null ? layers : new ArrayList<>();
+        }
+    }
+
+    public static final class PlaceLogEntry {
+        public final int seq;
+        public final int cellId;
+        public final String mergeStr;
+        public final long tsMs;
+
+        public PlaceLogEntry(int seq, int cellId, String mergeStr, long tsMs) {
+            this.seq = seq;
+            this.cellId = cellId;
+            this.mergeStr = mergeStr != null ? mergeStr : "";
+            this.tsMs = tsMs;
+        }
+    }
+
+    public static volatile int passId = 0;
+    public static volatile int moveCounter = 0;
+    public static volatile int score = 0;
+    public static volatile long tsMs = 0;
+    public static volatile long updateSeq = 0;
+    public static volatile boolean incomplete = true;
+
+    public static volatile Map<Integer, HandEntry> placedHands = new LinkedHashMap<>();
+    public static volatile List<HandEntry> window = new ArrayList<>();
+    public static volatile List<List<HandEntry>> futureGroups = new ArrayList<>();
+    public static final List<PlaceLogEntry> placeLog = new ArrayList<>();
+
+    private TrafficState() {}
+
+    public static synchronized void updateBattle(
+            int newPassId, int newMoveCounter, int newScore,
+            Map<Integer, HandEntry> newPlaced,
+            List<HandEntry> newWindow,
+            List<List<HandEntry>> newFutureGroups,
+            long nowMs
+    ) {
+        if (newPassId > 0 && newPassId != passId) {
+            placeLog.clear();
+            incomplete = (newMoveCounter > 0);
+        }
+        passId = newPassId;
+        moveCounter = newMoveCounter;
+        score = newScore;
+        placedHands = newPlaced != null ? new LinkedHashMap<>(newPlaced) : new LinkedHashMap<>();
+        window = newWindow != null ? new ArrayList<>(newWindow) : new ArrayList<>();
+        futureGroups = newFutureGroups != null ? new ArrayList<>(newFutureGroups) : new ArrayList<>();
+        tsMs = nowMs;
+        updateSeq++;
+    }
+
+    public static synchronized void recordPlaceReq(int seq, int cellId, String mergeStr, long nowMs) {
+        placeLog.add(new PlaceLogEntry(seq, cellId, mergeStr, nowMs));
+        tsMs = nowMs;
+        updateSeq++;
+    }
+
+    public static synchronized void updatePlaceRespScore(int newScore, long nowMs) {
+        if (newScore >= 0) score = newScore;
+        tsMs = nowMs;
+        updateSeq++;
+    }
+}
