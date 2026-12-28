@@ -105,6 +105,85 @@ public class VisionTestMain {
         return diffs;
     }
 
+    static int[] downscaleNearest(int[] px, int w, int h, int targetW, int[] outWH) {
+        int tw = targetW;
+        int th = Math.max(1, (int) Math.round((double) h * tw / w));
+        outWH[0] = tw;
+        outWH[1] = th;
+        int[] out = new int[tw * th];
+        for (int y = 0; y < th; y++) {
+            int sy = Math.min(h - 1, (y * h) / th);
+            int sRow = sy * w;
+            int dRow = y * tw;
+            for (int x = 0; x < tw; x++) {
+                int sx = Math.min(w - 1, (x * w) / tw);
+                out[dRow + x] = px[sRow + sx];
+            }
+        }
+        return out;
+    }
+
+    static int countOccupied(SolverEngine.VisionOutput vo) {
+        if (vo == null || vo.cells == null) return 0;
+        int occ = 0;
+        for (int cid : ST2_CELLS) {
+            if (cid < vo.cells.length && vo.cells[cid] != null && vo.cells[cid].layers != null && !vo.cells[cid].layers.isEmpty()) {
+                occ++;
+            }
+        }
+        return occ;
+    }
+
+    static int countTruthDiffQuiet(SolverEngine.VisionOutput vo) {
+        int diffs = 0;
+        for (int cid : ST2_CELLS) {
+            String got = (vo != null && vo.cells != null && cid < vo.cells.length && vo.cells[cid] != null)
+                    ? fmtCell(vo.cells[cid].layers) : "empty";
+            if (!got.equals(truthMove9(cid))) diffs++;
+        }
+        return diffs;
+    }
+
+    static SolverEngine.CellState[] buildTruthBoard(SolverEngine.StageCfg st2) {
+        SolverEngine.CellState[] truth = SolverEngine.createStageBoard(st2, 22);
+        truth[2].layers.add(new SolverEngine.Layer(4, 3));
+        truth[15].layers.add(new SolverEngine.Layer(3, 4));
+        truth[15].layers.add(new SolverEngine.Layer(1, 2));
+        truth[19].layers.add(new SolverEngine.Layer(6, 5));
+        truth[31].layers.add(new SolverEngine.Layer(5, 8));
+        return truth;
+    }
+
+    static void runPhonePath(String label, int[] px, int w, int h, SolverEngine.CellState[] truth,
+                             Map<Integer, SolverEngine.StageCfg> stages) {
+        try {
+            int[] wh540 = new int[2];
+            int[] px540 = downscaleNearest(px, w, h, 540, wh540);
+            SolverEngine.BoardDiffResult res = SolverEngine.computeOrMergeBoardDiffFromArgb(
+                    px540, wh540[0], wh540[1], truth, 2, 22, 0,
+                    null, null, stages, null, null, null, null
+            );
+            int occFull = 0;
+            if (res.fullScannedBoard != null) {
+                for (int cid : ST2_CELLS) {
+                    List<SolverEngine.Layer> ls = res.fullScannedBoard.get(cid);
+                    if (ls != null && !ls.isEmpty()) occFull++;
+                }
+            }
+            int diffCount = (res.diffs != null) ? res.diffs.size() : 0;
+            System.out.printf("PHONE_PATH_%s: rotationDeg=%d invalidFrame=%b diffs=%d occFull=%d%n",
+                    label, res.rotationDeg, res.invalidFrame, diffCount, occFull);
+            if (res.diffs != null) {
+                for (SolverEngine.BoardCellDiff d : res.diffs) {
+                    System.out.printf("  PHONE_DIFF_%s cell#%02d: app=[%s] game=[%s]%n",
+                            label, d.cellId, fmtCell(d.appLayers), fmtCell(d.gameLayers));
+                }
+            }
+        } catch (Throwable t) {
+            System.out.printf("PHONE_PATH_ERROR_%s=%s: %s%n", label, t.getClass().getName(), t.getMessage());
+        }
+    }
+
     static void printBoardTable(String label, SolverEngine.VisionOutput vo) {
         System.out.printf("--- PER-CELL TABLE %s ---%n", label);
         if (vo == null || vo.cells == null) { System.out.println("  (no cells)"); return; }
@@ -182,6 +261,17 @@ public class VisionTestMain {
                 b17.isUnstableRedVignette, SolverEngine.borderRedDominance(px17, wh17[0], wh17[1]),
                 b27.isUnstableRedVignette, SolverEngine.borderRedDominance(px27, wh27[0], wh27[1]),
                 b28.isUnstableRedVignette, SolverEngine.borderRedDominance(px28, wh28[0], wh28[1]));
+
+        // STEP 1: phone path (540w) + 6-angle sweep on 028 (metrics only, no assertions)
+        SolverEngine.CellState[] truth = buildTruthBoard(st2);
+        runPhonePath("017", px17, wh17[0], wh17[1], truth, stages);
+        runPhonePath("028", px28, wh28[0], wh28[1], truth, stages);
+        int[] sweepRots = {0, 60, 120, 180, 240, 300};
+        for (int rot : sweepRots) {
+            SolverEngine.VisionOutput sr = SolverEngine.analyzeScreenshotArgb(px28, wh28[0], wh28[1], st2, 22, rot, null, null, stages);
+            System.out.printf("ROT_SWEEP_028 rot=%d occupied=%d TRUTH_DIFF=%d%n",
+                    rot, countOccupied(sr), countTruthDiffQuiet(sr));
+        }
 
         java.util.List<String> fails = new java.util.ArrayList<>();
         if (hh17 == null || hh17.detectedStageNo != 2 || hh17.detectedScore != 22 || hh17.detectedTargetScore != 180) {
