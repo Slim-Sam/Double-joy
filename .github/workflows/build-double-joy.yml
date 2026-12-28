@@ -102,15 +102,7 @@ jobs:
           ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
           mkdir -p /tmp/app_compile_check /tmp/stubs/ru/snowy/traptest /tmp/stubs/ru/doublejoy/solver
           echo 'package ru.snowy.traptest; public class TunnelService extends android.net.VpnService {}' > /tmp/stubs/ru/snowy/traptest/TunnelService.java
-          cat > /tmp/stubs/ru/doublejoy/solver/R.java << 'EOF'
-package ru.doublejoy.solver;
-public final class R {
-  public static final class drawable {
-    public static final int chip_1 = 1, chip_2 = 2, chip_3 = 3, chip_4 = 4, chip_5 = 5, chip_6 = 6, chip_7 = 7, chip_8 = 8;
-    public static final int ic_launcher = 9, ic_pred_bad = 10, ic_pred_ok = 11, sud_crest = 12;
-  }
-}
-EOF
+          printf 'package ru.doublejoy.solver;\npublic final class R { public static final class drawable { public static final int chip_1=1,chip_2=2,chip_3=3,chip_4=4,chip_5=5,chip_6=6,chip_7=7,chip_8=8,ic_launcher=9,ic_pred_bad=10,ic_pred_ok=11,sud_crest=12; } }\n' > /tmp/stubs/ru/doublejoy/solver/R.java
           set -o pipefail
           if ! javac -cp "$ANDROID_JAR" -d /tmp/app_compile_check \
             double_joy_android_apk/src/ru/doublejoy/solver/*.java \
