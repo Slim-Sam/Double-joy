@@ -1,0 +1,156 @@
+========================================================================================================
+BenchMain — Double-joy SolverEngine (gameId=2)
+position           | mode     | time_ms |  budget | timeout |   nodes |   dedup | predLen | brkIdx | finalScore | best_move_sig               
+------------------------------------------------------------------------------------------------------------------------------------------
+P1_stage2_open     | fast     |      80 |     250 |      no |    2092 |     630 |       6 |     -1 |         22 | s1->12,s3->17,s2->9         
+P1_stage2_open     | balanced |     208 |     600 |      no |    3547 |     630 |       6 |     -1 |         22 | s1->12,s3->17,s2->9         
+P1_stage2_open     | survival |     235 |     900 |      no |    4327 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
+P1_stage2_open     | deep     |     220 |    1400 |      no |    5887 |     630 |       6 |     -1 |         22 | s1->12,s3->17,s2->9         
+P2_stage4_mid      | fast     |      43 |     250 |      no |     891 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->3         
+P2_stage4_mid      | balanced |     136 |     600 |      no |    1627 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->3         
+P2_stage4_mid      | survival |     103 |     900 |      no |    1949 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->6         
+P2_stage4_mid      | deep     |     116 |    1400 |      no |    1949 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->6         
+P3_stage7_tight    | fast     |      28 |     250 |      no |     459 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | balanced |      76 |     600 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | survival |      71 |     900 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | deep     |      84 |    1400 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P4_stage7_vtight   | fast     |      15 |     250 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | balanced |      34 |     600 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | survival |      30 |     900 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | deep     |      31 |    1400 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+--------------------------------------------------------------------------------------------------------
+TOTAL_MS=1510
+========================================================================================================
+HEAD_SHA=3c0c82208e7e2644360026cdbe61b6048bd262eb
+=== FixtureMain: double_joy_android_apk/fixtures/cardmaster_fixture_stage1002.txt (pkts=17) ===
+passId=1002 moveCounter=9 score=22
+placedHands: #5->cell2[(4,3)] #9->cell15[(3,4),(1,2)] #7->cell19[(6,5)] #8->cell31[(5,8)]
+window: #10[(5,2),(4,4)] #11[(3,6)] #12[(6,3)]
+futureGroups.size=2
+placeLog: [seq8->cell31 merge="32_31"] [seq7->cell19 merge=""] [seq9->cell15 merge=""]
+FIXTURE_PASS=1
+=== VisionTestMain: stage2 fixtures ===
+stage2_017.jpg  size=640x1138  borderRDom=-53.1  stage=2  score=22  target=180
+stage2_027.jpg  size=640x1138  borderRDom=75.0  stage=2  score=22  target=180
+stage2_028.jpg  size=640x1138  borderRDom=-49.4  stage=2  score=22  target=180
+--- PER-CELL TABLE stage2_017 ---
+  cell#02: 8x5->5x4->6x1
+  cell#03: 8x9->6x1
+  cell#04: 8x7
+  cell#09: 8x5->5x3->6x1
+  cell#10: 4x1
+  cell#11: 5x2
+  cell#12: empty
+  cell#15: 6x1
+  cell#16: 1x4
+  cell#17: empty
+  cell#18: 5x1->6x2
+  cell#19: empty
+  cell#23: 8x5->5x5->6x1
+  cell#24: 5x3->8x1
+  cell#25: 5x1
+  cell#26: empty
+  cell#30: 8x7->5x1->6x1
+  cell#31: 5x9->8x1
+  cell#32: 8x1
+--- PER-CELL TABLE stage2_027 ---
+  cell#02: 8x7
+  cell#03: 8x9
+  cell#04: 8x1
+  cell#09: 6x3
+  cell#10: 4x2->5x4->4x4->8x1
+  cell#11: 5x2
+  cell#12: empty
+  cell#15: 5x4->6x1
+  cell#16: 1x4
+  cell#17: empty
+  cell#18: 6x3
+  cell#19: empty
+  cell#23: 8x5->5x5->6x1
+  cell#24: 5x3->8x1
+  cell#25: 5x1
+  cell#26: empty
+  cell#30: 8x7->5x1->6x1
+  cell#31: 5x9->8x1
+  cell#32: 8x1
+--- PER-CELL TABLE stage2_028 ---
+  cell#02: 8x6->5x3->6x1
+  cell#03: 8x9
+  cell#04: 8x1
+  cell#09: 8x5->5x3->6x1
+  cell#10: 4x1
+  cell#11: 5x2
+  cell#12: empty
+  cell#15: 6x1
+  cell#16: 1x4
+  cell#17: empty
+  cell#18: 5x1->6x2
+  cell#19: empty
+  cell#23: 8x5->5x5->6x1
+  cell#24: 5x3->8x1
+  cell#25: 5x1
+  cell#26: empty
+  cell#30: 8x7->5x1->6x1
+  cell#31: 5x9->8x2
+  cell#32: 8x1
+GREY_7_COUNT: 017=0 []  027=0 []  028=0 []
+  DIFF cell#2: 027=[8x7] vs 028=[8x6->5x3->6x1]
+  DIFF cell#9: 027=[6x3] vs 028=[8x5->5x3->6x1]
+  DIFF cell#10: 027=[4x2->5x4->4x4->8x1] vs 028=[4x1]
+  DIFF cell#15: 027=[5x4->6x1] vs 028=[6x1]
+  DIFF cell#18: 027=[6x3] vs 028=[5x1->6x2]
+  DIFF cell#31: 027=[5x9->8x1] vs 028=[5x9->8x2]
+BOARD_DIFF_027_VS_028=6
+  TRUTH_DIFF 017 cell#02: got=[8x5->5x4->6x1] exp_move9=[4x3]
+  TRUTH_DIFF 017 cell#03: got=[8x9->6x1] exp_move9=[empty]
+  TRUTH_DIFF 017 cell#04: got=[8x7] exp_move9=[empty]
+  TRUTH_DIFF 017 cell#09: got=[8x5->5x3->6x1] exp_move9=[empty]
+  TRUTH_DIFF 017 cell#10: got=[4x1] exp_move9=[empty]
+  TRUTH_DIFF 017 cell#11: got=[5x2] exp_move9=[empty]
+  TRUTH_DIFF 017 cell#15: got=[6x1] exp_move9=[3x4->1x2]
+  TRUTH_DIFF 017 cell#16: got=[1x4] exp_move9=[empty]
+  TRUTH_DIFF 017 cell#18: got=[5x1->6x2] exp_move9=[empty]
+  TRUTH_DIFF 017 cell#19: got=[empty] exp_move9=[6x5]
+  TRUTH_DIFF 017 cell#23: got=[8x5->5x5->6x1] exp_move9=[empty]
+  TRUTH_DIFF 017 cell#24: got=[5x3->8x1] exp_move9=[empty]
+  TRUTH_DIFF 017 cell#25: got=[5x1] exp_move9=[empty]
+  TRUTH_DIFF 017 cell#30: got=[8x7->5x1->6x1] exp_move9=[empty]
+  TRUTH_DIFF 017 cell#31: got=[5x9->8x1] exp_move9=[5x8]
+  TRUTH_DIFF 017 cell#32: got=[8x1] exp_move9=[empty]
+TRUTH_DIFF_017=16
+  TRUTH_DIFF 027 cell#02: got=[8x7] exp_move9=[4x3]
+  TRUTH_DIFF 027 cell#03: got=[8x9] exp_move9=[empty]
+  TRUTH_DIFF 027 cell#04: got=[8x1] exp_move9=[empty]
+  TRUTH_DIFF 027 cell#09: got=[6x3] exp_move9=[empty]
+  TRUTH_DIFF 027 cell#10: got=[4x2->5x4->4x4->8x1] exp_move9=[empty]
+  TRUTH_DIFF 027 cell#11: got=[5x2] exp_move9=[empty]
+  TRUTH_DIFF 027 cell#15: got=[5x4->6x1] exp_move9=[3x4->1x2]
+  TRUTH_DIFF 027 cell#16: got=[1x4] exp_move9=[empty]
+  TRUTH_DIFF 027 cell#18: got=[6x3] exp_move9=[empty]
+  TRUTH_DIFF 027 cell#19: got=[empty] exp_move9=[6x5]
+  TRUTH_DIFF 027 cell#23: got=[8x5->5x5->6x1] exp_move9=[empty]
+  TRUTH_DIFF 027 cell#24: got=[5x3->8x1] exp_move9=[empty]
+  TRUTH_DIFF 027 cell#25: got=[5x1] exp_move9=[empty]
+  TRUTH_DIFF 027 cell#30: got=[8x7->5x1->6x1] exp_move9=[empty]
+  TRUTH_DIFF 027 cell#31: got=[5x9->8x1] exp_move9=[5x8]
+  TRUTH_DIFF 027 cell#32: got=[8x1] exp_move9=[empty]
+TRUTH_DIFF_027=16
+  TRUTH_DIFF 028 cell#02: got=[8x6->5x3->6x1] exp_move9=[4x3]
+  TRUTH_DIFF 028 cell#03: got=[8x9] exp_move9=[empty]
+  TRUTH_DIFF 028 cell#04: got=[8x1] exp_move9=[empty]
+  TRUTH_DIFF 028 cell#09: got=[8x5->5x3->6x1] exp_move9=[empty]
+  TRUTH_DIFF 028 cell#10: got=[4x1] exp_move9=[empty]
+  TRUTH_DIFF 028 cell#11: got=[5x2] exp_move9=[empty]
+  TRUTH_DIFF 028 cell#15: got=[6x1] exp_move9=[3x4->1x2]
+  TRUTH_DIFF 028 cell#16: got=[1x4] exp_move9=[empty]
+  TRUTH_DIFF 028 cell#18: got=[5x1->6x2] exp_move9=[empty]
+  TRUTH_DIFF 028 cell#19: got=[empty] exp_move9=[6x5]
+  TRUTH_DIFF 028 cell#23: got=[8x5->5x5->6x1] exp_move9=[empty]
+  TRUTH_DIFF 028 cell#24: got=[5x3->8x1] exp_move9=[empty]
+  TRUTH_DIFF 028 cell#25: got=[5x1] exp_move9=[empty]
+  TRUTH_DIFF 028 cell#30: got=[8x7->5x1->6x1] exp_move9=[empty]
+  TRUTH_DIFF 028 cell#31: got=[5x9->8x2] exp_move9=[5x8]
+  TRUTH_DIFF 028 cell#32: got=[8x1] exp_move9=[empty]
+TRUTH_DIFF_028=16
+RED_VIGNETTE: 017=false (-53.1) 027=true (75.0) 028=false (-49.4)
+VISION_TEST_PASS=1
