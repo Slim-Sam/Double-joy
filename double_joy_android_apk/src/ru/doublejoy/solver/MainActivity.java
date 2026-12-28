@@ -222,7 +222,6 @@ public final class MainActivity extends Activity {
         }
     }
 
-    @Override
     private void startOverlayWithProjection(int resultCode, Intent data) {
         Intent svc = new Intent(this, CaptureOverlayService.class);
         svc.putExtra(CaptureOverlayService.EXTRA_RESULT_CODE, resultCode);
@@ -236,6 +235,7 @@ public final class MainActivity extends Activity {
         moveTaskToBack(true);
     }
 
+    @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQ_OVERLAY_PERM) {
