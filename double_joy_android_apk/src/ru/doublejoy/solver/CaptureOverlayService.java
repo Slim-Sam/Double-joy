@@ -3213,12 +3213,13 @@ public final class CaptureOverlayService extends Service {
             st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: score calc=" + simScore + " vs traffic=" + TrafficState.score, null, false);
             return false;
         }
-        if (TrafficState.moveCounter > 0 && applied != TrafficState.moveCounter) {
+        if (isBattle && TrafficState.moveCounter > 0 && applied != TrafficState.moveCounter) {
             TrafficState.incomplete = true;
             st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: move calc=" + applied + " vs traffic=" + TrafficState.moveCounter, null, false);
             return false;
         }
         st.cells = board;
+        TrafficState.incomplete = false;
         return true;
     }
 
@@ -3260,7 +3261,7 @@ public final class CaptureOverlayService extends Service {
         st.enqueueLogEvent("save", "ПЛАН", line, null, false);
     }
 
-    private void syncFromTrafficState() {
+    private void syncFromTrafficState(boolean isBattle) {
         int passId = TrafficState.passId;
         if (passId < 1001 || passId > 1016) return;
         int targetStage = passId - 1000;
@@ -3288,7 +3289,7 @@ public final class CaptureOverlayService extends Service {
             try {
                 Map<Integer, SolverEngine.StageCfg> sMap = SolverEngine.getStages(this);
                 SolverEngine.StageCfg scfg = sMap != null ? sMap.get(st.stageNo) : null;
-                boolean builtFromTraffic = buildBoardFromTraffic(st, scfg);
+                boolean builtFromTraffic = buildBoardFromTraffic(st, scfg, isBattle);
                 lastBoardSource = builtFromTraffic ? "traffic" : "screen";
                 Map<Integer, List<SolverEngine.Layer>> waits = resolveWaitsFromTrafficOrScreen(st);
                 int tgt = (scfg != null) ? scfg.targetScore : 0;
@@ -3328,7 +3329,8 @@ public final class CaptureOverlayService extends Service {
                     if (summary != null) {
                         AppState.get().enqueueLogEvent("save", "ТРАФИК", summary, null, false);
                         if (name != null && (name.contains("ViewResp") || name.contains("PlaceResp"))) {
-                            analysisHandler.post(() -> syncFromTrafficState());
+                            final boolean isBattle = name.contains("ViewResp");
+                            analysisHandler.post(() -> syncFromTrafficState(isBattle));
                         }
                     }
                 } catch (Throwable t) {
