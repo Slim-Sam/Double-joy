@@ -3249,7 +3249,7 @@ public final class CaptureOverlayService extends Service {
         if (!isRunning()) return null;
         if (st == null || TrafficState.passId != st.stageNo + 1000) return null;
         if (TrafficState.futureGroups == null || TrafficState.futureGroups.isEmpty()) return null;
-        List<List<SolverEngine.Layer>> hands = new ArrayList<>();
+        List<List<List<SolverEngine.Layer>>> hands = new ArrayList<>();
         for (List<TrafficState.HandEntry> grp : TrafficState.futureGroups) {
             if (grp == null || grp.size() != 3) continue;
             List<List<SolverEngine.Layer>> hand = new ArrayList<>(3);
