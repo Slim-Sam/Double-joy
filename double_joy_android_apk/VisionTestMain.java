@@ -725,7 +725,7 @@ public class VisionTestMain {
             printBoardTable("S12_E2_BOARD", bE2);
             // правда из session.log #15/#17: 14 стопок
             SolverEngine.CellState[] truthE2 = SolverEngine.createStageBoard(st2b, 45);
-            int[][][] truthLayers = {
+            int[][] truthLayers = {
                 {2, 5, 9, 6, 1}, {3, 8, 9}, {4, 8, 9}, {9, 5, 8, 8, 1, 5, 2, 6, 1},
                 {10, 5, 1}, {12, 6, 1}, {15, 6, 2}, {16, 5, 3, 1, 1}, {23, 6, 3},
                 {24, 5, 5, 3, 4, 8, 1}, {25, 6, 1}, {30, 6, 9}, {31, 5, 7, 8, 2}, {32, 8, 1}
