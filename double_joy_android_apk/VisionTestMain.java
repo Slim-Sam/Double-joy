@@ -702,6 +702,9 @@ public class VisionTestMain {
             SolverEngine.StageCfg st3 = stages.get(3);
             SolverEngine.VisionOutput bS3 = SolverEngine.analyzeScreenshotArgb(pxS3, whS3[0], whS3[1], st3, 0, 0, null, null, stages);
             System.out.println("S12_005_BOARD_DETECTED: score=" + bS3.detectedScore + " stage=" + bS3.detectedStageNo);
+            SolverEngine.CellState[] direct = SolverEngine.createStageBoard(st3, 0);
+            System.out.println("S12_005_DIRECT_C16: lockScore=" + direct[16].lockScore
+                    + " cellsTotal=" + st3.cells.size());
             printBoardTable("S12_005_BOARD", bS3);
             java.util.List<Integer> occS3 = new java.util.ArrayList<>();
             for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
