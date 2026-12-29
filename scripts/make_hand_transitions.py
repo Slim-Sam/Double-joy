@@ -16,7 +16,8 @@ hand_re = re.compile(r'\[РУКА\] ✋ Скан руки \(Этап (\d+), Сч
 def slot_to_sig(slot_text):
     out = []
     for p in [x.strip() for x in slot_text.split("→") if x.strip()]:
-        m = re.search(r'([А-Яа-яЁё]+)×(\d+)', p)
+        # аудит v2.1 (Ф4a): латиница и точка — «Play×N» / «Дв.Play×N» теперь матчатся
+        m = re.search(r'([А-Яа-яЁёA-Za-z.]+)×(\d+)', p)
         if not m: return None
         cid = RU2ID.get(m.group(1))
         if cid is None: return None

@@ -7086,7 +7086,7 @@ public final class SolverEngine {
         }
         double aspect = (realH > 0 && realW > 0) ? ((double) realW / realH) : 0.56;
         g.centerXNorm = 0.50;
-        g.centerYNorm = 0.431;
+        g.centerYNorm = 0.461; // аудит v2.1 (Ф4b): вровень с деградировавшим fallback fitBoardCamera и трендом сетки
         g.scaleXNorm = 0.1368;
         g.scaleYNorm = g.scaleXNorm * aspect * 1.012;
         if (minY < maxY) {
