@@ -3362,23 +3362,29 @@ public final class CaptureOverlayService extends Service {
         if (seq != lastHandledTrafficSeq && st.cells != null) {
             lastHandledTrafficSeq = seq;
             changed = true;
-            try {
-                Map<Integer, SolverEngine.StageCfg> sMap = SolverEngine.getStages(this);
-                SolverEngine.StageCfg scfg = sMap != null ? sMap.get(st.stageNo) : null;
-                boolean builtFromTraffic = buildBoardFromTraffic(st, scfg, isBattle);
-                lastBoardSource = builtFromTraffic ? "traffic" : "screen";
-                Map<Integer, List<SolverEngine.Layer>> waits = resolveWaitsFromTrafficOrScreen(st);
-                int tgt = (scfg != null) ? scfg.targetScore : 0;
-                long t0 = System.nanoTime();
-                st.lastPlan = SolverEngine.solveBestPlan(
-                        st.cells, waits, st.curScore, tgt, st.mode, st.stageNo, false,
-                        resolveFutureQueueFromTraffic(st)
-                );
-                long ms = (System.nanoTime() - t0) / 1_000_000L;
-                logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
-            } catch (Throwable t) {
-                st.enqueueLogEvent("save", "ТРАФИК", "solve error: " + t.getMessage(), null, false);
-            }
+            // Аудит 0.5-1: solve трафикового пути — на worker (как экранный скан и режим-совет), не на главном/analysis-потоке.
+            worker.execute(() -> {
+                synchronized (st) {
+                    try {
+                        Map<Integer, SolverEngine.StageCfg> sMap = SolverEngine.getStages(this);
+                        SolverEngine.StageCfg scfg = sMap != null ? sMap.get(st.stageNo) : null;
+                        boolean builtFromTraffic = buildBoardFromTraffic(st, scfg, isBattle);
+                        lastBoardSource = builtFromTraffic ? "traffic" : "screen";
+                        Map<Integer, List<SolverEngine.Layer>> waits = resolveWaitsFromTrafficOrScreen(st);
+                        int tgt = (scfg != null) ? scfg.targetScore : 0;
+                        long t0 = System.nanoTime();
+                        st.lastPlan = SolverEngine.solveBestPlan(
+                                st.cells, waits, st.curScore, tgt, st.mode, st.stageNo, false,
+                                resolveFutureQueueFromTraffic(st)
+                        );
+                        long ms = (System.nanoTime() - t0) / 1_000_000L;
+                        logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
+                    } catch (Throwable t) {
+                        st.enqueueLogEvent("save", "ТРАФИК", "solve error: " + t.getMessage(), null, false);
+                    }
+                }
+                mainHandler.post(() -> { refreshOverlayUi(); });
+            });
         }
         if (changed) {
             try { refreshOverlayUi(); } catch (Throwable ignored) {}
