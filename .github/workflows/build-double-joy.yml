@@ -208,6 +208,18 @@ jobs:
           GH_TOKEN: '${{ github.token }}'
           TAG: '${{ inputs.tag }}'
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "${{ github.sha }}" --title "Двойная радость $TAG" --generate-notes
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --target "${{ github.sha }}" --title "Двойная радость $TAG" --generate-notes
+          fi
           gh release upload "$TAG" "$APK_PATH" --clobber
+          # аудит v2: черновик публикуем только после заливки APK; релизы и теги никогда не удалять
+          if gh release view "$TAG" --json isDraft -q '.isDraft' | grep -q true; then
+            gh release edit "$TAG" --draft=false
+          fi
+          TAG_SHA="$(git ls-remote origin "refs/tags/$TAG" | cut -f1)"
+          echo "tag $TAG -> $TAG_SHA (expected ${{ github.sha }})"
+          if [ -z "$TAG_SHA" ] || [ "$TAG_SHA" != "${{ github.sha }}" ]; then
+            echo "::error::тег $TAG указывает на ${TAG_SHA:-<нет>}, а сборка из ${{ github.sha }}"
+            exit 1
+          fi
           gh release view "$TAG" --json assets -q '.assets[] | .name + " " + (.size|tostring) + " " + .url'
