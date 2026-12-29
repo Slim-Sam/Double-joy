@@ -206,6 +206,35 @@ public class FixtureMain {
         check(seq8Applied, "merge seq8 32_31 not applied");
         check(seq10Applied, "merge seq10 10_2 not applied");
 
+        // === M1: гейты TrafficState.windowSignature (solve только на новую руку) ===
+        java.util.List<TrafficState.HandEntry> sigOrigWindow = new java.util.ArrayList<>(TrafficState.window);
+        String sigBase = TrafficState.windowSignature();
+        check("1002:10,11,12".equals(sigBase), "window signature base format mismatch: \"" + sigBase + "\"");
+        check(sigBase.equals(TrafficState.windowSignature()), "same window seqs must give same signature");
+        // сдвиг окна (как после укладки руки): ушли #10, пришла синтетическая #13
+        java.util.List<TrafficState.HandEntry> sigShifted = new java.util.ArrayList<>(sigOrigWindow);
+        sigShifted.remove(0);
+        sigShifted.add(new TrafficState.HandEntry(13, 0, null));
+        TrafficState.updateBattle(TrafficState.passId, TrafficState.moveCounter, TrafficState.score,
+                TrafficState.placedHands, sigShifted, TrafficState.futureGroups, TrafficState.tsMs + 1);
+        String sigShift = TrafficState.windowSignature();
+        check("1002:11,12,13".equals(sigShift) && !sigShift.equals(sigBase),
+                "shifted window must give different signature: \"" + sigShift + "\"");
+        // пустое окно — сигнатура без seq
+        TrafficState.updateBattle(TrafficState.passId, TrafficState.moveCounter, TrafficState.score,
+                TrafficState.placedHands, new java.util.ArrayList<>(), TrafficState.futureGroups, TrafficState.tsMs + 2);
+        String sigEmpty = TrafficState.windowSignature();
+        check((TrafficState.passId + ":").equals(sigEmpty),
+                "empty window signature must have no seqs: \"" + sigEmpty + "\"");
+        check(!sigEmpty.equals(sigBase) && !sigEmpty.equals(sigShift), "empty signature must differ from non-empty");
+        // восстановление окна с теми же seq (новые HandEntry) — сигнатура совпадает с исходной
+        TrafficState.updateBattle(TrafficState.passId, TrafficState.moveCounter, TrafficState.score,
+                TrafficState.placedHands, sigOrigWindow, TrafficState.futureGroups, TrafficState.tsMs + 3);
+        check(sigBase.equals(TrafficState.windowSignature()),
+                "restored window must reproduce base signature");
+        System.out.println("WINDOW_SIG: base=\"" + sigBase + "\" shifted=\"" + sigShift
+                + "\" empty=\"" + sigEmpty + "\" -> OK");
+
         System.out.println("FIXTURE_PASS=1");
     }
 }

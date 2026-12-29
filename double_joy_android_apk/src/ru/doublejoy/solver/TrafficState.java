@@ -127,6 +127,21 @@ public final class TrafficState {
         placeLog.clear();
     }
 
+    /** M1: сигнатура окна руки (passId + seq'и окна, напр. "1003:4,5,6") под замком класса; пустое окно — без seq ("1003:"). */
+    public static synchronized String windowSignature() {
+        StringBuilder sb = new StringBuilder().append(passId).append(':');
+        if (window != null) {
+            boolean first = true;
+            for (HandEntry he : window) {
+                if (he == null) continue;
+                if (!first) sb.append(',');
+                sb.append(he.seq);
+                first = false;
+            }
+        }
+        return sb.toString();
+    }
+
     public static synchronized void markStopped() {
         tsMs = 0;
         incomplete = true;

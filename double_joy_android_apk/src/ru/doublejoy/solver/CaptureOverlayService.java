@@ -1289,9 +1289,15 @@ public final class CaptureOverlayService extends Service {
                 }
                 int targetGeoStage = (allowStageScan && vo.detectedStageNo >= 1 && stages.containsKey(vo.detectedStageNo))
                         ? vo.detectedStageNo : st.stageNo;
-                SolverEngine.ScreenBoardGeometry geo = SolverEngine.detectScreenBoardGeometry(
-                        finalBmp, targetGeoStage, st.rotationDeg, st.userCalibration, st.customPalette, stages
-                );
+                // M2: геометрия переиспользуется, если уже построена для той же стадии и ракурса;
+                // detect — только при отсутствии/несовпадении. Кнопки «Начать», «Сверка», «↻ Обн.»
+                // детектят как раньше (их пути не тронуты).
+                SolverEngine.ScreenBoardGeometry geo = st.screenGeo;
+                if (geo == null || geo.stageNo != targetGeoStage || geo.rotationDeg != st.rotationDeg) {
+                    geo = SolverEngine.detectScreenBoardGeometry(
+                            finalBmp, targetGeoStage, st.rotationDeg, st.userCalibration, st.customPalette, stages
+                    );
+                }
 
                 synchronized (st) {
                     st.stateSeq++;
@@ -1586,6 +1592,8 @@ public final class CaptureOverlayService extends Service {
                     );
                     long ms1 = (System.nanoTime() - t0_1) / 1_000_000L;
                     logPlanLine(st, effectiveMode, "screen", st.lastPlan, ms1);
+                    // M1: рука решена ручным сканом — трафик не должен пересчитывать то же окно
+                    lastSolvedWindowSig = TrafficState.windowSignature();
                     // Прогноз следующей руки — обновляется при каждом расчёте (все режимы).
                     st.lastPredHandText = (st.lastPlan != null && st.lastPlan.predictedHandText != null)
                             ? st.lastPlan.predictedHandText : "";
@@ -3246,6 +3254,8 @@ public final class CaptureOverlayService extends Service {
     private boolean trafficStopLogged = false;
     private boolean levelSessionActive = false;
     private long lastHandledTrafficSeq = -1L;
+    // M1: сигнатура окна последнего решённого плана (solve трафика — только на новую руку)
+    private volatile String lastSolvedWindowSig = null;
     private String lastBoardSource = "screen";
     private int lastFreshResetStageNo = -1;
     // аудит: источник руки для ПЛАН-лога (waits=screen|traffic-window) и баннера неполного экрана
@@ -3343,6 +3353,7 @@ public final class CaptureOverlayService extends Service {
                 serverReplaySeq = 0;
                 serverBaseAdopted = false;
                 serverMergeLogged.clear();
+                lastSolvedWindowSig = null; // M1: рестарт/свежий этап — рука прежнего pass невалидна
                 if (occupiedBefore > 0 || lastFreshResetStageNo != st.stageNo) {
                     lastFreshResetStageNo = st.stageNo;
                     st.enqueueLogEvent("save", "ТРАФИК", "этап начат (ходов 0) — доска сброшена в начальную", null, false);
@@ -3357,6 +3368,7 @@ public final class CaptureOverlayService extends Service {
             serverReplaySeq = 0;
             serverBaseAdopted = false;
             serverMergeLogged.clear();
+            lastSolvedWindowSig = null; // M1: новый pass — прежняя рука невалидна
         }
         // ПОЛНЫЙ replay с нуля: mergeStr из PlaceReq (сервер сам говорит о слиянии), fallback — simulatePlaceCard
         SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
@@ -3534,11 +3546,13 @@ public final class CaptureOverlayService extends Service {
         // аудит: passId/score/moveCounter/updateSeq одним снимком под замком TrafficState.class
         final int passIdSnap, scoreSnap, moveCounterSnap;
         final long updateSeqSnap;
+        final String windowSigSnap; // M1
         synchronized (TrafficState.class) {
             passIdSnap = TrafficState.passId;
             scoreSnap = TrafficState.score;
             moveCounterSnap = TrafficState.moveCounter;
             updateSeqSnap = TrafficState.updateSeq;
+            windowSigSnap = TrafficState.windowSignature();
         }
         if (passIdSnap < 1001 || passIdSnap > 1016) return;
         int targetStage = passIdSnap - 1000;
@@ -3549,6 +3563,7 @@ public final class CaptureOverlayService extends Service {
                 try { st.changeStage(this, targetStage); } catch (Throwable t) { st.stageNo = targetStage; }
                 st.curScore = Math.max(0, scoreSnap);
                 st.lastPlan = null;
+                lastSolvedWindowSig = null; // M1: смена этапа — прежняя рука невалидна
                 changed = true;
                 st.enqueueLogEvent("save", "ТРАФИК", "этап из трафика: Эт." + targetStage + " (score=" + st.curScore + ")", null, false);
                 if (moveCounterSnap > 0) {
@@ -3577,6 +3592,16 @@ public final class CaptureOverlayService extends Service {
                             boolean builtFromTraffic = buildBoardFromTraffic(st, scfg, isBattle);
                             lastBoardSource = builtFromTraffic ? "traffic" : "screen";
                             Map<Integer, List<SolverEngine.Layer>> waits = resolveWaitsFromTrafficOrScreen(st);
+                            // M1: план и ПЛАН-лог — только на НОВУЮ руку (окно трафика изменилось).
+                            // F1-replay доски выше выполняется на каждый тик updateSeq как раньше;
+                            // при пустом (нет руки) / уже решённом окне solve не считаем, ПЛАН-лога
+                            // и перерисовки меток из этого worker-запуска нет (queued-дубли с той же
+                            // сигнатурой скипаются: первый решил, остальные вышли).
+                            String sigSeqs = (windowSigSnap != null && windowSigSnap.indexOf(':') >= 0)
+                                    ? windowSigSnap.substring(windowSigSnap.indexOf(':') + 1) : "";
+                            if (sigSeqs.isEmpty() || windowSigSnap.equals(lastSolvedWindowSig)) {
+                                return;
+                            }
                             int tgt = (scfg != null) ? scfg.targetScore : 0;
                             long t0 = System.nanoTime();
                             st.lastPlan = SolverEngine.solveBestPlan(
@@ -3585,6 +3610,7 @@ public final class CaptureOverlayService extends Service {
                             );
                             long ms = (System.nanoTime() - t0) / 1_000_000L;
                             logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
+                            lastSolvedWindowSig = windowSigSnap; // M1: при успехе
                         } catch (Throwable t) {
                             st.enqueueLogEvent("save", "ТРАФИК", "solve error: " + t.getMessage(), null, false);
                         }
