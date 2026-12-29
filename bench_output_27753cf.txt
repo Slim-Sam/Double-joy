@@ -2,24 +2,24 @@
 BenchMain — Double-joy SolverEngine (gameId=2)
 position           | mode     | time_ms |  budget | timeout |   nodes |   dedup | predLen | brkIdx | finalScore | best_move_sig               
 ------------------------------------------------------------------------------------------------------------------------------------------
-P1_stage2_open     | fast     |      93 |     250 |      no |    2092 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
-P1_stage2_open     | balanced |     275 |     600 |      no |    3547 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
-P1_stage2_open     | survival |     238 |     900 |      no |    4327 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
-P1_stage2_open     | deep     |     106 |    1400 |      no |    5887 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
-P2_stage4_mid      | fast     |      82 |     250 |      no |     891 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->3         
-P2_stage4_mid      | balanced |     347 |     600 |      no |    1627 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->3         
-P2_stage4_mid      | survival |      69 |     900 |      no |    1949 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->6         
-P2_stage4_mid      | deep     |      65 |    1400 |      no |    1949 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->6         
-P3_stage7_tight    | fast     |      37 |     250 |      no |     459 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
-P3_stage7_tight    | balanced |      90 |     600 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
-P3_stage7_tight    | survival |      91 |     900 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
-P3_stage7_tight    | deep     |     107 |    1400 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
-P4_stage7_vtight   | fast     |      24 |     250 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
-P4_stage7_vtight   | balanced |      48 |     600 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
-P4_stage7_vtight   | survival |      47 |     900 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
-P4_stage7_vtight   | deep     |      45 |    1400 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P1_stage2_open     | fast     |      79 |     250 |      no |    2092 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
+P1_stage2_open     | balanced |     242 |     600 |      no |    3547 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
+P1_stage2_open     | survival |     287 |     900 |      no |    4327 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
+P1_stage2_open     | deep     |     208 |    1400 |      no |    5887 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
+P2_stage4_mid      | fast     |      51 |     250 |      no |     891 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->3         
+P2_stage4_mid      | balanced |     195 |     600 |      no |    1627 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->3         
+P2_stage4_mid      | survival |     175 |     900 |      no |    1949 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->6         
+P2_stage4_mid      | deep     |     138 |    1400 |      no |    1949 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->6         
+P3_stage7_tight    | fast     |      25 |     250 |      no |     459 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | balanced |      85 |     600 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | survival |      90 |     900 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | deep     |     117 |    1400 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P4_stage7_vtight   | fast     |      17 |     250 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | balanced |      40 |     600 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | survival |      46 |     900 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | deep     |      39 |    1400 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
 --------------------------------------------------------------------------------------------------------
-TOTAL_MS=1764
+TOTAL_MS=1834
 ========================================================================================================
 HEAD_SHA=27753cf257c18e0ea151c0ef8b981599679495f9
 === FixtureMain: double_joy_android_apk/fixtures/cardmaster_fixture_stage1002.txt (pkts=18) ===
