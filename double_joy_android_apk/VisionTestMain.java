@@ -685,6 +685,72 @@ public class VisionTestMain {
             }
         }
 
+        // SECTION S12: кадры 2026-12-29 (Этап3: 005 свежая доска+рука; 161411: 015-017 Этап2 середина боя).
+        // Права: session.log 161544 #5 (слоты s1=5x1→8x5→4x3, s2 НЕ пусто (Дв.Play), s3=8x6→2x3; поле пусто+замок#16),
+        // session.log 161411 #15/#17 (рука s1=5x2→8x7, s2=8x4→5x1→8x3→5x1, s3=5x1→8x8; поле 14 стопок при 45/180).
+        try {
+            int[] whS3 = new int[2];
+            int[] pxS3 = loadArgb("double_joy_android_apk/fixtures/stage3_005.jpg", whS3);
+            SolverEngine.VisionOutput hhS3 = SolverEngine.analyzeHeaderAndHandArgb(pxS3, whS3[0], whS3[1], null, stages);
+            System.out.printf("S12_005_HEADER: stage=%d score=%d target=%d%n",
+                    hhS3.detectedStageNo, hhS3.detectedScore, hhS3.detectedTargetScore);
+            for (int i = 1; i <= 3; i++) {
+                List<SolverEngine.Layer> sl = hhS3.waits.get(i);
+                System.out.println("S12_005_SLOT" + i + ": [" + (sl == null ? "null" : fmtCell(sl)) + "]");
+            }
+            SolverEngine.StageCfg st3 = stages.get(3);
+            SolverEngine.VisionOutput bS3 = SolverEngine.analyzeScreenshotArgb(pxS3, whS3[0], whS3[1], st3, 0, 0, null, null, stages);
+            printBoardTable("S12_005_BOARD", bS3);
+            java.util.List<Integer> occS3 = new java.util.ArrayList<>();
+            for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
+                if (bS3.cells != null && bS3.cells[cid] != null && bS3.cells[cid].exist == 1
+                        && !bS3.cells[cid].isEmptyPlaceable()) occS3.add(cid);
+            }
+            System.out.println("S12_005_OCCUPIED=" + occS3);
+        } catch (Throwable t) {
+            System.out.println("S12_005_ERROR: " + t);
+        }
+        try {
+            int[] whE2 = new int[2];
+            int[] pxE2 = loadArgb("double_joy_android_apk/fixtures/stage2_015_160323.jpg", whE2);
+            SolverEngine.VisionOutput hhE2 = SolverEngine.analyzeHeaderAndHandArgb(pxE2, whE2[0], whE2[1], null, stages);
+            System.out.printf("S12_E2_HEADER: stage=%d score=%d target=%d%n",
+                    hhE2.detectedStageNo, hhE2.detectedScore, hhE2.detectedTargetScore);
+            for (int i = 1; i <= 3; i++) {
+                List<SolverEngine.Layer> sl = hhE2.waits.get(i);
+                System.out.println("S12_E2_SLOT" + i + ": [" + (sl == null ? "null" : fmtCell(sl)) + "]");
+            }
+            SolverEngine.StageCfg st2b = stages.get(hhE2.detectedStageNo > 0 ? hhE2.detectedStageNo : 2);
+            SolverEngine.VisionOutput bE2 = SolverEngine.analyzeScreenshotArgb(pxE2, whE2[0], whE2[1], st2b, 45, 0, null, null, stages);
+            printBoardTable("S12_E2_BOARD", bE2);
+            // правда из session.log #15/#17: 14 стопок
+            SolverEngine.CellState[] truthE2 = SolverEngine.createStageBoard(st2b, 45);
+            int[][][] truthLayers = {
+                {2, 5, 9, 6, 1}, {3, 8, 9}, {4, 8, 9}, {9, 5, 8, 8, 1, 5, 2, 6, 1},
+                {10, 5, 1}, {12, 6, 1}, {15, 6, 2}, {16, 5, 3, 1, 1}, {23, 6, 3},
+                {24, 5, 5, 3, 4, 8, 1}, {25, 6, 1}, {30, 6, 9}, {31, 5, 7, 8, 2}, {32, 8, 1}
+            };
+            for (int[] spec : truthLayers) {
+                SolverEngine.CellState cs = truthE2[spec[0]];
+                cs.layers.clear();
+                for (int i = 1; i + 1 < spec.length; i += 2) cs.layers.add(new SolverEngine.Layer(spec[i], spec[i + 1]));
+            }
+            int truthDiffE2 = 0;
+            StringBuilder diffSb = new StringBuilder();
+            for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
+                String got = (bE2.cells != null && bE2.cells[cid] != null && bE2.cells[cid].exist == 1)
+                        ? fmtCell(bE2.cells[cid].layers) : "empty";
+                String exp = fmtCell(truthE2[cid].layers);
+                if (!got.equals(exp)) {
+                    truthDiffE2++;
+                    diffSb.append(" #").append(cid).append("[got=").append(got).append(" exp=").append(exp).append("]");
+                }
+            }
+            System.out.println("S12_E2_TRUTH_DIFF=" + truthDiffE2 + diffSb);
+        } catch (Throwable t) {
+            System.out.println("S12_E2_ERROR: " + t);
+        }
+
         java.util.List<String> fails = new java.util.ArrayList<>();
         if (hh17 == null || hh17.detectedStageNo != 2 || hh17.detectedScore != 22 || hh17.detectedTargetScore != 180) {
             fails.add("header 017 expected stage=2 score=22 target=180, got stage="
