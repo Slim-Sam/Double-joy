@@ -74,8 +74,10 @@ public final class CardMasterParser {
                 }
                 p = e;
             } else if (wt == 5) {
+                if (end - p < 4) { complete = false; break; }
                 p += 4;
             } else if (wt == 1) {
+                if (end - p < 8) { complete = false; break; }
                 p += 8;
             } else {
                 complete = false;

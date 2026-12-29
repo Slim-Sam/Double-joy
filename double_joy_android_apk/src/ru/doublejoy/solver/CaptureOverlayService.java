@@ -3186,7 +3186,6 @@ public final class CaptureOverlayService extends Service {
         if (sActiveService == this) {
             sActiveService = null;
         }
-        analysisHandler.removeCallbacks(analysisPollRunnable);
         AnalysisChannel.cancel();
         releaseCaptureResources();
         if (windowManager != null) {

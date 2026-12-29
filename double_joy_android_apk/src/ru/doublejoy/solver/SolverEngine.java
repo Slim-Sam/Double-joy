@@ -1562,12 +1562,18 @@ public final class SolverEngine {
                     qcb = bSim.newCells;
                     qcs = bSim.finalScore;
                 }
-                if (!ok) break;
+                if (!ok) {
+                    // аудит: недоведённая рука очереди считается проваленной (как в синтетике), pAlive не инкрементируется
+                    pSteps++;
+                    pSum -= 1200.0;
+                    break;
+                }
                 pSteps++;
                 pAlive++;
                 boolean wonQ = targetScore > 0 && qcs >= targetScore;
                 if (wonQ) {
                     pSum += 2200.0;
+                    break; // аудит: победа — не пересчитывать следующей итерацией через win-at-start
                 } else {
                     double evEndQ = evaluateBoard(qcb, hexDist, qcs, leafScore, targetScore, 3, 3, 0, 0, mode) * 0.42;
                     pSum += Math.max(-900.0, Math.min(2800.0, evEndQ));
@@ -2029,6 +2035,7 @@ public final class SolverEngine {
                     }
                     fn.eval = evaluateRolloutLookahead(fn.cells, hexDist, fn.eval, fn.score, targetScore, mode, predQueue, deadlineNs);
                     evaluated++;
+                    if (System.nanoTime() >= deadlineNs) timedOut = true; // аудит: хвост бюджета уже сожжён rollout'ом
                 }
                 // CRITICAL: Re-rank rolloutPool strictly among rollout-evaluated candidates so unscaled rank-#15+ nodes never hijack #1!
                 Collections.sort(rolloutPool.subList(0, evaluated), (a, b) -> Double.compare(b.eval, a.eval));
