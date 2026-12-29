@@ -773,6 +773,65 @@ public class VisionTestMain {
             System.out.println("S12_E2_ERROR: " + t);
         }
 
+        // SECTION S13: AR-маркеры против центров клеток (кадры 005/015-017). Метрика: BG_HITS —
+        // сколько маркеров сели на фоновый пурпур вместо гекса (серый пустой/стопка/замок).
+        try {
+            String[] s13files = {
+                    "double_joy_android_apk/fixtures/stage3_005.jpg",
+                    "double_joy_android_apk/fixtures/stage2_015_160323.jpg"
+            };
+            int[] s13stages = {3, 2};
+            int[] s13scores = {0, 45};
+            for (int fi = 0; fi < s13files.length; fi++) {
+                int[] whG = new int[2];
+                int[] pxG = loadArgb(s13files[fi], whG);
+                SolverEngine.VisionOutput voG = SolverEngine.analyzeScreenshotArgb(pxG, whG[0], whG[1],
+                        stages.get(s13stages[fi]), s13scores[fi], 0, null, null, stages);
+                SolverEngine.Calibration cal = voG.calibration;
+                if (cal == null) { System.out.println("S13[" + fi + "]: no calibration"); continue; }
+                SolverEngine.StageCfg cfgG = stages.get(s13stages[fi]);
+                double mnX = 1e9, mxX = -1e9, mnY = 1e9, mxY = -1e9;
+                for (SolverEngine.StageCellCfg sc : cfgG.cells) {
+                    double[] wp = SolverEngine.cellWorldPos(sc.cellId, 0);
+                    mnX = Math.min(mnX, wp[0]); mxX = Math.max(mxX, wp[0]);
+                    mnY = Math.min(mnY, wp[1]); mxY = Math.max(mxY, wp[1]);
+                }
+                double midWx = 0.5 * (mnX + mxX), midWy = 0.5 * (mnY + mxY);
+                int bgHits = 0;
+                StringBuilder line = new StringBuilder();
+                for (SolverEngine.StageCellCfg sc : cfgG.cells) {
+                    double[] wp = SolverEngine.cellWorldPos(sc.cellId, 0);
+                    float cx = (float) ((cal.centerX + ((wp[0] - midWx) / 100.0) * cal.scaleX) * whG[0]);
+                    float cy = (float) ((cal.centerY + ((wp[1] - midWy) / 100.0) * cal.scaleY) * whG[1]);
+                    int xi = Math.max(0, Math.min(whG[0] - 1, Math.round(cx)));
+                    int yi = Math.max(0, Math.min(whG[1] - 1, Math.round(cy)));
+                    int c = pxG[yi * whG[0] + xi];
+                    int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                    int mx = Math.max(r, Math.max(g, b)), mn = Math.min(r, Math.min(g, b));
+                    int hCv, sCv, vCv = mx;
+                    int d = mx - mn;
+                    if (d == 0) { hCv = 0; sCv = 0; }
+                    else {
+                        sCv = (int) ((long) d * 255 / mx);
+                        float hf;
+                        if (mx == r) hf = ((float) (g - b)) / d + (g < b ? 6 : 0);
+                        else if (mx == g) hf = ((float) (b - r)) / d + 2;
+                        else hf = ((float) (r - g)) / d + 4;
+                        hCv = Math.round(hf * 30);
+                    }
+                    boolean bg = (hCv >= 120 && hCv <= 140 && sCv >= 55 && sCv < 150 && vCv >= 135 && vCv <= 215);
+                    if (bg) bgHits++;
+                    if (line.length() > 0) line.append(' ');
+                    line.append('#').append(sc.cellId).append(bg ? "BG" : "ok");
+                }
+                System.out.printf("S13[%d] %s cal=(cx=%.4f cy=%.4f sx=%.4f sy=%.4f) BG_HITS=%d/%d  %s%n",
+                        fi, new java.io.File(s13files[fi]).getName(),
+                        cal.centerX, cal.centerY, cal.scaleX, cal.scaleY, bgHits, cfgG.cells.size(), line);
+            }
+        } catch (Throwable t) {
+            System.out.println("S13_ERROR: " + t);
+        }
+
         java.util.List<String> fails = new java.util.ArrayList<>();
         if (hh17 == null || hh17.detectedStageNo != 2 || hh17.detectedScore != 22 || hh17.detectedTargetScore != 180) {
             fails.add("header 017 expected stage=2 score=22 target=180, got stage="
