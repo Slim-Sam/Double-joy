@@ -250,7 +250,7 @@ public class VisionTestMain {
             for (int cid = 0; cid < b.length; cid++) {
                 if (b[cid] != null && b[cid].layers != null && !b[cid].layers.isEmpty()) {
                     if (sb.length() > 0) sb.append(' ');
-                    sb.append("cell#").append(String.format("%02d", cid)).append('=[').append(fmtCell(b[cid].layers)).append(']');
+                    sb.append("cell#").append(String.format("%02d", cid)).append("=[").append(fmtCell(b[cid].layers)).append(']');
                 }
             }
         }
