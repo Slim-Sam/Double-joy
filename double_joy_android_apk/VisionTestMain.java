@@ -237,6 +237,53 @@ public class VisionTestMain {
         return sb.toString();
     }
 
+    static SolverEngine.CellState[] simPlace(SolverEngine.CellState[] board, int cid, int[]... cc) {
+        java.util.List<SolverEngine.Layer> card = new java.util.ArrayList<>();
+        for (int[] p : cc) card.add(new SolverEngine.Layer(p[0], p[1]));
+        SolverEngine.SimResult r = SolverEngine.simulatePlaceCard(board, card, cid, 22);
+        return (r != null && r.newCells != null) ? r.newCells : board;
+    }
+
+    static void printTruthMoveTable(String label, SolverEngine.CellState[] b) {
+        StringBuilder sb = new StringBuilder();
+        if (b != null) {
+            for (int cid = 0; cid < b.length; cid++) {
+                if (b[cid] != null && b[cid].layers != null && !b[cid].layers.isEmpty()) {
+                    if (sb.length() > 0) sb.append(' ');
+                    sb.append("cell#").append(String.format("%02d", cid)).append('=[').append(fmtCell(b[cid].layers)).append(']');
+                }
+            }
+        }
+        System.out.printf("%s:%s%s%n", label, sb.length() > 0 ? " " : " (all empty)", sb);
+    }
+
+    /** move number by HHMMSS token from session-log screen names; -2 = pre-battle, -1 = unknown. */
+    static int parseMoveFromName(String name) {
+        String[] parts = name.split("_");
+        String tod = null;
+        for (int i = 1; i < parts.length; i++) { // parts[0] is the log prefix (s232726 / s004231)
+            if (parts[i].matches("\\d{6}")) { tod = parts[i]; break; }
+        }
+        if (tod == null) return -1;
+        switch (tod) {
+            case "232057": case "232110": case "232157": case "232202": case "232223": return 9;
+            case "232231": return 10;
+            case "232311": case "232335": case "232339": case "232345": return 11;
+            case "232513": return 12;
+            case "004130": return -2;
+            case "004145": case "004159": case "004209": case "004218": return 15;
+            default: return -1;
+        }
+    }
+
+    static String md5hex(java.io.File f) throws Exception {
+        byte[] data = java.nio.file.Files.readAllBytes(f.toPath());
+        byte[] d = java.security.MessageDigest.getInstance("MD5").digest(data);
+        StringBuilder sb = new StringBuilder();
+        for (byte b : d) sb.append(String.format("%02x", b));
+        return sb.toString();
+    }
+
     public static void main(String[] args) throws Exception {
         Map<Integer, SolverEngine.StageCfg> stages = buildMinimalStages();
         String[] files = {
@@ -535,6 +582,70 @@ public class VisionTestMain {
                 String exp = (cid < comboTruth.length && comboTruth[cid] != null) ? fmtCell(comboTruth[cid].layers) : "empty";
                 if (!got.equals(exp)) {
                     System.out.printf("  BEST_COMBO_DIFF cell#%02d: got=[%s] exp=[%s]%n", cid, got, exp);
+                }
+            }
+        }
+
+        // STEP 8: training screens from session logs 232726/004231 (metrics only, no assertions)
+        // Truth boards per move, base move9 built from log merges via SolverEngine.simulatePlaceCard:
+        // move10 = seq12@18 [(6,3)]; move11 = seq10@10 [(5,2),(4,4)]; move12 = seq11@30 [(3,6)];
+        // move15 = seq13@26 [(6,5)], seq15@9 [(5,3),(4,3)], seq14@12 [(6,3)]
+        SolverEngine.CellState[] t9 = buildTruthBoard(st2);
+        printTruthMoveTable("TRUTH_MOVE9", t9);
+        SolverEngine.CellState[] t10 = simPlace(t9, 18, new int[]{6, 3});
+        printTruthMoveTable("TRUTH_MOVE10", t10);
+        SolverEngine.CellState[] t11 = simPlace(t10, 10, new int[]{5, 2}, new int[]{4, 4});
+        printTruthMoveTable("TRUTH_MOVE11", t11);
+        SolverEngine.CellState[] t12 = simPlace(t11, 30, new int[]{3, 6});
+        printTruthMoveTable("TRUTH_MOVE12", t12);
+        SolverEngine.CellState[] t15 = simPlace(t12, 26, new int[]{6, 5});
+        t15 = simPlace(t15, 9, new int[]{5, 3}, new int[]{4, 3});
+        t15 = simPlace(t15, 12, new int[]{6, 3});
+        printTruthMoveTable("TRUTH_MOVE15", t15);
+        java.util.Map<Integer, SolverEngine.CellState[]> truthByMove = new HashMap<>();
+        truthByMove.put(9, t9);
+        truthByMove.put(10, t10);
+        truthByMove.put(11, t11);
+        truthByMove.put(12, t12);
+        truthByMove.put(15, t15);
+
+        java.io.File trainDir = new java.io.File("double_joy_android_apk/fixtures/stage2train");
+        java.io.File[] trainFiles = trainDir.listFiles((d, n) -> n.toLowerCase().endsWith(".jpg"));
+        if (trainFiles == null || trainFiles.length == 0) {
+            System.out.println("TRAIN_ERROR: no files in double_joy_android_apk/fixtures/stage2train");
+        } else {
+            java.util.Arrays.sort(trainFiles);
+            for (java.io.File tf : trainFiles) {
+                try {
+                    int[] whT = new int[2];
+                    int[] pxT = loadArgb(tf.getPath(), whT);
+                    String md5 = md5hex(tf);
+                    SolverEngine.VisionOutput hdrT = SolverEngine.analyzeHeaderAndHandArgb(pxT, whT[0], whT[1], null, stages);
+                    System.out.printf("TRAIN_HDR %s md5=%s size=%dx%d stage=%d score=%d target=%d%n",
+                            tf.getName(), md5, whT[0], whT[1], hdrT.detectedStageNo, hdrT.detectedScore, hdrT.detectedTargetScore);
+                    int move = parseMoveFromName(tf.getName());
+                    if (move == -2) {
+                        SolverEngine.VisionOutput pbCal = SolverEngine.analyzeScreenshotArgb(pxT, whT[0], whT[1], st2, 22, 0, bestCalibB, null, stages);
+                        SolverEngine.VisionOutput pbRaw = SolverEngine.analyzeScreenshotArgb(pxT, whT[0], whT[1], st2, 22, 0, null, null, stages);
+                        System.out.printf("TRAIN_PREBATTLE %s occupied=%d rawOccupied=%d (before battle, no truth)%n",
+                                tf.getName(), countOccupied(pbCal), countOccupied(pbRaw));
+                        continue;
+                    }
+                    SolverEngine.CellState[] truthM = (move > 0) ? truthByMove.get(move) : null;
+                    int tdCal = -1, tdRaw = -1;
+                    if (truthM != null) {
+                        SolverEngine.VisionOutput cal = SolverEngine.analyzeScreenshotArgb(pxT, whT[0], whT[1], st2, 22, 0, bestCalibB, null, stages);
+                        tdCal = countTruthDiffVs(cal, truthM);
+                        SolverEngine.VisionOutput raw = SolverEngine.analyzeScreenshotArgb(pxT, whT[0], whT[1], st2, 22, 0, null, null, stages);
+                        tdRaw = countTruthDiffVs(raw, truthM);
+                        System.out.printf("TRAIN %s move=%d occupied=%d TRUTH_DIFF=%d RAW_TRUTH_DIFF=%d%n",
+                                tf.getName(), move, countOccupied(cal), tdCal, tdRaw);
+                    } else {
+                        System.out.printf("TRAIN %s move=%d occupied=-1 TRUTH_DIFF=-1 RAW_TRUTH_DIFF=-1 (no truth for move)%n",
+                                tf.getName(), move);
+                    }
+                } catch (Throwable t) {
+                    System.out.printf("TRAIN_ERROR %s: %s %s%n", tf.getName(), t.getClass().getName(), t.getMessage());
                 }
             }
         }
