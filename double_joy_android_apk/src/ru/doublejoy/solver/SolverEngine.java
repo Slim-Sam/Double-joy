@@ -1516,8 +1516,10 @@ public final class SolverEngine {
 
         double prog = (targetScore > 0) ? ((double) leafScore / targetScore) : 0.50;
         List<List<List<Layer>>> suite = (prog < 0.35) ? ROLLOUT_EARLY : (prog < 0.78 ? ROLLOUT_MID : ROLLOUT_LATE);
-        int aliveCnt = 0;
-        double rSum = 0.0;
+        // Аудит №2 (вариант B): раздельные счётчики predQueue и синтетики — раньше обе суммы делились только на nHands синтетики.
+        int pSteps = 0;
+        int pAlive = 0;
+        double pSum = 0.0;
 
         // 1. Последовательный rollout по цепочке predictNextHand (очередь[0] -> очередь[1] -> ... до обрыва)
         if (predQueue != null) {
@@ -1527,8 +1529,9 @@ public final class SolverEngine {
                 List<List<Layer>> qh = predQueue[qi];
                 if (qh == null || qh.size() != 3) break;
                 if (targetScore > 0 && qcs >= targetScore) {
-                    aliveCnt++;
-                    rSum += evaluateBoard(qcb, hexDist, qcs, leafScore, targetScore, 3, 3, 0, 0, mode) + 5000.0;
+                    pSteps++;
+                    pAlive++;
+                    pSum += 2200.0;
                     break;
                 }
                 boolean[] used = new boolean[3];
@@ -1559,14 +1562,23 @@ public final class SolverEngine {
                     qcs = bSim.finalScore;
                 }
                 if (!ok) break;
-                aliveCnt++;
-                rSum += evaluateBoard(qcb, hexDist, qcs, leafScore, targetScore, 3, 3, 0, 0, mode);
+                pSteps++;
+                pAlive++;
+                boolean wonQ = targetScore > 0 && qcs >= targetScore;
+                if (wonQ) {
+                    pSum += 2200.0;
+                } else {
+                    double evEndQ = evaluateBoard(qcb, hexDist, qcs, leafScore, targetScore, 3, 3, 0, 0, mode) * 0.42;
+                    pSum += Math.max(-900.0, Math.min(2800.0, evEndQ));
+                }
             }
         }
 
         // 2. Синтетические стратифицированные руки — добивка хвоста
         List<List<List<Layer>>> handsToPlay = suite;
         int nHands = handsToPlay.size();
+        int sAlive = 0;
+        double sSum = 0.0;
 
         for (int h = 0; h < nHands; h++) {
             List<List<Layer>> rh = handsToPlay.get(h);
@@ -1611,19 +1623,25 @@ public final class SolverEngine {
                 if (cb[cid].isEmptyPlaceable()) empEnd++;
             }
             if (won || (ok && empEnd > 0)) {
-                aliveCnt++;
+                sAlive++;
                 if (won) {
-                    rSum += 2200.0;
+                    sSum += 2200.0;
                 } else {
                     double evEnd = evaluateBoard(cb, hexDist, cs, leafScore, targetScore, 3, 3, 0, 0, mode) * 0.42;
-                    rSum += Math.max(-900.0, Math.min(2800.0, evEnd));
+                    sSum += Math.max(-900.0, Math.min(2800.0, evEnd));
                 }
             } else {
-                rSum -= 1200.0;
+                sSum -= 1200.0;
             }
         }
 
-        return staticEval * 0.48 + (rSum / nHands) + ((double) aliveCnt / nHands) * 1400.0;
+        if (pSteps == 0) {
+            return staticEval * 0.48 + (sSum / nHands) + ((double) sAlive / nHands) * 1400.0;
+        }
+        double w = (double) pSteps / (pSteps + nHands);
+        return staticEval * 0.48
+                + (w * (pSum / pSteps) + (1 - w) * (sSum / nHands))
+                + (w * ((double) pAlive / pSteps) + (1 - w) * ((double) sAlive / nHands)) * 1400.0;
     }
 
     private static String boardSig(CellState[] cells, int score) {
