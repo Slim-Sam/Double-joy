@@ -4375,9 +4375,11 @@ public final class SolverEngine {
                     if (sc >= 96 && vc >= 115 && !bgPurple) chipMask[i] = 1;
                     // пустые светло-серые гексы декабря HSV≈(126,27,203), тело замка HSV≈(127,35,138)
                     else if (sc < 85 && vc >= 68 && vc <= 130) emptyMask[i] = 1;
+                    // аудит v2.1 (Ф2): узкое тело замка (V131..164) проверяется ДО pale-empty —
+                    // ранее ветка стояла после него и была мертва (pale-empty съедал V131..230)
+                    else if (sc >= 15 && sc < 60 && hc >= 118 && hc <= 142 && vc >= 131 && vc < 165) lockedMask[i] = 1;
                     else if (sc < 60 && hc >= 118 && hc <= 142 && vc > 130 && vc <= 230) emptyMask[i] = 1;
-                    else if ((sc < 85 && vc >= 42 && vc < 68)
-                            || (sc >= 15 && sc < 60 && hc >= 118 && hc <= 142 && vc >= 115 && vc < 165)) lockedMask[i] = 1;
+                    else if (sc < 85 && vc >= 42 && vc < 68) lockedMask[i] = 1;
                 }
             }
         }
@@ -7208,9 +7210,11 @@ public final class SolverEngine {
                     if (sc >= 96 && vc >= 115 && !bgPurple) chipMask[i] = 1;
                     // пустые светло-серые гексы декабря HSV≈(126,27,203), тело замка HSV≈(127,35,138)
                     else if (sc < 85 && vc >= 68 && vc <= 130) emptyMask[i] = 1;
+                    // аудит v2.1 (Ф2): узкое тело замка (V131..164) проверяется ДО pale-empty —
+                    // ранее ветка стояла после него и была мертва (pale-empty съедал V131..230)
+                    else if (sc >= 15 && sc < 60 && hc >= 118 && hc <= 142 && vc >= 131 && vc < 165) lockedMask[i] = 1;
                     else if (sc < 60 && hc >= 118 && hc <= 142 && vc > 130 && vc <= 230) emptyMask[i] = 1;
-                    else if ((sc < 85 && vc >= 42 && vc < 68)
-                            || (sc >= 15 && sc < 60 && hc >= 118 && hc <= 142 && vc >= 115 && vc < 165)) lockedMask[i] = 1;
+                    else if (sc < 85 && vc >= 42 && vc < 68) lockedMask[i] = 1;
                 }
             }
         }
