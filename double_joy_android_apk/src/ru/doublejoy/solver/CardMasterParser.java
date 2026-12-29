@@ -168,6 +168,8 @@ public final class CardMasterParser {
                 if (fn == 1) colour = (int) v[0];
                 else if (fn == 2) count = (int) v[0];
             } else if (wt == 2) {
+                long[] ln = readVarint(data, p, end);
+                if (ln == null) break;
                 long len = ln[0]; int s = (int) ln[1];
                 if (len < 0 || len > (end - s)) break;
                 p = s + (int) len;
