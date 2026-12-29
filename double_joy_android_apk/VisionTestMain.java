@@ -707,6 +707,12 @@ public class VisionTestMain {
                         && !bS3.cells[cid].isEmptyPlaceable()) occS3.add(cid);
             }
             System.out.println("S12_005_OCCUPIED=" + occS3);
+            if (bS3.cells != null && bS3.cells.length > 16 && bS3.cells[16] != null) {
+                SolverEngine.CellState c16 = bS3.cells[16];
+                System.out.println("S12_005_C16: lockScore=" + c16.lockScore
+                        + " locked=" + c16.isLocked()
+                        + " layers=[" + fmtCell(c16.layers) + "]");
+            }
         } catch (Throwable t) {
             System.out.println("S12_005_ERROR: " + t);
         }

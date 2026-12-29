@@ -5049,10 +5049,13 @@ public final class SolverEngine {
                     List<Integer> sliceCids = new ArrayList<>();
                     int dxLeft = Math.max(2, (int) Math.floor(hRx * 0.88));
                     int flatLim = Math.max(2, (int) Math.round(hFlatHw * 0.92));
-                    double[] subOffs = {0.42, 0.56};
+                    // аудит 12.29: как в первом проходе — голосование по 4 вертикальным срезам слоя
+                    double[] subOffs = {0.32, 0.44, 0.56, 0.68};
                     for (int k = 0; k < nChips - 1; k++) {
+                        int[] votes = new int[9];
                         List<Integer> sRs = new ArrayList<>(), sGs = new ArrayList<>(), sBs = new ArrayList<>();
                         for (double subOff : subOffs) {
+                            List<Integer> oRs = new ArrayList<>(), oGs = new ArrayList<>(), oBs = new ArrayList<>();
                             for (int dx = -dxLeft; dx <= flatLim; dx++) {
                                 int pxi = (int) Math.round(slotSx[i] + dx);
                                 if (pxi < 0 || pxi >= W) continue;
@@ -5061,16 +5064,25 @@ public final class SolverEngine {
                                 if (pyi >= 0 && pyi < H && chipMask[pyi * W + pxi] != 0 && hsvV[pyi * W + pxi] >= 102) {
                                     int c = px[pyi * W + pxi];
                                     int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                                    oRs.add(r); oGs.add(g); oBs.add(b);
                                     sRs.add(r); sGs.add(g); sBs.add(b);
                                     // Give 2x weight to flat front center where y is strictly horizontal
                                     if (Math.abs(dx) <= flatLim) {
+                                        oRs.add(r); oGs.add(g); oBs.add(b);
                                         sRs.add(r); sGs.add(g); sBs.add(b);
                                     }
                                 }
                             }
+                            if (oRs.size() >= 3) {
+                                int cOne = classifyChipPixels(oRs, oGs, oBs, capProto, sideProto, hueProto, false);
+                                if (cOne > 0) votes[cOne]++;
+                            }
                         }
                         int scid = topCid;
-                        if (sRs.size() >= 3) {
+                        int bestV = 0, bestC = 0;
+                        for (int c = 1; c <= 8; c++) if (votes[c] > bestV) { bestV = votes[c]; bestC = c; }
+                        if (bestV >= 2) scid = bestC;
+                        else if (sRs.size() >= 3) {
                             int cand = classifyChipPixels(sRs, sGs, sBs, capProto, sideProto, hueProto, false);
                             if (cand > 0) scid = cand;
                         } else if (!sliceCids.isEmpty()) {
