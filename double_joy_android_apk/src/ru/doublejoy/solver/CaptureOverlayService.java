@@ -133,6 +133,7 @@ public final class CaptureOverlayService extends Service {
     private Button btnArMode;
     private Button btnToggleBoard;
     private Button btnCheckBoard;
+    private Button btnLevelSession;
     private TextView lblCompactBanner;
     private LinearLayout modeAdviceRow;
     private TextView lblModeAdvice;
@@ -554,6 +555,7 @@ public final class CaptureOverlayService extends Service {
         Button btnStepAndHand = makeSmallBtn("⏩ Шаг+Рука", 0xFF059669, 0xFF6EE7B7, 10.8f, 5, 4);
         btnScanHandOnly.setVisibility(View.GONE);
         btnStepAndHand.setVisibility(View.GONE);
+        btnLevelSession = makeSmallBtn("▶ Начать", 0xFF7C2D12, 0xFFFDBA74, 10.8f, 5, 4);
         btnCheckBoard = makeSmallBtn("? Сверить", 0xFF7C2D12, 0xFFFDBA74, 10.8f, 5, 4);
 
         LinearLayout.LayoutParams b1Lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.90f);
@@ -562,7 +564,7 @@ public final class CaptureOverlayService extends Service {
         LinearLayout.LayoutParams b3Lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
         b3Lp.leftMargin = 0;
 
-        actionsRow.addView(btnScanHandOnly, b1Lp);
+        actionsRow.addView(btnLevelSession, b1Lp);
         actionsRow.addView(btnStepAndHand, b2Lp);
         actionsRow.addView(btnCheckBoard, b3Lp);
         expandedCard.addView(actionsRow);
@@ -680,6 +682,7 @@ public final class CaptureOverlayService extends Service {
 
         btnScanHandOnly.setOnClickListener(v -> triggerScreenScan(false));
         btnStepAndHand.setOnClickListener(v -> triggerScreenScan(true));
+        btnLevelSession.setOnClickListener(v -> onLevelSessionClicked());
         btnCheckBoard.setOnClickListener(v -> {
             if (AppState.get().pendingDiffResult != null) {
                 // Toggle close if already open!
@@ -907,6 +910,31 @@ public final class CaptureOverlayService extends Service {
                 });
             }
         });
+    }
+
+    /** F1: кнопка «▶ Начать / ✓ Завершить» — ручное управление сессией уровня вместо автоскана по таймеру. */
+    private void onLevelSessionClicked() {
+        AppState st = AppState.get();
+        if (levelSessionActive) {
+            // «Завершить»: снять pending diffs и план; трафик-слушатель, этап и доску не трогаем.
+            levelSessionActive = false;
+            st.discardPendingDiffs();
+            st.lastPlan = null;
+            st.enqueueLogEvent("save", "ТРАФИК", "Сессия уровня завершена вручную (сверка и план сброшены)", null, false);
+            st.hasPendingNativeUpdate = true;
+            refreshOverlayUi();
+            MainActivity.notifyNativeStateUpdated();
+            return;
+        }
+        // «Начать» (в т.ч. повторное нажатие при активной сессии = перезапуск старта): снять pending diffs и повторить шаги старта.
+        st.discardPendingDiffs();
+        levelSessionActive = true;
+        autoStageSynced = false;
+        st.enqueueLogEvent("save", "ТРАФИК", "Старт сессии уровня: скан этапа и руки", null, false);
+        st.hasPendingNativeUpdate = true;
+        refreshOverlayUi();
+        MainActivity.notifyNativeStateUpdated();
+        triggerScreenScan(false);
     }
 
     private void triggerScreenScan(final boolean advancePrevPlanFirst) {
@@ -1229,6 +1257,18 @@ public final class CaptureOverlayService extends Service {
                 SolverEngine.VisionOutput vo = SolverEngine.analyzeHeaderAndHandBitmap(
                         finalBmp, st.customPalette, stages, allowStageScan
                 );
+                // F1: если «Начать» нажали вне уровня (этап не определён) — сессия не стартует, этап и доску не трогаем.
+                if (levelSessionActive && !advancePrevPlanFirst && vo.detectedStageNo < 1) {
+                    levelSessionActive = false;
+                    st.enqueueLogEvent("save", "ТРАФИК", "Этап не определён — сессия уровня не начата", null, false);
+                    st.hasPendingNativeUpdate = true;
+                    mainHandler.post(() -> {
+                        Toast.makeText(this, "Откройте уровень игры и нажмите Начать", Toast.LENGTH_LONG).show();
+                        refreshOverlayUi();
+                        MainActivity.notifyNativeStateUpdated();
+                    });
+                    return;
+                }
                 int targetGeoStage = (allowStageScan && vo.detectedStageNo >= 1 && stages.containsKey(vo.detectedStageNo))
                         ? vo.detectedStageNo : st.stageNo;
                 SolverEngine.ScreenBoardGeometry geo = SolverEngine.detectScreenBoardGeometry(
@@ -2017,6 +2057,12 @@ public final class CaptureOverlayService extends Service {
                 hasDiffOpen ? 0xFFB45309 : 0xFF7C2D12,
                 hasDiffOpen ? 0xFFFDE047 : 0xFFFDBA74,
                 hasDiffOpen ? 1.5f : 1.1f, 7f));
+
+        btnLevelSession.setText(levelSessionActive ? "✓ Завершить" : "▶ Начать");
+        btnLevelSession.setBackground(roundedBg(
+                levelSessionActive ? 0xFF7F1D1D : 0xFF7C2D12,
+                levelSessionActive ? 0xFFF87171 : 0xFFFDBA74,
+                levelSessionActive ? 1.5f : 1.1f, 7f));
 
         // 3. Compact status / score-desync / reroll alert banner inside top header
         SolverEngine.SolvePlan plan = st.lastPlan;
@@ -3170,6 +3216,7 @@ public final class CaptureOverlayService extends Service {
     private boolean trafficStarted = false;
     private boolean trafficStopLogged = false;
     private boolean autoStageSynced = false;
+    private boolean levelSessionActive = false;
     private long lastHandledTrafficSeq = -1L;
     private String lastBoardSource = "screen";
 
@@ -3379,14 +3426,7 @@ public final class CaptureOverlayService extends Service {
             android.util.Log.w("DoubleJoy", msg);
             AppState.get().enqueueLogEvent("save", "ТРАФИК", msg, null, false);
         }
-        // Fallback: if no battle packet arrives within 3.5s, trigger one automatic screen scan (allowStageDetect=true).
-        analysisHandler.postDelayed(() -> {
-            if (!autoStageSynced && TrafficState.passId < 1001 && sActiveService == this) {
-                autoStageSynced = true;
-                AppState.get().enqueueLogEvent("save", "ТРАФИК", "battle не пришёл за 3.5с — автоскан экрана (Этап)", null, false);
-                try { triggerScreenScan(false); } catch (Throwable ignored) {}
-            }
-        }, 3500L);
+        // F1: автоскан по таймеру удалён — скан этапа/руки только по кнопке «▶ Начать».
     }
 
     private void stopTrafficCapture() {
