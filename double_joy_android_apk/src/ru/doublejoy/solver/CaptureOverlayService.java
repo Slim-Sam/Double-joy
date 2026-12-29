@@ -3192,6 +3192,9 @@ public final class CaptureOverlayService extends Service {
     @Override
     public void onDestroy() {
         stopTrafficCapture();
+        // Аудит №6: снять ВСЕ отложенные колбэки (не только analysisPollRunnable),
+        // чтобы колбэки не сработали после смерти сервиса.
+        analysisHandler.removeCallbacksAndMessages(null);
         if (sActiveService == this) {
             sActiveService = null;
         }
@@ -3378,28 +3381,33 @@ public final class CaptureOverlayService extends Service {
             lastHandledTrafficSeq = seq;
             changed = true;
             // Аудит 0.5-1: solve трафикового пути — на worker (как экранный скан и режим-совет), не на главном/analysis-потоке.
-            worker.execute(() -> {
-                synchronized (st) {
-                    try {
-                        Map<Integer, SolverEngine.StageCfg> sMap = SolverEngine.getStages(this);
-                        SolverEngine.StageCfg scfg = sMap != null ? sMap.get(st.stageNo) : null;
-                        boolean builtFromTraffic = buildBoardFromTraffic(st, scfg, isBattle);
-                        lastBoardSource = builtFromTraffic ? "traffic" : "screen";
-                        Map<Integer, List<SolverEngine.Layer>> waits = resolveWaitsFromTrafficOrScreen(st);
-                        int tgt = (scfg != null) ? scfg.targetScore : 0;
-                        long t0 = System.nanoTime();
-                        st.lastPlan = SolverEngine.solveBestPlan(
-                                st.cells, waits, st.curScore, tgt, st.mode, st.stageNo, false,
-                                resolveFutureQueueFromTraffic(st)
-                        );
-                        long ms = (System.nanoTime() - t0) / 1_000_000L;
-                        logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
-                    } catch (Throwable t) {
-                        st.enqueueLogEvent("save", "ТРАФИК", "solve error: " + t.getMessage(), null, false);
+            // Аудит №6: при остановленном/переполненном worker — одна строка в лог и без падения потока.
+            try {
+                worker.execute(() -> {
+                    synchronized (st) {
+                        try {
+                            Map<Integer, SolverEngine.StageCfg> sMap = SolverEngine.getStages(this);
+                            SolverEngine.StageCfg scfg = sMap != null ? sMap.get(st.stageNo) : null;
+                            boolean builtFromTraffic = buildBoardFromTraffic(st, scfg, isBattle);
+                            lastBoardSource = builtFromTraffic ? "traffic" : "screen";
+                            Map<Integer, List<SolverEngine.Layer>> waits = resolveWaitsFromTrafficOrScreen(st);
+                            int tgt = (scfg != null) ? scfg.targetScore : 0;
+                            long t0 = System.nanoTime();
+                            st.lastPlan = SolverEngine.solveBestPlan(
+                                    st.cells, waits, st.curScore, tgt, st.mode, st.stageNo, false,
+                                    resolveFutureQueueFromTraffic(st)
+                            );
+                            long ms = (System.nanoTime() - t0) / 1_000_000L;
+                            logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
+                        } catch (Throwable t) {
+                            st.enqueueLogEvent("save", "ТРАФИК", "solve error: " + t.getMessage(), null, false);
+                        }
                     }
-                }
-                mainHandler.post(() -> { refreshOverlayUi(); });
-            });
+                    mainHandler.post(() -> { refreshOverlayUi(); });
+                });
+            } catch (java.util.concurrent.RejectedExecutionException rej) {
+                st.enqueueLogEvent("save", "ТРАФИК", "worker остановлен, solve пропущен", null, false);
+            }
         }
         if (changed) {
             try { refreshOverlayUi(); } catch (Throwable ignored) {}
