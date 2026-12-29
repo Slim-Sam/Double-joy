@@ -5,7 +5,7 @@ on:
       tag:
         description: 'Тег релиза'
         required: true
-        default: 'v1.0.53'
+        default: 'v1.0.55'
       publish:
         description: 'Собирать APK и публиковать релиз'
         required: false
@@ -151,6 +151,22 @@ jobs:
           git push origin bench-outputs
           cd - >/dev/null
           git worktree remove --force /tmp/bench_repo || true
+
+      - name: Релиз уже опубликован? (ранний fail до сборки)
+        if: inputs.publish == true
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          TAG: '${{ inputs.tag }}'
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if [ "$(gh release view "$TAG" --json isDraft -q '.isDraft')" = "false" ]; then
+              echo "::error::Релиз $TAG уже ОПУБЛИКОВАН и immutable — повторная публикация невозможна (перезалив ассета умирает на --clobber). Возьмите новый тег (следующую версию)."
+              exit 1
+            fi
+            echo "Релиз $TAG существует как черновик — продолжаем (APK будет долит, черновик опубликован)."
+          else
+            echo "Релиза $TAG ещё нет — будет создан черновик и опубликован."
+          fi
 
       - name: Ключ подписи из секретов
         if: inputs.publish == true
