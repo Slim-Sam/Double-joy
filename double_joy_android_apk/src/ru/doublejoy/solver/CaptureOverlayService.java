@@ -3006,10 +3006,22 @@ public final class CaptureOverlayService extends Service {
         cnLp.leftMargin = sdp(3);
 
         btnApply.setOnClickListener(v -> {
-            int n = st.applySelectedPendingDiffs(getApplicationContext());
-            Toast.makeText(this, "✓ Поле приведено к игре (" + n + " кл.)", Toast.LENGTH_SHORT).show();
-            refreshOverlayUi();
-            MainActivity.notifyNativeStateUpdated();
+            // Аудит: applySelectedPendingDiffs (состояние + solveBestPlan, UI-вызовов внутри нет) — на worker, не на UI-потоке.
+            try {
+                worker.execute(() -> {
+                    final int n;
+                    synchronized (st) {
+                        n = st.applySelectedPendingDiffs(getApplicationContext());
+                    }
+                    mainHandler.post(() -> {
+                        Toast.makeText(this, "✓ Поле приведено к игре (" + n + " кл.)", Toast.LENGTH_SHORT).show();
+                        refreshOverlayUi();
+                        MainActivity.notifyNativeStateUpdated();
+                    });
+                });
+            } catch (java.util.concurrent.RejectedExecutionException rej) {
+                st.enqueueLogEvent("save", "ТРАФИК", "worker остановлен, apply пропущен", null, false);
+            }
         });
         btnRescan.setOnClickListener(v -> triggerBoardDiffScan(false));
         btnEditInApp.setOnClickListener(v -> openMainApp());
