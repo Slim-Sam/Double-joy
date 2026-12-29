@@ -26,6 +26,8 @@ jobs:
           mkdir -p /tmp/bench_classes
           javac -cp "${{ steps.sdk.outputs.android_jar }}" -d /tmp/bench_classes \
             double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/HandTransitionsData.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/AppState.java \
             double_joy_android_apk/BenchMain.java
           java -cp "/tmp/bench_classes:${{ steps.sdk.outputs.android_jar }}" BenchMain | tee /tmp/bench_output.txt
           echo "HEAD_SHA=$(git rev-parse HEAD)" | tee -a /tmp/bench_output.txt

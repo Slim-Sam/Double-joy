@@ -108,7 +108,7 @@ public class FixtureMain {
         System.out.println();
         System.out.println("futureGroups.size=" + TrafficState.futureGroups.size());
         System.out.print("placeLog:");
-        for (TrafficState.PlaceLogEntry pl : TrafficState.placeLog) {
+        for (TrafficState.PlaceLogEntry pl : TrafficState.snapshotPlaceLog()) {
             System.out.print(" [seq" + pl.seq + "->cell" + pl.cellId + " merge=\"" + pl.mergeStr + "\"]");
         }
         System.out.println();
@@ -124,7 +124,7 @@ public class FixtureMain {
         check(TrafficState.window.get(0).seq == 10 && TrafficState.window.get(1).seq == 11 && TrafficState.window.get(2).seq == 12, "window seq mismatch");
         check(TrafficState.futureGroups.size() == 2, "expected futureGroups=2, got " + TrafficState.futureGroups.size());
         boolean hasSeq8Merge = false;
-        for (TrafficState.PlaceLogEntry pl : TrafficState.placeLog) {
+        for (TrafficState.PlaceLogEntry pl : TrafficState.snapshotPlaceLog()) {
             if (pl.seq == 8 && pl.cellId == 31 && "32_31".equals(pl.mergeStr)) hasSeq8Merge = true;
         }
         check(hasSeq8Merge, "missing placeLog seq8->cell31 mergeStr=\"32_31\"");

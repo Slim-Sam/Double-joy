@@ -46,7 +46,7 @@ public class VisionTestMain {
 
     static Map<Integer, SolverEngine.StageCfg> buildMinimalStages() {
         Map<Integer, SolverEngine.StageCfg> m = new HashMap<>();
-        int[] targets = {0, 120, 180, 300, 350, 400, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900};
+        int[] targets = {0, 80, 180, 300, 350, 400, 400, 450, 500, 550, 600, 600, 600, 600, 600, 600, 600};
         for (int i = 1; i <= 16; i++) {
             SolverEngine.StageCfg sc = new SolverEngine.StageCfg();
             sc.stageNo = i;

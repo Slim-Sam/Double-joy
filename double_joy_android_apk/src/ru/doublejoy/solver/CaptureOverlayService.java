@@ -929,7 +929,6 @@ public final class CaptureOverlayService extends Service {
         // «Начать» (в т.ч. повторное нажатие при активной сессии = перезапуск старта): снять pending diffs и повторить шаги старта.
         st.discardPendingDiffs();
         levelSessionActive = true;
-        autoStageSynced = false;
         st.enqueueLogEvent("save", "ТРАФИК", "Старт сессии уровня: скан этапа и руки", null, false);
         st.hasPendingNativeUpdate = true;
         refreshOverlayUi();
@@ -1564,30 +1563,7 @@ public final class CaptureOverlayService extends Service {
                     st.lastPredHandText = (st.lastPlan != null && st.lastPlan.predictedHandText != null)
                             ? st.lastPlan.predictedHandText : "";
                     // Шанс прохождения (%) — ОТКЛЮЧЕНО по запросу (предсказание прохождения уровня).
-                    // Старый код расчёта закомментирован; lastPassProbPct остаётся -1, оверлей % не показывает.
-                    // if (advancePrevPlanFirst) {
-                    //     final SolverEngine.SolvePlan planF = st.lastPlan;
-                    //     final int scoreF = st.curScore;
-                    //     final int targetF = stg.targetScore;
-                    //     final int stageF = st.stageNo;
-                    //     final List<List<SolverEngine.Layer>> handNow = new ArrayList<>(3);
-                    //     for (int slot = 1; slot <= 3; slot++) {
-                    //         List<SolverEngine.Layer> sl = st.waits.get(slot);
-                    //         if (sl != null) handNow.add(sl);
-                    //     }
-                    //     st.lastPassProbPct = -1; // старый % не должен врать про новое нажатие
-                    //     worker.execute(() -> {
-                    //         try {
-                    //             int pct = SolverEngine.estimatePassProbability(planF, handNow, scoreF, targetF, stageF);
-                    //             st.lastPassProbPct = pct;
-                    //             st.hasPendingNativeUpdate = true;
-                    //             mainHandler.post(() -> {
-                    //                 refreshOverlayUi();
-                    //                 MainActivity.notifyNativeStateUpdated();
-                    //             });
-                    //         } catch (Exception ignored) {}
-                    //     });
-                    // }
+                    // Старый код расчёта удалён; lastPassProbPct остаётся -1, оверлей % не показывает.
                     if (!advancePrevPlanFirst) {
                         st.pushCausalHistoryStep(SolverEngine.CausalHistoryStep.fromVision(
                                 (int) st.stateSeq, "РУКА", st.curScore, st.curScore, vo.detectedScore,
@@ -3233,16 +3209,12 @@ public final class CaptureOverlayService extends Service {
 
     private boolean trafficStarted = false;
     private boolean trafficStopLogged = false;
-    private boolean autoStageSynced = false;
     private boolean levelSessionActive = false;
     private long lastHandledTrafficSeq = -1L;
     private String lastBoardSource = "screen";
 
     private static long modeBudgetMs(String mode) {
-        if ("fast".equals(mode)) return 250L;
-        if ("survival".equals(mode)) return 900L;
-        if ("deep".equals(mode)) return 1400L;
-        return 600L; // balanced default
+        return SolverEngine.getSearchBudgetMs(mode); // аудит: единый источник бюджетов режимов
     }
 
     private boolean buildBoardFromTraffic(AppState st, SolverEngine.StageCfg scfg, boolean isBattle) {
@@ -3386,7 +3358,6 @@ public final class CaptureOverlayService extends Service {
                 try { st.changeStage(this, targetStage); } catch (Throwable t) { st.stageNo = targetStage; }
                 st.curScore = Math.max(0, scoreSnap);
                 st.lastPlan = null;
-                autoStageSynced = true;
                 changed = true;
                 st.enqueueLogEvent("save", "ТРАФИК", "этап из трафика: Эт." + targetStage + " (score=" + st.curScore + ")", null, false);
                 if (moveCounterSnap > 0) {
@@ -3441,7 +3412,6 @@ public final class CaptureOverlayService extends Service {
     private void startTrafficCaptureOnce(boolean vpnGranted) {
         if (trafficStarted) return;
         trafficStopLogged = false;
-        autoStageSynced = false;
         if (!vpnGranted) {
             TrafficState.reset();
             TrafficState.markStopped();
@@ -3486,11 +3456,6 @@ public final class CaptureOverlayService extends Service {
         trafficStarted = false;
         ru.snowy.traptest.GateDecoder.setCardMasterListener(null);
         TrafficState.markStopped();
-        try {
-            Intent stopVpn = new Intent(this, ru.snowy.traptest.TunnelService.class);
-            stopVpn.setAction("ru.snowy.traptest.STOP");
-            startService(stopVpn);
-        } catch (Throwable ignored) {}
         try {
             stopService(new Intent(this, ru.snowy.traptest.TunnelService.class));
         } catch (Throwable ignored) {}

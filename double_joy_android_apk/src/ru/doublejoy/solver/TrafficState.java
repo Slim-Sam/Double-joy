@@ -6,8 +6,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Passive read-only state holder populated by CardMasterParser from GateDecoder callbacks.
- * Stage T1: populated for logging/inspection only; SolverEngine does not read it yet (T2).
+ * Traffic state holder populated by CardMasterParser from GateDecoder callbacks.
+ * Read by CaptureOverlayService (board replay via placeLog, hand window, future queue).
+ * All writers are synchronized; external reads of placeLog go through snapshotPlaceLog().
  */
 public final class TrafficState {
     public static final class HandEntry {
