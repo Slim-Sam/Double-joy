@@ -1552,6 +1552,14 @@ public final class CaptureOverlayService extends Service {
                         effectiveMode = "survival";
                     }
                     Map<Integer, List<SolverEngine.Layer>> waits1 = resolveWaitsFromTrafficOrScreen(st);
+                    if ("traffic-window".equals(lastWaitsSource) && lastScreenSeenSlots < 3) {
+                        st.enqueueLogEvent("save", "РУКА",
+                                "рука по трафику (экран видел " + lastScreenSeenSlots + "/3)", null, false);
+                        if (st.scoreMismatchWarning == null || st.scoreMismatchWarning.isEmpty()) {
+                            st.scoreMismatchWarning = "⚠ В руке " + lastScreenSeenSlots
+                                    + " из 3 стопок! Примените решение в сверке";
+                        }
+                    }
                     long t0_1 = System.nanoTime();
                     st.lastPlan = SolverEngine.solveBestPlan(
                             st.cells, waits1, st.curScore, stg.targetScore, effectiveMode, st.stageNo, st.justScannedStage,
@@ -3216,6 +3224,9 @@ public final class CaptureOverlayService extends Service {
     private long lastHandledTrafficSeq = -1L;
     private String lastBoardSource = "screen";
     private int lastFreshResetStageNo = -1;
+    // аудит: источник руки для ПЛАН-лога (waits=screen|traffic-window) и баннера неполного экрана
+    private String lastWaitsSource = "screen";
+    private int lastScreenSeenSlots = 3;
 
     private static long modeBudgetMs(String mode) {
         return SolverEngine.getSearchBudgetMs(mode); // аудит: единый источник бюджетов режимов
@@ -3298,8 +3309,20 @@ public final class CaptureOverlayService extends Service {
                     out.put(i + 1, new ArrayList<>(hi.layers));
                 }
             }
-            if (out.size() == 3) return out; // аудит: только полное окно из 3 стопок, иначе screen-waits
+            if (out.size() == 3) {
+                // аудит: только полное окно из 3 стопок, иначе screen-waits; фиксируем источник и сколько слотов видел экран
+                int seen = 0;
+                for (int i = 1; i <= 3; i++) {
+                    List<SolverEngine.Layer> sl = st.waits.get(i);
+                    if (sl != null && !sl.isEmpty()) seen++;
+                }
+                lastWaitsSource = "traffic-window";
+                lastScreenSeenSlots = seen;
+                return out;
+            }
         }
+        lastWaitsSource = "screen";
+        lastScreenSeenSlots = 3;
         return st.waits;
     }
 
@@ -3357,7 +3380,7 @@ public final class CaptureOverlayService extends Service {
                 ? (elapsedMs + " мс, упёрся в лимит")
                 : ("Рассчитал: " + elapsedMs + " мс");
         String line = "Эт." + st.stageNo + " счёт=" + st.curScore + " режим=" + mode
-                + " источник=" + src + " шаги: " + steps
+                + " источник=" + src + " waits=" + lastWaitsSource + " шаги: " + steps
                 + " итог=" + fs + " пусто=" + fe
                 + " " + tail;
         st.enqueueLogEvent("save", "ПЛАН", line, null, false);
