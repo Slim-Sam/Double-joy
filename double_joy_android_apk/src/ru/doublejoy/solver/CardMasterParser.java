@@ -229,6 +229,10 @@ public final class CardMasterParser {
             }
             return null;
         }
+        if (name.contains("Move") || name.contains("Hammer") || name.contains("Refresh")) {
+            // аудит v2 (б.10г): бустеры/перемещение — без обработки, только лог-диспетчер (имя+размер)
+            return "пакет " + name + " len=" + raw.length + " (только лог)";
+        }
         if (name.contains("ViewResp") || name.contains("PlaceResp")
                 || name.contains("InfoResp") || name.contains("Push")) {
             int[] f1 = extractOuterF1(raw, 0, raw.length);
