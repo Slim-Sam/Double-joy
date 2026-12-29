@@ -3297,10 +3297,19 @@ public final class CaptureOverlayService extends Service {
      */
     private List<List<SolverEngine.Layer>>[] resolveFutureQueueFromTraffic(AppState st) {
         if (!isRunning()) return null;
-        if (st == null || TrafficState.passId != st.stageNo + 1000) return null;
-        if (TrafficState.futureGroups == null || TrafficState.futureGroups.isEmpty()) return null;
+        if (st == null) return null;
+        // Аудит 0.5-3: passId и futureGroups читаем одним снимком под synchronized(TrafficState.class) —
+        // между раздельными чтениями мог прилететь updateBattle следующего боя.
+        final int pidSnap;
+        final List<List<TrafficState.HandEntry>> groupsSnap;
+        synchronized (TrafficState.class) {
+            pidSnap = TrafficState.passId;
+            groupsSnap = TrafficState.futureGroups == null ? null : new ArrayList<>(TrafficState.futureGroups);
+        }
+        if (pidSnap != st.stageNo + 1000) return null;
+        if (groupsSnap == null || groupsSnap.isEmpty()) return null;
         List<List<List<SolverEngine.Layer>>> hands = new ArrayList<>();
-        for (List<TrafficState.HandEntry> grp : TrafficState.futureGroups) {
+        for (List<TrafficState.HandEntry> grp : groupsSnap) {
             if (grp == null || grp.size() != 3) continue;
             List<List<SolverEngine.Layer>> hand = new ArrayList<>(3);
             boolean ok = true;
