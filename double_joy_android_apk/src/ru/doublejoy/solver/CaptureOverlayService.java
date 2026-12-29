@@ -1661,6 +1661,9 @@ public final class CaptureOverlayService extends Service {
                 }
             } catch (Exception e) {
                 e.printStackTrace();
+                AppState st = AppState.get();
+                st.enqueueLogEvent("save", "РУКА", "ошибка скана руки: " + e.getMessage(), null, false);
+                mainHandler.post(() -> Toast.makeText(this, "⚠ Ошибка скана — нажмите ещё раз", Toast.LENGTH_SHORT).show());
             } finally {
                 if (uiBmp != null) { try { uiBmp.recycle(); } catch (Exception ignored) {} }
                 try { finalBmp.recycle(); } catch (Exception ignored) {}
