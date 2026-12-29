@@ -66,6 +66,10 @@ public final class TrafficState {
         if (newPassId > 0 && newPassId != passId) {
             placeLog.clear();
             incomplete = (newMoveCounter > 0);
+        } else if (newPassId == passId && newMoveCounter == 0 && moveCounter > 0) {
+            // аудит: рестарт того же этапа (moveCounter сброшен на 0) — placeLog тоже чистим
+            placeLog.clear();
+            incomplete = (newMoveCounter > 0);
         }
         passId = newPassId;
         moveCounter = newMoveCounter;

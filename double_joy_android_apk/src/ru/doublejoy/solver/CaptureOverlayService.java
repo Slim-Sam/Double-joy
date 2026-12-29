@@ -3271,7 +3271,7 @@ public final class CaptureOverlayService extends Service {
             }
             if (layers == null) continue;
             SolverEngine.SimResult sr = SolverEngine.simulatePlaceCard(board, layers, pr.cellId, simScore);
-            if (sr != null && sr.newCells != null) {
+            if (sr != null && sr.valid && sr.newCells != null) {
                 board = sr.newCells;
                 simScore = sr.finalScore;
                 applied++;
@@ -3302,7 +3302,7 @@ public final class CaptureOverlayService extends Service {
                     out.put(i + 1, new ArrayList<>(hi.layers));
                 }
             }
-            if (!out.isEmpty()) return out;
+            if (out.size() == 3) return out; // аудит: только полное окно из 3 стопок, иначе screen-waits
         }
         return st.waits;
     }
@@ -3368,27 +3368,39 @@ public final class CaptureOverlayService extends Service {
     }
 
     private void syncFromTrafficState(boolean isBattle) {
-        int passId = TrafficState.passId;
-        if (passId < 1001 || passId > 1016) return;
-        int targetStage = passId - 1000;
+        // аудит: passId/score/moveCounter/updateSeq одним снимком под замком TrafficState.class
+        final int passIdSnap, scoreSnap, moveCounterSnap;
+        final long updateSeqSnap;
+        synchronized (TrafficState.class) {
+            passIdSnap = TrafficState.passId;
+            scoreSnap = TrafficState.score;
+            moveCounterSnap = TrafficState.moveCounter;
+            updateSeqSnap = TrafficState.updateSeq;
+        }
+        if (passIdSnap < 1001 || passIdSnap > 1016) return;
+        int targetStage = passIdSnap - 1000;
         AppState st = AppState.get();
         boolean changed = false;
         if (targetStage != st.stageNo) {
-            try { st.changeStage(this, targetStage); } catch (Throwable t) { st.stageNo = targetStage; }
-            st.curScore = Math.max(0, TrafficState.score);
-            st.lastPlan = null;
-            autoStageSynced = true;
-            changed = true;
-            st.enqueueLogEvent("save", "ТРАФИК", "этап из трафика: Эт." + targetStage + " (score=" + st.curScore + ")", null, false);
-            if (TrafficState.moveCounter > 0) {
-                TrafficState.incomplete = true;
-                st.enqueueLogEvent("save", "ТРАФИК", "доска неполная, привязка по экрану ещё не сделана", null, false);
+            synchronized (st) {
+                try { st.changeStage(this, targetStage); } catch (Throwable t) { st.stageNo = targetStage; }
+                st.curScore = Math.max(0, scoreSnap);
+                st.lastPlan = null;
+                autoStageSynced = true;
+                changed = true;
+                st.enqueueLogEvent("save", "ТРАФИК", "этап из трафика: Эт." + targetStage + " (score=" + st.curScore + ")", null, false);
+                if (moveCounterSnap > 0) {
+                    TrafficState.incomplete = true;
+                    st.enqueueLogEvent("save", "ТРАФИК", "доска неполная, привязка по экрану ещё не сделана", null, false);
+                }
             }
-        } else if (TrafficState.score >= 0 && TrafficState.score != st.curScore) {
-            st.curScore = TrafficState.score;
-            changed = true;
+        } else if (scoreSnap >= 0 && scoreSnap != st.curScore) {
+            synchronized (st) {
+                st.curScore = scoreSnap;
+                changed = true;
+            }
         }
-        long seq = TrafficState.updateSeq;
+        long seq = updateSeqSnap;
         if (seq != lastHandledTrafficSeq && st.cells != null) {
             lastHandledTrafficSeq = seq;
             changed = true;

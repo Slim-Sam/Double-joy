@@ -40,26 +40,27 @@ public final class CardMasterParser {
         Map<Integer, TrafficState.HandEntry> placed = new LinkedHashMap<>();
         List<TrafficState.HandEntry> window = new ArrayList<>();
         List<List<TrafficState.HandEntry>> future = new ArrayList<>();
+        boolean complete = true; // аудит: состояние применяется только к целому пакету
 
         int p = off;
         while (p < end) {
             long[] tag = readVarint(data, p, end);
-            if (tag == null) break;
+            if (tag == null) { complete = false; break; }
             p = (int) tag[1];
             int fn = (int) (tag[0] >>> 3);
             int wt = (int) (tag[0] & 7);
             if (wt == 0) {
                 long[] v = readVarint(data, p, end);
-                if (v == null) break;
+                if (v == null) { complete = false; break; }
                 p = (int) v[1];
                 if (fn == 1) passId = (int) v[0];
                 else if (fn == 2) moveCounter = (int) v[0];
                 else if (fn == 3) score = (int) v[0];
             } else if (wt == 2) {
                 long[] ln = readVarint(data, p, end);
-                if (ln == null) break;
+                if (ln == null) { complete = false; break; }
                 long len = ln[0]; int s = (int) ln[1];
-                if (len < 0 || len > (end - s)) break;
+                if (len < 0 || len > (end - s)) { complete = false; break; }
                 int e = s + (int) len;
                 if (fn == 9) {
                     TrafficState.HandEntry he = parseHandEntry(data, s, e, true);
@@ -77,10 +78,11 @@ public final class CardMasterParser {
             } else if (wt == 1) {
                 p += 8;
             } else {
+                complete = false;
                 break;
             }
         }
-        if (passId >= 1001 && passId <= 1016) {
+        if (complete && passId >= 1001 && passId <= 1016) {
             TrafficState.updateBattle(passId, moveCounter, score, placed, window, future, nowMs);
         }
     }
