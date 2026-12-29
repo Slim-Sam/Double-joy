@@ -3456,7 +3456,18 @@ public final class CaptureOverlayService extends Service {
         ru.snowy.traptest.GateDecoder.setCardMasterListener(null);
         TrafficState.markStopped();
         try {
-            stopService(new Intent(this, ru.snowy.traptest.TunnelService.class));
+            // аудит: явный ACTION_STOP дёргает TunnelService.onStartCommand -> stopAll() на control-потоке
+            // (закрытие TUN-интерфейса, TProxyStopService, socksServer.stop(), stopSelf),
+            // а не только от.unbind сервиса без остановки VPN/hev/SOCKS
+            Intent stop = new Intent(this, ru.snowy.traptest.TunnelService.class);
+            stop.setAction("ru.snowy.traptest.STOP");
+            startService(stop);
+            // аудит: stopService с тем же action, что у старта ("ru.snowy.traptest.START");
+            // возвращаемый boolean — диагностика в лог «ТРАФИК» на будущее
+            Intent stopSvc = new Intent(this, ru.snowy.traptest.TunnelService.class);
+            stopSvc.setAction("ru.snowy.traptest.START");
+            boolean svcStopped = stopService(stopSvc);
+            AppState.get().enqueueLogEvent("save", "ТРАФИК", "stopService вернул " + svcStopped, null, false);
         } catch (Throwable ignored) {}
         if (!trafficStopLogged) {
             trafficStopLogged = true;
