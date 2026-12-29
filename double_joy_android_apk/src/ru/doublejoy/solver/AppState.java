@@ -377,30 +377,27 @@ public final class AppState {
         hasPendingNativeUpdate = true;
     }
 
-    public synchronized void updateFromWebJson(Context ctx, String jsonStr) {
+    public void updateFromWebJson(Context ctx, String jsonStr) {
         ensureInitialized(ctx);
         try {
             JSONObject obj = new JSONObject(jsonStr);
-            // Reject delayed/stale WebView background echoes if native overlay state has advanced!
-            long baseSeq = obj.optLong("baseStateSeq", -1L);
-            if (baseSeq >= 0 && baseSeq < stateSeq) {
-                return;
+            // ── Фаза 1 (аудит: solve вне synchronized(AppState)): разбор JSON в локальные объекты без монитора ──
+            final int defStageNo, defScore, defRotation;
+            final String defMode;
+            synchronized (this) {
+                defStageNo = stageNo;
+                defScore = curScore;
+                defRotation = rotationDeg;
+                defMode = mode;
             }
-            if (hasPendingNativeUpdate && !obj.optBoolean("forceUserEdit", false)) {
-                return;
-            }
-            scoreMismatchWarning = "";
-            stateSeq++;
-            int newStage = obj.optInt("stageNo", stageNo);
-            int newScore = Math.max(0, obj.optInt("curScore", curScore));
-            rotationDeg = obj.optInt("rotationDeg", rotationDeg);
-            mode = obj.optString("mode", mode);
+            int newStage = obj.optInt("stageNo", defStageNo);
+            int newScore = Math.max(0, obj.optInt("curScore", defScore));
+            int newRotation = obj.optInt("rotationDeg", defRotation);
+            String newMode = obj.optString("mode", defMode);
 
             Map<Integer, SolverEngine.StageCfg> map = SolverEngine.getStages(ctx);
             SolverEngine.StageCfg stg = map.containsKey(newStage) ? map.get(newStage) : map.get(1);
-            stageNo = stg.stageNo;
-            curScore = newScore;
-            cells = SolverEngine.createStageBoard(stg, curScore);
+            SolverEngine.CellState[] newCells = SolverEngine.createStageBoard(stg, newScore);
 
             JSONObject cellsObj = obj.optJSONObject("cells");
             if (cellsObj != null) {
@@ -413,7 +410,7 @@ public final class AppState {
                     } catch (NumberFormatException nfe) {
                         continue;
                     }
-                    if (cid >= 1 && cid <= SolverEngine.MAX_POS_COUNT && cells[cid] != null && cells[cid].exist == 1) {
+                    if (cid >= 1 && cid <= SolverEngine.MAX_POS_COUNT && newCells[cid] != null && newCells[cid].exist == 1) {
                         // Support BOTH { cellId, layers: [...] } object format from solver.html AND raw [...] array
                         JSONArray arr = cellsObj.optJSONArray(k);
                         if (arr == null) {
@@ -422,22 +419,24 @@ public final class AppState {
                                 arr = cellWrap.optJSONArray("layers");
                             }
                         }
-                        cells[cid].layers.clear();
+                        newCells[cid].layers.clear();
                         if (arr != null) {
                             for (int i = 0; i < arr.length(); i++) {
                                 JSONObject lo = arr.optJSONObject(i);
                                 if (lo != null) {
-                                    cells[cid].layers.add(new SolverEngine.Layer(lo.getInt("colour"), lo.getInt("count")));
+                                    newCells[cid].layers.add(new SolverEngine.Layer(lo.getInt("colour"), lo.getInt("count")));
                                 }
                             }
                         }
-                        cells[cid].normalize();
+                        newCells[cid].normalize();
                     }
                 }
             }
 
+            Map<Integer, List<SolverEngine.Layer>> newWaits = null;
             JSONObject waitsObj = obj.optJSONObject("waits");
             if (waitsObj != null) {
+                newWaits = new HashMap<>();
                 for (int sid = 1; sid <= 3; sid++) {
                     JSONArray arr = waitsObj.optJSONArray(String.valueOf(sid));
                     List<SolverEngine.Layer> list = new ArrayList<>();
@@ -449,39 +448,93 @@ public final class AppState {
                             }
                         }
                     }
-                    waits.put(sid, list);
+                    newWaits.put(sid, list);
                 }
             }
 
-            if (obj.optBoolean("clearPendingDiff", false)) {
-                pendingDiffResult = null;
-            }
+            boolean clearPendingDiff = obj.optBoolean("clearPendingDiff", false);
 
-            // Recompute best plan so floating overlay mini-map & moves stay 1:1 in sync with manual board edits
-            lastPlan = SolverEngine.solveBestPlan(cells, waits, curScore, stg.targetScore, mode, stageNo, justScannedStage);
-
+            SolverEngine.Calibration newCal = null;
             JSONObject calObj = obj.optJSONObject("calibration");
             if (calObj != null && calObj.has("scaleX")) {
-                SolverEngine.Calibration cal = new SolverEngine.Calibration();
-                cal.centerX = calObj.getDouble("centerX");
-                cal.centerY = calObj.getDouble("centerY");
-                cal.scaleX = calObj.getDouble("scaleX");
-                cal.scaleY = calObj.getDouble("scaleY");
-                cal.trayY = calObj.getDouble("trayY");
-                cal.traySpanX = calObj.optDouble("traySpanX", 0.255);
-                userCalibration = cal;
+                newCal = new SolverEngine.Calibration();
+                newCal.centerX = calObj.getDouble("centerX");
+                newCal.centerY = calObj.getDouble("centerY");
+                newCal.scaleX = calObj.getDouble("scaleX");
+                newCal.scaleY = calObj.getDouble("scaleY");
+                newCal.trayY = calObj.getDouble("trayY");
+                newCal.traySpanX = calObj.optDouble("traySpanX", 0.255);
             }
 
+            Map<Integer, int[]> newPalette = null;
             JSONObject palObj = obj.optJSONObject("customPalette");
-            customPalette.clear();
             if (palObj != null) {
+                newPalette = new HashMap<>();
                 Iterator<String> pk = palObj.keys();
                 while (pk.hasNext()) {
                     String k = pk.next();
                     JSONArray rgb = palObj.optJSONArray(k);
                     if (rgb != null && rgb.length() >= 3) {
-                        customPalette.put(Integer.parseInt(k), new int[]{rgb.getInt(0), rgb.getInt(1), rgb.getInt(2)});
+                        newPalette.put(Integer.parseInt(k), new int[]{rgb.getInt(0), rgb.getInt(1), rgb.getInt(2)});
                     }
+                }
+            }
+
+            // ── Фаза 2: проверки устаревания + присвоение состояния под монитором, захват входов solve ──
+            final SolverEngine.CellState[] capturedCells;
+            final Map<Integer, List<SolverEngine.Layer>> capturedWaits;
+            final int curScoreVal, stgTarget, stageNoVal;
+            final String modeVal;
+            final boolean justScannedVal;
+            final long seqAfterIncrement;
+            synchronized (this) {
+                // Reject delayed/stale WebView background echoes if native overlay state has advanced!
+                long baseSeq = obj.optLong("baseStateSeq", -1L);
+                if (baseSeq >= 0 && baseSeq < stateSeq) {
+                    return;
+                }
+                if (hasPendingNativeUpdate && !obj.optBoolean("forceUserEdit", false)) {
+                    return;
+                }
+                scoreMismatchWarning = "";
+                stateSeq++;
+                rotationDeg = newRotation;
+                mode = newMode;
+                stageNo = stg.stageNo;
+                curScore = newScore;
+                cells = newCells;
+                if (newWaits != null) {
+                    waits.clear();
+                    waits.putAll(newWaits);
+                }
+                if (clearPendingDiff) {
+                    pendingDiffResult = null;
+                }
+                if (newCal != null) {
+                    userCalibration = newCal;
+                }
+                customPalette.clear();
+                if (newPalette != null) {
+                    customPalette.putAll(newPalette);
+                }
+                capturedCells = cells;
+                capturedWaits = new HashMap<>(waits);
+                curScoreVal = curScore;
+                stgTarget = stg.targetScore;
+                stageNoVal = stageNo;
+                modeVal = mode;
+                justScannedVal = justScannedStage;
+                seqAfterIncrement = stateSeq;
+            }
+
+            // ── Фаза 3: solve вне монитора ──
+            // Recompute best plan so floating overlay mini-map & moves stay 1:1 in sync with manual board edits
+            SolverEngine.SolvePlan plan = SolverEngine.solveBestPlan(capturedCells, capturedWaits, curScoreVal, stgTarget, modeVal, stageNoVal, justScannedVal);
+
+            // ── Фаза 4: план пишется только если не пришло более свежее редактирование ──
+            synchronized (this) {
+                if (stateSeq == seqAfterIncrement) {
+                    lastPlan = plan;
                 }
             }
         } catch (Exception e) {
@@ -489,13 +542,21 @@ public final class AppState {
         }
     }
 
-    public synchronized String solveWebJson(Context ctx, String jsonStr) {
+    public String solveWebJson(Context ctx, String jsonStr) {
         ensureInitialized(ctx);
         try {
             JSONObject obj = new JSONObject(jsonStr);
-            int stgNo = obj.optInt("stageNo", stageNo);
-            int reqScore = Math.max(0, obj.optInt("curScore", curScore));
-            String reqMode = obj.optString("mode", mode);
+            // аудит: дефолты одним коротким снимком монитора; solvePlansToJson — вне synchronized(AppState)
+            final int defStageNo, defScore;
+            final String defMode;
+            synchronized (this) {
+                defStageNo = stageNo;
+                defScore = curScore;
+                defMode = mode;
+            }
+            int stgNo = obj.optInt("stageNo", defStageNo);
+            int reqScore = Math.max(0, obj.optInt("curScore", defScore));
+            String reqMode = obj.optString("mode", defMode);
             int topK = Math.max(1, Math.min(5, obj.optInt("topK", 3)));
 
             Map<Integer, SolverEngine.StageCfg> map = SolverEngine.getStages(ctx);
