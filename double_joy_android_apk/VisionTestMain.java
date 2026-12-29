@@ -61,6 +61,17 @@ public class VisionTestMain {
                     sc.cells.add(cc);
                 }
             }
+            if (i == 3) {
+                // Real stage 3 cells from stages_config.json (boardType=4, 16 cells, lock #16 unlockCellScore=20)
+                sc.boardType = 4;
+                int[] st3Cells = {1, 2, 3, 4, 8, 9, 10, 11, 15, 16, 17, 18, 22, 23, 24, 25};
+                for (int cid : st3Cells) {
+                    SolverEngine.StageCellCfg cc = new SolverEngine.StageCellCfg();
+                    cc.cellId = cid;
+                    if (cid == 16) cc.unlockCellScore = 20;
+                    sc.cells.add(cc);
+                }
+            }
             m.put(i, sc);
         }
         return m;
