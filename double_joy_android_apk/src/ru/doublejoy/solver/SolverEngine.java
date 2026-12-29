@@ -3547,7 +3547,8 @@ public final class SolverEngine {
         }
 
         double sc = 0.160 * W;
-        return new double[]{0.5 * W, 0.424 * H, sc, sc * 0.8695};
+        // аудит v2: деградировавший fallback выравнен по тренду сетки (0.461), не 0.424
+        return new double[]{0.5 * W, 0.461 * H, sc, sc * 0.8695};
     }
 
     private static void fillPolygonMask(byte[] mask, int W, int H, double[][] pts) {
