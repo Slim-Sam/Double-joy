@@ -3216,6 +3216,7 @@ public final class CaptureOverlayService extends Service {
     private boolean levelSessionActive = false;
     private long lastHandledTrafficSeq = -1L;
     private String lastBoardSource = "screen";
+    private int lastFreshResetStageNo = -1;
 
     private static long modeBudgetMs(String mode) {
         return SolverEngine.getSearchBudgetMs(mode); // аудит: единый источник бюджетов режимов
@@ -3229,6 +3230,26 @@ public final class CaptureOverlayService extends Service {
             return false;
         }
         if (placedHandsSnap.isEmpty() && placeLogSnap.isEmpty()) {
+            if (TrafficState.moveCounter == 0) {
+                // аудит: свежий бой в трафике (placedHands/placeLog пусты, ходов 0) —
+                // доска сбрасывается в начальную, чтобы фантомные стопки прошлого боя
+                // не приписывались новой доске. moveCounter>0 — как раньше (return false).
+                SolverEngine.CellState[] fresh = SolverEngine.createStageBoard(scfg, 0);
+                if (fresh == null) return false;
+                int occupiedBefore = 0;
+                if (st.cells != null) {
+                    for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
+                        if (st.cells[cid] != null && !st.cells[cid].isEmptyPlaceable()) occupiedBefore++;
+                    }
+                }
+                st.cells = fresh;
+                TrafficState.incomplete = false;
+                if (occupiedBefore > 0 || lastFreshResetStageNo != st.stageNo) {
+                    lastFreshResetStageNo = st.stageNo;
+                    st.enqueueLogEvent("save", "ТРАФИК", "этап начат (ходов 0) — доска сброшена в начальную", null, false);
+                }
+                return true;
+            }
             return false;
         }
         SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
