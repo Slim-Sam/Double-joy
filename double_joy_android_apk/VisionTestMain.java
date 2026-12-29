@@ -154,6 +154,27 @@ public class VisionTestMain {
         return truth;
     }
 
+    /** Truth B: move9 board + seq10@cell10 [(5,2),(4,4)], seq11@cell30 [(3,6)], seq12@cell18 [(6,3)]. */
+    static SolverEngine.CellState[] buildTruthBoardB(SolverEngine.StageCfg st2) {
+        SolverEngine.CellState[] truth = buildTruthBoard(st2);
+        truth[10].layers.add(new SolverEngine.Layer(5, 2));
+        truth[10].layers.add(new SolverEngine.Layer(4, 4));
+        truth[30].layers.add(new SolverEngine.Layer(3, 6));
+        truth[18].layers.add(new SolverEngine.Layer(6, 3));
+        return truth;
+    }
+
+    static int countTruthDiffVs(SolverEngine.VisionOutput vo, SolverEngine.CellState[] truthBoard) {
+        int diffs = 0;
+        for (int cid : ST2_CELLS) {
+            String got = (vo != null && vo.cells != null && cid < vo.cells.length && vo.cells[cid] != null)
+                    ? fmtCell(vo.cells[cid].layers) : "empty";
+            String exp = (cid < truthBoard.length && truthBoard[cid] != null) ? fmtCell(truthBoard[cid].layers) : "empty";
+            if (!got.equals(exp)) diffs++;
+        }
+        return diffs;
+    }
+
     static int countTruthDiffExcl(SolverEngine.VisionOutput vo, java.util.Set<Integer> excl) {
         int diffs = 0;
         for (int cid : ST2_CELLS) {
@@ -452,6 +473,69 @@ public class VisionTestMain {
                 printBoardTable("CALIB_BEST2_TABLE_028", gv28b);
             } catch (Throwable t) {
                 System.out.println("CALIB_BEST2_TABLE_028_ERROR=" + t.getClass().getName());
+            }
+        }
+
+        // STEP 7: truth B (move9 + seq10/11/12) and joint angle sweep at best calib (metrics only)
+        // best calib from bench_output_f780f0b.txt CALIB_BEST2 rank=1: rot=0 cx=0.49 cy=0.461 sc=0.132
+        SolverEngine.CellState[] truthB = buildTruthBoardB(st2);
+        SolverEngine.Calibration bestCalibB = new SolverEngine.Calibration();
+        bestCalibB.centerX = 0.49;
+        bestCalibB.centerY = 0.461;
+        bestCalibB.scaleX = 0.132;
+        bestCalibB.scaleY = 0.132 * (640.0 / 1138.0) * 1.012;
+        int ta17 = -1, tb17 = -1, ta27 = -1, tb27 = -1;
+        try {
+            SolverEngine.VisionOutput v17 = SolverEngine.analyzeScreenshotArgb(px17, wh17[0], wh17[1], st2, 22, 0, bestCalibB, null, stages);
+            ta17 = countTruthDiffQuiet(v17);
+            tb17 = countTruthDiffVs(v17, truthB);
+        } catch (Throwable t) { /* metrics only */ }
+        try {
+            SolverEngine.VisionOutput v27 = SolverEngine.analyzeScreenshotArgb(px27, wh27[0], wh27[1], st2, 22, 0, bestCalibB, null, stages);
+            ta27 = countTruthDiffQuiet(v27);
+            tb27 = countTruthDiffVs(v27, truthB);
+        } catch (Throwable t) { /* metrics only */ }
+        System.out.printf("TRUTH_AB_017: TRUTH_A=%d TRUTH_DIFF_B=%d%n", ta17, tb17);
+        System.out.printf("TRUTH_AB_027: TRUTH_A=%d TRUTH_DIFF_B=%d%n", ta27, tb27);
+
+        int[] sweepRotsB = {0, 60, 120, 180, 240, 300};
+        int bestComboDiff = Integer.MAX_VALUE;
+        int bestComboRot = -1;
+        boolean bestComboIsB = false;
+        SolverEngine.VisionOutput bestComboVo = null;
+        for (int rot : sweepRotsB) {
+            try {
+                SolverEngine.VisionOutput v = SolverEngine.analyzeScreenshotArgb(px28, wh28[0], wh28[1], st2, 22, rot, bestCalibB, null, stages);
+                int ta = countTruthDiffQuiet(v);
+                int tbv = countTruthDiffVs(v, truthB);
+                System.out.printf("ROT_AT_BESTCALIB rot=%d occupied=%d TRUTH_A=%d TRUTH_B=%d%n",
+                        rot, countOccupied(v), ta, tbv);
+                if (Math.min(ta, tbv) < bestComboDiff) {
+                    bestComboDiff = Math.min(ta, tbv);
+                    bestComboRot = rot;
+                    bestComboIsB = tbv < ta;
+                    bestComboVo = v;
+                }
+            } catch (Throwable t) {
+                System.out.printf("ROT_AT_BESTCALIB rot=%d occupied=-1 TRUTH_A=-1 TRUTH_B=-1%n", rot);
+            }
+        }
+        try {
+            SolverEngine.VisionOutput v28 = SolverEngine.analyzeScreenshotArgb(px28, wh28[0], wh28[1], st2, 22, 0, bestCalibB, null, stages);
+            System.out.printf("TRUTH_AB_028: TRUTH_A=%d TRUTH_DIFF_B=%d%n",
+                    countTruthDiffQuiet(v28), countTruthDiffVs(v28, truthB));
+        } catch (Throwable t) { /* metrics only */ }
+        if (bestComboVo != null) {
+            SolverEngine.CellState[] comboTruth = bestComboIsB ? truthB : truth;
+            System.out.printf("BEST_COMBO rot=%d truth=%s TRUTH_DIFF=%d%n",
+                    bestComboRot, bestComboIsB ? "B" : "A", bestComboDiff);
+            for (int cid : ST2_CELLS) {
+                String got = (bestComboVo.cells != null && cid < bestComboVo.cells.length && bestComboVo.cells[cid] != null)
+                        ? fmtCell(bestComboVo.cells[cid].layers) : "empty";
+                String exp = (cid < comboTruth.length && comboTruth[cid] != null) ? fmtCell(comboTruth[cid].layers) : "empty";
+                if (!got.equals(exp)) {
+                    System.out.printf("  BEST_COMBO_DIFF cell#%02d: got=[%s] exp=[%s]%n", cid, got, exp);
+                }
             }
         }
 
