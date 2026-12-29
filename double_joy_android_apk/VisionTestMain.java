@@ -90,15 +90,15 @@ public class VisionTestMain {
         return cnt;
     }
 
-    static int printTruthDiff(String label, SolverEngine.VisionOutput vo) {
+    static int printTruthDiff(String label, SolverEngine.VisionOutput vo, SolverEngine.CellState[] truthBoard) {
         int diffs = 0;
         for (int cid : ST2_CELLS) {
             String got = (vo != null && vo.cells != null && cid < vo.cells.length && vo.cells[cid] != null)
                     ? fmtCell(vo.cells[cid].layers) : "empty";
-            String exp = truthMove9(cid);
+            String exp = (cid < truthBoard.length && truthBoard[cid] != null) ? fmtCell(truthBoard[cid].layers) : "empty";
             if (!got.equals(exp)) {
                 diffs++;
-                System.out.printf("  TRUTH_DIFF %s cell#%02d: got=[%s] exp_move9=[%s]%n", label, cid, got, exp);
+                System.out.printf("  TRUTH_DIFF %s cell#%02d: got=[%s] exp=[%s]%n", label, cid, got, exp);
             }
         }
         System.out.printf("TRUTH_DIFF_%s=%d%n", label, diffs);
@@ -151,16 +151,6 @@ public class VisionTestMain {
         truth[15].layers.add(new SolverEngine.Layer(1, 2));
         truth[19].layers.add(new SolverEngine.Layer(6, 5));
         truth[31].layers.add(new SolverEngine.Layer(5, 8));
-        return truth;
-    }
-
-    /** Truth B: move9 board + seq10@cell10 [(5,2),(4,4)], seq11@cell30 [(3,6)], seq12@cell18 [(6,3)]. */
-    static SolverEngine.CellState[] buildTruthBoardB(SolverEngine.StageCfg st2) {
-        SolverEngine.CellState[] truth = buildTruthBoard(st2);
-        truth[10].layers.add(new SolverEngine.Layer(5, 2));
-        truth[10].layers.add(new SolverEngine.Layer(4, 4));
-        truth[30].layers.add(new SolverEngine.Layer(3, 6));
-        truth[18].layers.add(new SolverEngine.Layer(6, 3));
         return truth;
     }
 
@@ -311,6 +301,27 @@ public class VisionTestMain {
         int[] px27 = loadArgb(files[1], wh27);
         int[] px28 = loadArgb(files[2], wh28);
         SolverEngine.StageCfg st2 = stages.get(2);
+        // Truth boards by move from simulator (base move9 f9 is the only hand-written stack set):
+        // move10 = seq12@18 [(6,3)]; move11 = seq10@10 [(5,2),(4,4)]; move12 = seq11@30 [(3,6)];
+        // move15 = seq13@26 [(6,5)], seq15@9 [(5,3),(4,3)], seq14@12 [(6,3)]
+        SolverEngine.CellState[] truth = buildTruthBoard(st2);
+        printTruthMoveTable("TRUTH_MOVE9", truth);
+        SolverEngine.CellState[] t10 = simPlace(truth, 18, new int[]{6, 3});
+        printTruthMoveTable("TRUTH_MOVE10", t10);
+        SolverEngine.CellState[] t11 = simPlace(t10, 10, new int[]{5, 2}, new int[]{4, 4});
+        printTruthMoveTable("TRUTH_MOVE11", t11);
+        SolverEngine.CellState[] t12 = simPlace(t11, 30, new int[]{3, 6});
+        printTruthMoveTable("TRUTH_MOVE12", t12);
+        SolverEngine.CellState[] t15 = simPlace(t12, 26, new int[]{6, 5});
+        t15 = simPlace(t15, 9, new int[]{5, 3}, new int[]{4, 3});
+        t15 = simPlace(t15, 12, new int[]{6, 3});
+        printTruthMoveTable("TRUTH_MOVE15", t15);
+        java.util.Map<Integer, SolverEngine.CellState[]> truthByMove = new HashMap<>();
+        truthByMove.put(9, truth);
+        truthByMove.put(10, t10);
+        truthByMove.put(11, t11);
+        truthByMove.put(12, t12);
+        truthByMove.put(15, t15);
         SolverEngine.VisionOutput b17 = SolverEngine.analyzeScreenshotArgb(px17, wh17[0], wh17[1], st2, 22, 0, null, null, stages);
         SolverEngine.VisionOutput b27 = SolverEngine.analyzeScreenshotArgb(px27, wh27[0], wh27[1], st2, 22, 0, null, null, stages);
         SolverEngine.VisionOutput b28 = SolverEngine.analyzeScreenshotArgb(px28, wh28[0], wh28[1], st2, 22, 0, null, null, stages);
@@ -335,16 +346,15 @@ public class VisionTestMain {
             }
         }
         System.out.printf("BOARD_DIFF_027_VS_028=%d%n", diffs);
-        printTruthDiff("017", b17);
-        printTruthDiff("027", b27);
-        printTruthDiff("028", b28);
+        printTruthDiff("017", b17, t11);
+        printTruthDiff("027", b27, t11);
+        printTruthDiff("028", b28, t11);
         System.out.printf("RED_VIGNETTE: 017=%b (%.1f) 027=%b (%.1f) 028=%b (%.1f)%n",
                 b17.isUnstableRedVignette, SolverEngine.borderRedDominance(px17, wh17[0], wh17[1]),
                 b27.isUnstableRedVignette, SolverEngine.borderRedDominance(px27, wh27[0], wh27[1]),
                 b28.isUnstableRedVignette, SolverEngine.borderRedDominance(px28, wh28[0], wh28[1]));
 
         // STEP 1: phone path (540w) + 6-angle sweep on 028 (metrics only, no assertions)
-        SolverEngine.CellState[] truth = buildTruthBoard(st2);
         int phoneDiffs17 = runPhonePath("017", px17, wh17[0], wh17[1], truth, stages);
         int phoneDiffs28 = runPhonePath("028", px28, wh28[0], wh28[1], truth, stages);
         int[] sweepRots = {0, 60, 120, 180, 240, 300};
@@ -523,9 +533,9 @@ public class VisionTestMain {
             }
         }
 
-        // STEP 7: truth B (move9 + seq10/11/12) and joint angle sweep at best calib (metrics only)
+        // STEP 7 (revised): joint angle sweep at best calib against simulator truths move11/move12 (metrics only)
         // best calib from bench_output_f780f0b.txt CALIB_BEST2 rank=1: rot=0 cx=0.49 cy=0.461 sc=0.132
-        SolverEngine.CellState[] truthB = buildTruthBoardB(st2);
+        // frames 017/027/028 are move11 per session.log 232726 (seq12@18 and seq10@10 played, seq11@30 not yet)
         SolverEngine.Calibration bestCalibB = new SolverEngine.Calibration();
         bestCalibB.centerX = 0.49;
         bestCalibB.centerY = 0.461;
@@ -534,48 +544,48 @@ public class VisionTestMain {
         int ta17 = -1, tb17 = -1, ta27 = -1, tb27 = -1;
         try {
             SolverEngine.VisionOutput v17 = SolverEngine.analyzeScreenshotArgb(px17, wh17[0], wh17[1], st2, 22, 0, bestCalibB, null, stages);
-            ta17 = countTruthDiffQuiet(v17);
-            tb17 = countTruthDiffVs(v17, truthB);
+            ta17 = countTruthDiffVs(v17, t11);
+            tb17 = countTruthDiffVs(v17, t12);
         } catch (Throwable t) { /* metrics only */ }
         try {
             SolverEngine.VisionOutput v27 = SolverEngine.analyzeScreenshotArgb(px27, wh27[0], wh27[1], st2, 22, 0, bestCalibB, null, stages);
-            ta27 = countTruthDiffQuiet(v27);
-            tb27 = countTruthDiffVs(v27, truthB);
+            ta27 = countTruthDiffVs(v27, t11);
+            tb27 = countTruthDiffVs(v27, t12);
         } catch (Throwable t) { /* metrics only */ }
-        System.out.printf("TRUTH_AB_017: TRUTH_A=%d TRUTH_DIFF_B=%d%n", ta17, tb17);
-        System.out.printf("TRUTH_AB_027: TRUTH_A=%d TRUTH_DIFF_B=%d%n", ta27, tb27);
+        System.out.printf("TRUTH_AB_017: MOVE11=%d MOVE12=%d%n", ta17, tb17);
+        System.out.printf("TRUTH_AB_027: MOVE11=%d MOVE12=%d%n", ta27, tb27);
 
         int[] sweepRotsB = {0, 60, 120, 180, 240, 300};
         int bestComboDiff = Integer.MAX_VALUE;
         int bestComboRot = -1;
-        boolean bestComboIsB = false;
+        boolean bestComboIsMove12 = false;
         SolverEngine.VisionOutput bestComboVo = null;
         for (int rot : sweepRotsB) {
             try {
                 SolverEngine.VisionOutput v = SolverEngine.analyzeScreenshotArgb(px28, wh28[0], wh28[1], st2, 22, rot, bestCalibB, null, stages);
-                int ta = countTruthDiffQuiet(v);
-                int tbv = countTruthDiffVs(v, truthB);
-                System.out.printf("ROT_AT_BESTCALIB rot=%d occupied=%d TRUTH_A=%d TRUTH_B=%d%n",
+                int ta = countTruthDiffVs(v, t11);
+                int tbv = countTruthDiffVs(v, t12);
+                System.out.printf("ROT_AT_BESTCALIB rot=%d occupied=%d MOVE11=%d MOVE12=%d%n",
                         rot, countOccupied(v), ta, tbv);
                 if (Math.min(ta, tbv) < bestComboDiff) {
                     bestComboDiff = Math.min(ta, tbv);
                     bestComboRot = rot;
-                    bestComboIsB = tbv < ta;
+                    bestComboIsMove12 = tbv < ta;
                     bestComboVo = v;
                 }
             } catch (Throwable t) {
-                System.out.printf("ROT_AT_BESTCALIB rot=%d occupied=-1 TRUTH_A=-1 TRUTH_B=-1%n", rot);
+                System.out.printf("ROT_AT_BESTCALIB rot=%d occupied=-1 MOVE11=-1 MOVE12=-1%n", rot);
             }
         }
         try {
             SolverEngine.VisionOutput v28 = SolverEngine.analyzeScreenshotArgb(px28, wh28[0], wh28[1], st2, 22, 0, bestCalibB, null, stages);
-            System.out.printf("TRUTH_AB_028: TRUTH_A=%d TRUTH_DIFF_B=%d%n",
-                    countTruthDiffQuiet(v28), countTruthDiffVs(v28, truthB));
+            System.out.printf("TRUTH_AB_028: MOVE11=%d MOVE12=%d%n",
+                    countTruthDiffVs(v28, t11), countTruthDiffVs(v28, t12));
         } catch (Throwable t) { /* metrics only */ }
         if (bestComboVo != null) {
-            SolverEngine.CellState[] comboTruth = bestComboIsB ? truthB : truth;
+            SolverEngine.CellState[] comboTruth = bestComboIsMove12 ? t12 : t11;
             System.out.printf("BEST_COMBO rot=%d truth=%s TRUTH_DIFF=%d%n",
-                    bestComboRot, bestComboIsB ? "B" : "A", bestComboDiff);
+                    bestComboRot, bestComboIsMove12 ? "MOVE12" : "MOVE11", bestComboDiff);
             for (int cid : ST2_CELLS) {
                 String got = (bestComboVo.cells != null && cid < bestComboVo.cells.length && bestComboVo.cells[cid] != null)
                         ? fmtCell(bestComboVo.cells[cid].layers) : "empty";
@@ -587,28 +597,7 @@ public class VisionTestMain {
         }
 
         // STEP 8: training screens from session logs 232726/004231 (metrics only, no assertions)
-        // Truth boards per move, base move9 built from log merges via SolverEngine.simulatePlaceCard:
-        // move10 = seq12@18 [(6,3)]; move11 = seq10@10 [(5,2),(4,4)]; move12 = seq11@30 [(3,6)];
-        // move15 = seq13@26 [(6,5)], seq15@9 [(5,3),(4,3)], seq14@12 [(6,3)]
-        SolverEngine.CellState[] t9 = buildTruthBoard(st2);
-        printTruthMoveTable("TRUTH_MOVE9", t9);
-        SolverEngine.CellState[] t10 = simPlace(t9, 18, new int[]{6, 3});
-        printTruthMoveTable("TRUTH_MOVE10", t10);
-        SolverEngine.CellState[] t11 = simPlace(t10, 10, new int[]{5, 2}, new int[]{4, 4});
-        printTruthMoveTable("TRUTH_MOVE11", t11);
-        SolverEngine.CellState[] t12 = simPlace(t11, 30, new int[]{3, 6});
-        printTruthMoveTable("TRUTH_MOVE12", t12);
-        SolverEngine.CellState[] t15 = simPlace(t12, 26, new int[]{6, 5});
-        t15 = simPlace(t15, 9, new int[]{5, 3}, new int[]{4, 3});
-        t15 = simPlace(t15, 12, new int[]{6, 3});
-        printTruthMoveTable("TRUTH_MOVE15", t15);
-        java.util.Map<Integer, SolverEngine.CellState[]> truthByMove = new HashMap<>();
-        truthByMove.put(9, t9);
-        truthByMove.put(10, t10);
-        truthByMove.put(11, t11);
-        truthByMove.put(12, t12);
-        truthByMove.put(15, t15);
-
+        // truth boards t9..t15 / truthByMove are built at the top of main() via simulatePlaceCard
         java.io.File trainDir = new java.io.File("double_joy_android_apk/fixtures/stage2train");
         java.io.File[] trainFiles = trainDir.listFiles((d, n) -> n.toLowerCase().endsWith(".jpg"));
         if (trainFiles == null || trainFiles.length == 0) {
