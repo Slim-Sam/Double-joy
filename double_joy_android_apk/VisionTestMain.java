@@ -639,6 +639,52 @@ public class VisionTestMain {
             }
         }
 
+        // STEP 9: per-cell DETAIL tables at best calib + scale sensitivity on unique move9/move15 screens
+        // (metrics only, no assertions)
+        java.io.File detailFile9 = null, detailFile15 = null;
+        java.io.File[] scanFiles = trainDir.listFiles((d, n) -> n.toLowerCase().endsWith(".jpg"));
+        if (scanFiles != null) {
+            for (java.io.File tf : scanFiles) {
+                if (tf.getName().contains("004_232057")) detailFile9 = tf;
+                if (tf.getName().contains("011_004145")) detailFile15 = tf;
+            }
+        }
+        java.io.File[] detailFiles = {detailFile9, detailFile15};
+        int[] detailMoves = {9, 15};
+        double[] sensScs = {0.125, 0.132, 0.139};
+        for (int di = 0; di < detailFiles.length; di++) {
+            java.io.File df = detailFiles[di];
+            if (df == null) {
+                System.out.printf("DETAIL_ERROR move=%d: screen not found in stage2train%n", detailMoves[di]);
+                continue;
+            }
+            try {
+                int[] whD = new int[2];
+                int[] pxD = loadArgb(df.getPath(), whD);
+                SolverEngine.CellState[] truthM = truthByMove.get(detailMoves[di]);
+                SolverEngine.VisionOutput voD = SolverEngine.analyzeScreenshotArgb(pxD, whD[0], whD[1], st2, 22, 0, bestCalibB, null, stages);
+                for (int cid : ST2_CELLS) {
+                    String got = (voD.cells != null && cid < voD.cells.length && voD.cells[cid] != null) ? fmtCell(voD.cells[cid].layers) : "empty";
+                    String exp = (truthM != null && cid < truthM.length && truthM[cid] != null) ? fmtCell(truthM[cid].layers) : "empty";
+                    String hs = (voD.measuredHeightSlices != null && cid < voD.measuredHeightSlices.length && voD.measuredHeightSlices[cid] > 0f)
+                            ? String.format("%.1f", voD.measuredHeightSlices[cid]) : "-1";
+                    System.out.printf("DETAIL %d cell#%02d got=[%s] exp=[%s] h=%s%n", detailMoves[di], cid, got, exp, hs);
+                }
+                for (double sc : sensScs) {
+                    SolverEngine.Calibration calibS = new SolverEngine.Calibration();
+                    calibS.centerX = 0.49;
+                    calibS.centerY = 0.461;
+                    calibS.scaleX = sc;
+                    calibS.scaleY = sc * (640.0 / 1138.0) * 1.012;
+                    SolverEngine.VisionOutput voS = SolverEngine.analyzeScreenshotArgb(pxD, whD[0], whD[1], st2, 22, 0, calibS, null, stages);
+                    System.out.printf("SCALE_SENS %s sc=%.4f occupied=%d TRUTH_DIFF=%d%n",
+                            df.getName(), sc, countOccupied(voS), countTruthDiffVs(voS, truthM));
+                }
+            } catch (Throwable t) {
+                System.out.printf("DETAIL_ERROR move=%d: %s %s%n", detailMoves[di], t.getClass().getName(), t.getMessage());
+            }
+        }
+
         java.util.List<String> fails = new java.util.ArrayList<>();
         if (hh17 == null || hh17.detectedStageNo != 2 || hh17.detectedScore != 22 || hh17.detectedTargetScore != 180) {
             fails.add("header 017 expected stage=2 score=22 target=180, got stage="
