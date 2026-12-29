@@ -1968,7 +1968,7 @@ public final class CaptureOverlayService extends Service {
             case 4: return 0xEB166534;
             case 5: return 0xEB115E59;
             case 6: return 0xEB1E40AF;
-            case 7: return 0xEB6B21A8;
+            case 7: return 0xEB4B5464;
             case 8: return 0xEB9D174D;
             default: return 0xEB334155;
         }
