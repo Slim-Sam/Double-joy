@@ -104,6 +104,18 @@ public final class CaptureOverlayService extends Service {
     };
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
 
+    /** Аудит v2: подача задачи в worker с guard'ом — при остановленном/переполненном исполнителе одна строка в лог, поток не падает. */
+    private void runOnWorkerSafe(String task, Runnable r) {
+        try {
+            worker.execute(r);
+        } catch (java.util.concurrent.RejectedExecutionException rej) {
+            AppState st0 = AppState.get();
+            if (st0 != null) {
+                st0.enqueueLogEvent("save", "РАБОТ", "worker остановлен — задача «" + task + "» пропущена", null, false);
+            }
+        }
+    }
+
     private WindowManager windowManager;
     private int realScreenW = 1080;
     private int realScreenH = 2400;
@@ -862,7 +874,7 @@ public final class CaptureOverlayService extends Service {
             return;
         }
         final Bitmap finalBmp = captured;
-        worker.execute(() -> {
+        runOnWorkerSafe("калибровка", () -> {
             try {
                 AppState st = AppState.get();
                 st.ensureInitialized(getApplicationContext());
@@ -1128,7 +1140,7 @@ public final class CaptureOverlayService extends Service {
         }
 
         final Bitmap finalBmp = captured;
-        worker.execute(() -> {
+        runOnWorkerSafe("сверка", () -> {
             try {
                 AppState st = AppState.get();
                 st.ensureInitialized(getApplicationContext());
@@ -1245,7 +1257,7 @@ public final class CaptureOverlayService extends Service {
         }
 
         final Bitmap finalBmp = captured;
-        worker.execute(() -> {
+        runOnWorkerSafe("шаг+рука", () -> {
             try {
                 AppState st = AppState.get();
                 st.ensureInitialized(getApplicationContext());
@@ -2116,7 +2128,7 @@ public final class CaptureOverlayService extends Service {
                 btnApplyModeAdvice.setText("Вкл. " + ma.suggestedModeTitleRu);
                 final int stgTarget = target;
                 btnApplyModeAdvice.setOnClickListener(v -> {
-                    worker.execute(() -> {
+                    runOnWorkerSafe("смена режима", () -> {
                         synchronized (st) {
                             st.mode = sugM;
                             st.dismissedModeAdviceKey = adviceKey;
