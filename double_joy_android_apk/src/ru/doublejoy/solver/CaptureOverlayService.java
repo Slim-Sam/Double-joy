@@ -2437,7 +2437,7 @@ public final class CaptureOverlayService extends Service {
                 int topCol = layers.get(layers.size() - 1).colour;
                 ImageView topIc = new ImageView(this);
                 topIc.setImageResource(getChipDrawableId(topCol));
-                LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(sdp(13), sdp(12));
+                LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(sdp(17), sdp(15));
                 icLp.rightMargin = sdp(3);
                 line2.addView(topIc, icLp);
             }
@@ -2501,7 +2501,7 @@ public final class CaptureOverlayService extends Service {
                     LinearLayout pill = new LinearLayout(this);
                     pill.setOrientation(LinearLayout.HORIZONTAL);
                     pill.setGravity(Gravity.CENTER_VERTICAL);
-                    pill.setPadding(sdp(2.5f), sdp(1), sdp(3), sdp(1));
+                    pill.setPadding(sdp(3.5f), sdp(2), sdp(4), sdp(2));
                     pill.setBackground(roundedBg(
                             getChipPillBg(lay.colour),
                             isTop ? 0xFFFFFFFF : getChipPillBorder(lay.colour),
@@ -2509,14 +2509,14 @@ public final class CaptureOverlayService extends Service {
 
                     ImageView lic = new ImageView(this);
                     lic.setImageResource(getChipDrawableId(lay.colour));
-                    LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(sdp(10.5f), sdp(9.5f));
+                    LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(sdp(17), sdp(15));
                     llp.rightMargin = sdp(2);
                     pill.addView(lic, llp);
 
                     TextView cntTv = new TextView(this);
                     cntTv.setText("×" + lay.count);
                     cntTv.setTextColor(Color.WHITE);
-                    setScaledTextDp(cntTv, 8.2f);
+                    setScaledTextDp(cntTv, 10.5f);
                     cntTv.setTypeface(Typeface.DEFAULT_BOLD);
                     pill.addView(cntTv);
                     pillsRow.addView(pill);
@@ -2544,13 +2544,13 @@ public final class CaptureOverlayService extends Service {
                     pill.setBackground(roundedBg(getChipPillBg(lay.colour), getChipPillBorder(lay.colour), 0.8f, 4f));
                     ImageView pic = new ImageView(this);
                     pic.setImageResource(getChipDrawableId(lay.colour));
-                    LinearLayout.LayoutParams picLp = new LinearLayout.LayoutParams(sdp(9), sdp(8));
+                    LinearLayout.LayoutParams picLp = new LinearLayout.LayoutParams(sdp(14), sdp(12.5f));
                     picLp.rightMargin = sdp(1.5f);
                     pill.addView(pic, picLp);
                     TextView pcN = new TextView(this);
                     pcN.setText("×" + lay.count);
                     pcN.setTextColor(Color.WHITE);
-                    setScaledTextDp(pcN, 7.6f);
+                    setScaledTextDp(pcN, 9.5f);
                     pcN.setTypeface(Typeface.DEFAULT_BOLD);
                     pill.addView(pcN);
                     LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
@@ -2562,17 +2562,22 @@ public final class CaptureOverlayService extends Service {
                 // «≈» — прогноз по похожей руке (не точный), сверка на него НЕ распространяется.
                 plbl.setText(SolverEngine.getLastPredIsNear() ? "прогноз ≈" : "прогноз");
                 plbl.setTextColor(0xFF64748B);
-                setScaledTextDp(plbl, 7.2f);
+                setScaledTextDp(plbl, 9f);
                 plbl.setTypeface(Typeface.DEFAULT_BOLD);
                 predLine.addView(plbl);
             } else {
                 TextView pnone = new TextView(this);
                 pnone.setText("прогноз —");
                 pnone.setTextColor(0xFF475569);
-                setScaledTextDp(pnone, 7.5f);
+                setScaledTextDp(pnone, 9f);
                 predLine.addView(pnone);
             }
-            shelf.addView(predLine);
+                // аудит UI: увеличенные чипы прогноза не должны вылезать за карточку —
+                // тот же HorizontalScrollView, что у pillsRow основного ряда
+                HorizontalScrollView predHsv = new HorizontalScrollView(this);
+                predHsv.setHorizontalScrollBarEnabled(false);
+                predHsv.addView(predLine);
+                shelf.addView(predHsv);
             card.addView(shelf);
             cardsRow.addView(card);
         }
