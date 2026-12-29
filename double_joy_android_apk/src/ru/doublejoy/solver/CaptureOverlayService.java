@@ -3258,6 +3258,50 @@ public final class CaptureOverlayService extends Service {
         return SolverEngine.getSearchBudgetMs(mode); // аудит: единый источник бюджетов режимов
     }
 
+    // аудит v2 (server-first): состояние replay'а доски из трафика
+    private int serverFirstPassId = 0;
+    private int serverReplaySeq = 0;
+    private boolean serverBaseAdopted = false;
+
+    /**
+     * Аудит v2 (server-first): ход применяется так, как сказал СЕРВЕР — mergeStr из PlaceReq
+     * (формат "a_b|c_d": стопка клетки a переезжает на b), затем карта кладётся на pr.cellId.
+     * simulatePlaceCard без слияния — только fallback при пустом/неприменимом mergeStr.
+     */
+    private SolverEngine.SimResult applyServerMergeAndPlace(
+            SolverEngine.CellState[] board, TrafficState.PlaceLogEntry pr,
+            List<SolverEngine.Layer> layers, int simScore) {
+        if (pr.mergeStr != null && !pr.mergeStr.isEmpty()) {
+            try {
+                SolverEngine.CellState[] merged = SolverEngine.cloneBoard(board);
+                boolean ok = true;
+                for (String part : pr.mergeStr.split("\\|")) {
+                    String[] ab = part.split("_");
+                    if (ab.length != 2) { ok = false; break; }
+                    int from = Integer.parseInt(ab[0].trim());
+                    int to = Integer.parseInt(ab[1].trim());
+                    if (from < 1 || from > SolverEngine.MAX_POS_COUNT
+                            || to < 1 || to > SolverEngine.MAX_POS_COUNT
+                            || merged[from] == null || merged[from].layers.isEmpty()
+                            || merged[to] == null) {
+                        ok = false;
+                        break;
+                    }
+                    merged[to].layers.addAll(merged[from].layers);
+                    merged[from].layers.clear();
+                    merged[to].normalize();
+                }
+                if (ok) {
+                    SolverEngine.SimResult r = SolverEngine.simulatePlaceCard(merged, layers, pr.cellId, simScore);
+                    if (r != null && r.valid && r.newCells != null) return r;
+                }
+            } catch (NumberFormatException nf) {
+                // mergeStr не числовой — уходим в fallback без слияния
+            }
+        }
+        return SolverEngine.simulatePlaceCard(board, layers, pr.cellId, simScore);
+    }
+
     private boolean buildBoardFromTraffic(AppState st, SolverEngine.StageCfg scfg, boolean isBattle) {
         // Аудит 0.5-2: placeLog читаем только через снимок под замком; placedHands — volatile, читаем один раз в локалку.
         Map<Integer, TrafficState.HandEntry> placedHandsSnap = TrafficState.placedHands;
@@ -3280,6 +3324,9 @@ public final class CaptureOverlayService extends Service {
                 }
                 st.cells = fresh;
                 TrafficState.incomplete = false;
+                serverFirstPassId = TrafficState.passId;
+                serverReplaySeq = 0;
+                serverBaseAdopted = false;
                 if (occupiedBefore > 0 || lastFreshResetStageNo != st.stageNo) {
                     lastFreshResetStageNo = st.stageNo;
                     st.enqueueLogEvent("save", "ТРАФИК", "этап начат (ходов 0) — доска сброшена в начальную", null, false);
@@ -3288,10 +3335,18 @@ public final class CaptureOverlayService extends Service {
             }
             return false;
         }
+        // аудит v2 (server-first): новый passId — состояние replay'а сбрасывается
+        if (TrafficState.passId != serverFirstPassId) {
+            serverFirstPassId = TrafficState.passId;
+            serverReplaySeq = 0;
+            serverBaseAdopted = false;
+        }
+        // ПОЛНЫЙ replay с нуля: mergeStr из PlaceReq (сервер сам говорит о слиянии), fallback — simulatePlaceCard
         SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
         if (board == null) return false;
         int simScore = 0;
         int applied = 0;
+        int lastSeq = 0;
         java.util.Set<Integer> seenSeq = new java.util.HashSet<>();
         for (TrafficState.PlaceLogEntry pr : placeLogSnap) {
             if (pr == null || !seenSeq.add(pr.seq)) continue;
@@ -3303,27 +3358,67 @@ public final class CaptureOverlayService extends Service {
                 }
             }
             if (layers == null) continue;
-            SolverEngine.SimResult sr = SolverEngine.simulatePlaceCard(board, layers, pr.cellId, simScore);
+            SolverEngine.SimResult sr = applyServerMergeAndPlace(board, pr, layers, simScore);
             if (sr != null && sr.valid && sr.newCells != null) {
                 board = sr.newCells;
                 simScore = sr.finalScore;
                 applied++;
+                lastSeq = Math.max(lastSeq, pr.seq);
             }
         }
-        if (applied == 0) return false;
-        if (TrafficState.score >= 0 && simScore != TrafficState.score) {
-            TrafficState.incomplete = true;
-            st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: score calc=" + simScore + " vs traffic=" + TrafficState.score, null, false);
+        boolean scoreGate = (TrafficState.score < 0 || simScore == TrafficState.score);
+        boolean moveGate = (!isBattle || TrafficState.moveCounter <= 0 || applied == TrafficState.moveCounter);
+        if (applied > 0 && scoreGate && moveGate) {
+            st.cells = board;
+            TrafficState.incomplete = false;
+            return true;
+        }
+        // СЕРЕДИНА ЭТАПА: replay с нуля не сходится — экранная доска принимается как база ОДИН раз
+        if (!serverBaseAdopted) {
+            serverBaseAdopted = true;
+            serverReplaySeq = lastSeq;
+            TrafficState.incomplete = false;
+            st.enqueueLogEvent("save", "СВЕРКА",
+                    "доска принята с экрана (середина этапа: серверных ходов " + TrafficState.moveCounter
+                            + ", replay с нуля: applied=" + applied + ", calc=" + simScore
+                            + " vs traffic=" + TrafficState.score + ") — далее ходы только от сервера", null, false);
             return false;
         }
-        if (isBattle && TrafficState.moveCounter > 0 && applied != TrafficState.moveCounter) {
-            TrafficState.incomplete = true;
-            st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: move calc=" + applied + " vs traffic=" + TrafficState.moveCounter, null, false);
-            return false;
+        // Хвост: только НОВЫЕ серверные ходы (seq > serverReplaySeq) поверх базы/последней валидной доски
+        SolverEngine.CellState[] tail = st.cells != null ? SolverEngine.cloneBoard(st.cells) : null;
+        if (tail == null) return false;
+        int tailScore = st.curScore;
+        int tailApplied = 0;
+        for (TrafficState.PlaceLogEntry pr : placeLogSnap) {
+            if (pr == null || pr.seq <= serverReplaySeq) continue;
+            List<SolverEngine.Layer> layers = (pr.layers != null && !pr.layers.isEmpty()) ? pr.layers : null;
+            if (layers == null) {
+                TrafficState.HandEntry he = placedHandsSnap.get(pr.seq);
+                if (he != null && he.layers != null && !he.layers.isEmpty()) {
+                    layers = he.layers;
+                }
+            }
+            if (layers == null) continue;
+            SolverEngine.SimResult sr = applyServerMergeAndPlace(tail, pr, layers, tailScore);
+            if (sr != null && sr.valid && sr.newCells != null) {
+                tail = sr.newCells;
+                tailScore = sr.finalScore;
+                tailApplied++;
+                serverReplaySeq = Math.max(serverReplaySeq, pr.seq);
+            }
         }
-        st.cells = board;
-        TrafficState.incomplete = false;
-        return true;
+        if (tailApplied > 0 && (TrafficState.score < 0 || tailScore == TrafficState.score)) {
+            st.cells = tail;
+            st.curScore = Math.max(0, tailScore);
+            TrafficState.incomplete = false;
+            return true;
+        }
+        if (tailApplied > 0) {
+            // рассинхрон: последнюю валидную серверную доску не трогаем
+            TrafficState.incomplete = true;
+            st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: score calc=" + tailScore + " vs traffic=" + TrafficState.score, null, false);
+        }
+        return false;
     }
 
     private Map<Integer, List<SolverEngine.Layer>> resolveWaitsFromTrafficOrScreen(AppState st) {
