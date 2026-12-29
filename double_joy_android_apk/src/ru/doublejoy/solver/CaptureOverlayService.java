@@ -1176,7 +1176,13 @@ public final class CaptureOverlayService extends Service {
                         st.pendingDiffResult = diffRes;
                         List<String> diffSubs = new ArrayList<>();
                         if (diffRes.causalDiagnosisRu != null && !diffRes.causalDiagnosisRu.isEmpty()) {
-                            diffSubs.add(diffRes.causalDiagnosisRu);
+                            // аудит: без трафика честно пишем, что сравнение шло с экранной доской
+                            if (diffRes.diffs.isEmpty() && !"traffic".equals(lastBoardSource)
+                                    && diffRes.causalDiagnosisRu.contains("совпадает")) {
+                                diffSubs.add("сверка: только экран");
+                            } else {
+                                diffSubs.add(diffRes.causalDiagnosisRu);
+                            }
                         }
                         if (diffRes.occlusionGuidanceRu != null && !diffRes.occlusionGuidanceRu.isEmpty()) {
                             diffSubs.add(diffRes.occlusionGuidanceRu);
@@ -1199,6 +1205,7 @@ public final class CaptureOverlayService extends Service {
                                         + " (Этап " + diffRes.stageNo + angleTag
                                         + ", Счёт экрана: " + (diffRes.detectedScore >= 0 ? diffRes.detectedScore : st.curScore)
                                         + ", в решалке: " + st.curScore
+                                        + ", доска: " + ("traffic".equals(lastBoardSource) ? "трафик" : "только экран")
                                         + ", отличий: <b>" + diffRes.diffs.size() + "</b>)",
                                 diffSubs,
                                 false,
@@ -2857,9 +2864,14 @@ public final class CaptureOverlayService extends Service {
                 ? (" · " + pdr.detectedTurnBadge)
                 : ((pdr.scannedAngles != null && pdr.scannedAngles.size() > 1)
                         ? (" · ×" + pdr.scannedAngles.size()) : "");
+        // аудит: без трафика не заявляем «поле совпадает с игрой» — сверка шла только против экранной доски
+        boolean boardFromTraffic = "traffic".equals(lastBoardSource);
         String diagText = (pdr.causalDiagnosisRu != null && !pdr.causalDiagnosisRu.isEmpty())
-                ? pdr.causalDiagnosisRu
-                : (cleanMatch ? "✅ Поле совпадает с игрой" : ("💡 Изменения: " + pdr.diffs.size() + " кл."));
+                ? (cleanMatch && !boardFromTraffic && pdr.causalDiagnosisRu.contains("совпадает")
+                        ? "сверка: только экран" : pdr.causalDiagnosisRu)
+                : (cleanMatch
+                        ? (boardFromTraffic ? "✅ Поле совпадает с игрой" : "сверка: только экран")
+                        : ("💡 Изменения: " + pdr.diffs.size() + " кл."));
         diagTv.setText(diagText + detBadge);
         diagTv.setTextColor(cleanMatch ? 0xFF6EE7B7 : 0xFFFDE047);
         setScaledTextDp(diagTv, compactSideBySide ? 9.1f : 9.9f);
