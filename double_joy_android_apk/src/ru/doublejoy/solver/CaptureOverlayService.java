@@ -3251,6 +3251,8 @@ public final class CaptureOverlayService extends Service {
     // аудит: источник руки для ПЛАН-лога (waits=screen|traffic-window) и баннера неполного экрана
     private String lastWaitsSource = "screen";
     private int lastScreenSeenSlots = 3;
+    // аудит v2: сколько будущих рук реально взято от сервера (f11) для ПЛАН-лога future=N
+    private int lastFutureQueueLen = 0;
 
     private static long modeBudgetMs(String mode) {
         return SolverEngine.getSearchBudgetMs(mode); // аудит: единый источник бюджетов режимов
@@ -3357,6 +3359,7 @@ public final class CaptureOverlayService extends Service {
      * (passId != stageNo + 1000), или трафик не дал будущих рук (предиктор — табличный).
      */
     private List<List<SolverEngine.Layer>>[] resolveFutureQueueFromTraffic(AppState st) {
+        lastFutureQueueLen = 0;
         if (!isRunning()) return null;
         if (st == null) return null;
         // Аудит 0.5-3: passId и futureGroups читаем одним снимком под synchronized(TrafficState.class) —
@@ -3383,6 +3386,7 @@ public final class CaptureOverlayService extends Service {
         if (hands.isEmpty()) return null;
         @SuppressWarnings("unchecked")
         List<List<SolverEngine.Layer>>[] queue = hands.toArray(new List[0]);
+        lastFutureQueueLen = queue.length;
         return queue;
     }
 
@@ -3404,7 +3408,7 @@ public final class CaptureOverlayService extends Service {
                 ? (elapsedMs + " мс, упёрся в лимит")
                 : ("Рассчитал: " + elapsedMs + " мс");
         String line = "Эт." + st.stageNo + " счёт=" + st.curScore + " режим=" + mode
-                + " источник=" + src + " waits=" + lastWaitsSource + " шаги: " + steps
+                + " источник=" + src + " waits=" + lastWaitsSource + " future=" + lastFutureQueueLen + " шаги: " + steps
                 + " итог=" + fs + " пусто=" + fe
                 + " " + tail;
         st.enqueueLogEvent("save", "ПЛАН", line, null, false);

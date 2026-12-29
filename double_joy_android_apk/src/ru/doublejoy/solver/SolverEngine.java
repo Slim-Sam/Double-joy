@@ -2008,7 +2008,9 @@ public final class SolverEngine {
 
         // Build deterministic predictor queue (depth >= 6): реальные руки трафика + predictNextHand chain
         String seedHandSig = slotsSig(handToSlots(validHand));
-        List<List<Layer>>[] predQueue = buildPredictorQueue(stageNo, predNextHand, 6, curScore, seedHandSig != null ? seedHandSig : "", trafficFutureQueue);
+        // аудит v2: серверные руки не режутся никогда — глубина покрывает всю пачку f11 (и не меньше 6)
+        int predDepth = Math.max(6, trafficFutureQueue != null ? trafficFutureQueue.length : 0);
+        List<List<Layer>>[] predQueue = buildPredictorQueue(stageNo, predNextHand, predDepth, curScore, seedHandSig != null ? seedHandSig : "", trafficFutureQueue);
 
         if (!finalists.get(0).isWin && rolloutLimit > 0 && !timedOut) {
             List<Node> rolloutPool = new ArrayList<>(rolloutLimit);
