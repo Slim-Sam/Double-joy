@@ -1506,7 +1506,7 @@ public final class SolverEngine {
         return suite.get(round % suite.size());
     }
 
-    private static double evaluateRolloutLookahead(CellState[] leafCells, int[][] hexDist, double staticEval, int leafScore, int targetScore, String mode, List<List<Layer>>[] predQueue) {
+    private static double evaluateRolloutLookahead(CellState[] leafCells, int[][] hexDist, double staticEval, int leafScore, int targetScore, String mode, List<List<Layer>>[] predQueue, long deadlineNs) {
         int initEmp = 0;
         for (int cid = 1; cid <= MAX_POS_COUNT; cid++) {
             if (leafCells[cid] != null && leafCells[cid].isEmptyPlaceable()) initEmp++;
@@ -1526,6 +1526,7 @@ public final class SolverEngine {
             CellState[] qcb = leafCells;
             int qcs = leafScore;
             for (int qi = 0; qi < predQueue.length; qi++) {
+                if (System.nanoTime() >= deadlineNs) break; // аудит: бюджет внутри rollout
                 List<List<Layer>> qh = predQueue[qi];
                 if (qh == null || qh.size() != 3) break;
                 if (targetScore > 0 && qcs >= targetScore) {
@@ -1581,6 +1582,11 @@ public final class SolverEngine {
         double sSum = 0.0;
 
         for (int h = 0; h < nHands; h++) {
+            if (System.nanoTime() >= deadlineNs) {
+                // аудит: неоценённые руки считаем проваленными — неоценённая нода не получает преимущество
+                for (int hf = h; hf < nHands; hf++) sSum -= 1200.0;
+                break;
+            }
             List<List<Layer>> rh = handsToPlay.get(h);
             CellState[] cb = leafCells;
             int cs = leafScore;
@@ -2015,15 +2021,17 @@ public final class SolverEngine {
                 remainingPool.add(fn);
             }
             if (rolloutPool.size() >= 2) {
+                int evaluated = 0;
                 for (Node fn : rolloutPool) {
                     if (System.nanoTime() >= deadlineNs) {
                         timedOut = true;
                         break;
                     }
-                    fn.eval = evaluateRolloutLookahead(fn.cells, hexDist, fn.eval, fn.score, targetScore, mode, predQueue);
+                    fn.eval = evaluateRolloutLookahead(fn.cells, hexDist, fn.eval, fn.score, targetScore, mode, predQueue, deadlineNs);
+                    evaluated++;
                 }
                 // CRITICAL: Re-rank rolloutPool strictly among rollout-evaluated candidates so unscaled rank-#15+ nodes never hijack #1!
-                Collections.sort(rolloutPool, (a, b) -> Double.compare(b.eval, a.eval));
+                Collections.sort(rolloutPool.subList(0, evaluated), (a, b) -> Double.compare(b.eval, a.eval));
                 finalists.clear();
                 finalists.addAll(rolloutPool);
                 finalists.addAll(remainingPool);
