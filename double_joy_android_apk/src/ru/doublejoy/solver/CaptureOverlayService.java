@@ -1631,8 +1631,7 @@ public final class CaptureOverlayService extends Service {
                             screenId,
                             uiScreenId
                     );
-                    // 🧠 Внешний анализ: состояние уходит на анализ, план вернётся → AR-метки.
-                    startRemoteAnalysis(st, stg);
+                    // 🧠 Внешний анализ отключён (аудит): план считается локально, запрос на сервер не отправляется.
                     st.hasPendingNativeUpdate = true;
                 }
             } catch (Exception e) {
