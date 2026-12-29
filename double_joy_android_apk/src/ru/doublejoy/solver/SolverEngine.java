@@ -4576,7 +4576,10 @@ public final class SolverEngine {
                 });
                 continue;
             }
-            if (cs.lockScore > 0 && cs.lockCardScore == 0 && chpRatio >= 0.34 && lckRatio < 0.14) {
+            // аудит 12.29 (кадр 005): замок не может быть снят, пока счёт игры не дошёл до порога
+            // (Этап3 #16 lockScore=20 при счёте 0); пиксельный unlock работает только при reached-пороге
+            if (cs.lockScore > 0 && cs.lockCardScore == 0 && effScore >= cs.lockScore
+                    && chpRatio >= 0.34 && lckRatio < 0.14) {
                 // Empty-lock cell visibly holds colored chips (not a brown padlock), so it is unlocked in the real game!
                 cs.lockScore = 0;
             }
