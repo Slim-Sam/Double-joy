@@ -3228,10 +3228,13 @@ public final class CaptureOverlayService extends Service {
     }
 
     private boolean buildBoardFromTraffic(AppState st, SolverEngine.StageCfg scfg, boolean isBattle) {
-        if (scfg == null || TrafficState.placedHands == null || TrafficState.placeLog == null) {
+        // Аудит 0.5-2: placeLog читаем только через снимок под замком; placedHands — volatile, читаем один раз в локалку.
+        Map<Integer, TrafficState.HandEntry> placedHandsSnap = TrafficState.placedHands;
+        List<TrafficState.PlaceLogEntry> placeLogSnap = TrafficState.snapshotPlaceLog();
+        if (scfg == null || placedHandsSnap == null) {
             return false;
         }
-        if (TrafficState.placedHands.isEmpty() && TrafficState.placeLog.isEmpty()) {
+        if (placedHandsSnap.isEmpty() && placeLogSnap.isEmpty()) {
             return false;
         }
         SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
@@ -3239,11 +3242,11 @@ public final class CaptureOverlayService extends Service {
         int simScore = 0;
         int applied = 0;
         java.util.Set<Integer> seenSeq = new java.util.HashSet<>();
-        for (TrafficState.PlaceLogEntry pr : TrafficState.placeLog) {
+        for (TrafficState.PlaceLogEntry pr : placeLogSnap) {
             if (pr == null || !seenSeq.add(pr.seq)) continue;
             List<SolverEngine.Layer> layers = (pr.layers != null && !pr.layers.isEmpty()) ? pr.layers : null;
             if (layers == null) {
-                TrafficState.HandEntry he = TrafficState.placedHands.get(pr.seq);
+                TrafficState.HandEntry he = placedHandsSnap.get(pr.seq);
                 if (he != null && he.layers != null && !he.layers.isEmpty()) {
                     layers = he.layers;
                 }

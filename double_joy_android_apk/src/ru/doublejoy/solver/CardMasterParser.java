@@ -214,8 +214,9 @@ public final class CardMasterParser {
         if (name.contains("PlaceReq")) {
             long prevSeq = TrafficState.updateSeq;
             parsePlaceReq(raw, 0, raw.length, nowMs);
-            if (TrafficState.updateSeq != prevSeq && !TrafficState.placeLog.isEmpty()) {
-                TrafficState.PlaceLogEntry last = TrafficState.placeLog.get(TrafficState.placeLog.size() - 1);
+            List<TrafficState.PlaceLogEntry> snap = TrafficState.snapshotPlaceLog();
+            if (TrafficState.updateSeq != prevSeq && !snap.isEmpty()) {
+                TrafficState.PlaceLogEntry last = snap.get(snap.size() - 1);
                 return "PlaceReq seq" + last.seq + "->cell" + last.cellId
                         + (last.mergeStr.isEmpty() ? "" : " merge=" + last.mergeStr);
             }

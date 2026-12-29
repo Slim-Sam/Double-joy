@@ -104,6 +104,11 @@ public final class TrafficState {
         updateSeq++;
     }
 
+    /** Аудит 0.5-2: единственный способ чтения placeLog извне — снимок под замком TrafficState.class (PlaceLogEntry иммутабелен, мелкой копии достаточно). */
+    public static synchronized List<PlaceLogEntry> snapshotPlaceLog() {
+        return new ArrayList<>(placeLog);
+    }
+
     public static synchronized void reset() {
         passId = 0;
         moveCounter = 0;
