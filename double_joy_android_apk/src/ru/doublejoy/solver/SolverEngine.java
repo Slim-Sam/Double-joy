@@ -687,6 +687,43 @@ public final class SolverEngine {
         return out;
     }
 
+    /**
+     * M1.1: снимает с плана ПЕРВЫЙ шаг, сделанный укладкой руки: по slotId (позиция руки
+     * в окне в момент PlaceReq, slotId > 0), иначе — первый шаг с ТОЧНЫМ cardLayers.
+     * Оставшиеся шаги перенумеровываются stepNum 1..n. Возвращает true, если шаг снят.
+     * План (метки) после этого отражает доску после шага — solve не нужен.
+     */
+    public static boolean applyPlacedStepDown(SolvePlan plan, int slotId, List<Layer> cardLayers) {
+        if (plan == null || plan.steps == null || plan.steps.isEmpty()) return false;
+        int removeIdx = -1;
+        for (int i = 0; i < plan.steps.size(); i++) {
+            StepMove sm = plan.steps.get(i);
+            if (sm == null) continue;
+            if (slotId > 0) {
+                if (sm.slotId == slotId) { removeIdx = i; break; }
+            } else if (cardLayers != null && layersExactMatch(sm.cardLayers, cardLayers)) {
+                removeIdx = i;
+                break;
+            }
+        }
+        if (removeIdx < 0) return false;
+        plan.steps.remove(removeIdx);
+        for (int i = 0; i < plan.steps.size(); i++) {
+            StepMove sm = plan.steps.get(i);
+            if (sm != null) sm.stepNum = i + 1;
+        }
+        return true;
+    }
+
+    private static boolean layersExactMatch(List<Layer> a, List<Layer> b) {
+        if (a == null || b == null || a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            Layer la = a.get(i), lb = b.get(i);
+            if (la == null || lb == null || la.colour != lb.colour || la.count != lb.count) return false;
+        }
+        return true;
+    }
+
     public static class SimResult {
         public boolean valid;
         public CellState[] newCells;

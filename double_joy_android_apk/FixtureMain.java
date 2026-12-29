@@ -78,6 +78,7 @@ public class FixtureMain {
     public static void main(String[] args) throws Exception {
         String path = args.length > 0 ? args[0] : "double_joy_android_apk/fixtures/cardmaster_fixture_stage1002.txt";
         int pkts = 0;
+        int placeRespCount = 0; // M1.1: ассерты сжатия окна после каждого PlaceResp
         long ts = 1000L;
         try (BufferedReader br = new BufferedReader(new FileReader(path))) {
             String line;
@@ -91,6 +92,29 @@ public class FixtureMain {
                 pkts++;
                 ts += 100L;
                 CardMasterParser.dispatch(name, raw, ts);
+                if ("CardMasterPlaceRespS2C".equals(name)) {
+                    placeRespCount++;
+                    java.util.Map<Integer, List<SolverEngine.Layer>> ww = TrafficState.snapshotWindowWaits();
+                    java.util.List<Integer> wseqs = new java.util.ArrayList<>();
+                    for (TrafficState.HandEntry he : TrafficState.window) wseqs.add(he != null ? he.seq : -1);
+                    if (placeRespCount == 1) {
+                        // seq8 положен: окно сжалось [7,8,9] -> [7,9]
+                        check(ww.size() == 2, "M1.1 after seq8 PlaceResp: window waits=" + ww.size() + ", want 2");
+                        check(wseqs.equals(java.util.List.of(7, 9)), "M1.1 after seq8: window seqs=" + wseqs + ", want [7, 9]");
+                        check(ww.containsKey(1) && ww.containsKey(2), "M1.1 after seq8: slots 1..2 must hold layers");
+                    } else if (placeRespCount == 2) {
+                        // seq7 положен: окно сжалось [7,9] -> [9]
+                        check(ww.size() == 1, "M1.1 after seq7 PlaceResp: window waits=" + ww.size() + ", want 1");
+                        check(wseqs.equals(java.util.List.of(9)), "M1.1 after seq7: window seqs=" + wseqs + ", want [9]");
+                        check(ww.containsKey(1), "M1.1 after seq7: slot 1 must hold layers");
+                    } else if (placeRespCount == 3) {
+                        // seq9 положен: пришла НОВАЯ рука [10,11,12]
+                        check(ww.size() == 3, "M1.1 after seq9 PlaceResp: window waits=" + ww.size() + ", want 3");
+                        check(wseqs.equals(java.util.List.of(10, 11, 12)), "M1.1 after seq9: window seqs=" + wseqs + ", want [10, 11, 12]");
+                    }
+                    System.out.println("WINDOW_WAITS after PlaceResp#" + placeRespCount
+                            + ": slots=" + ww.size() + " seqs=" + wseqs);
+                }
             }
         }
 
@@ -234,6 +258,35 @@ public class FixtureMain {
                 "restored window must reproduce base signature");
         System.out.println("WINDOW_SIG: base=\"" + sigBase + "\" shifted=\"" + sigShift
                 + "\" empty=\"" + sigEmpty + "\" -> OK");
+
+        // === M1.1 (б): юнит step-down на сфабрикованном плане (слоты 1,2,3 — разные слои) ===
+        SolverEngine.SolvePlan sdPlan = new SolverEngine.SolvePlan();
+        sdPlan.steps = new java.util.ArrayList<>();
+        int[] sdSlots = {1, 2, 3};
+        int[] sdCells = {5, 8, 12};
+        int[][] sdLayers = {{1, 1}, {2, 2}, {3, 3}};
+        for (int i = 0; i < 3; i++) {
+            SolverEngine.StepMove sm = new SolverEngine.StepMove();
+            sm.stepNum = sdSlots[i];
+            sm.slotId = sdSlots[i];
+            sm.targetCellId = sdCells[i];
+            sm.cardLayers = new java.util.ArrayList<>();
+            sm.cardLayers.add(new SolverEngine.Layer(sdLayers[i][0], sdLayers[i][1]));
+            sdPlan.steps.add(sm);
+        }
+        check(SolverEngine.applyPlacedStepDown(sdPlan, 2, null), "step-down by slotId=2 failed");
+        check(sdPlan.steps.size() == 2, "step-down: plan size=" + sdPlan.steps.size() + ", want 2");
+        check(sdPlan.steps.get(0).slotId == 1 && sdPlan.steps.get(0).stepNum == 1,
+                "step-down: first step must stay slot1, stepNum renumbered to 1");
+        check(sdPlan.steps.get(1).slotId == 3 && sdPlan.steps.get(1).stepNum == 2,
+                "step-down: second step must be slot3, stepNum renumbered to 2");
+        java.util.List<SolverEngine.Layer> sdMatch = new java.util.ArrayList<>();
+        sdMatch.add(new SolverEngine.Layer(1, 1));
+        check(SolverEngine.applyPlacedStepDown(sdPlan, 0, sdMatch), "step-down by exact layers (1,1) failed");
+        check(sdPlan.steps.size() == 1 && sdPlan.steps.get(0).slotId == 3 && sdPlan.steps.get(0).stepNum == 1,
+                "step-down by layers: remaining step must be slot3 renumbered to 1");
+        check(!SolverEngine.applyPlacedStepDown(sdPlan, 2, null), "step-down of absent slot must return false");
+        System.out.println("STEPDOWN: slot2 removed -> slots [1,3] stepNum [1,2]; by-layers (1,1) -> [slot3]; absent=false -> OK");
 
         System.out.println("FIXTURE_PASS=1");
     }

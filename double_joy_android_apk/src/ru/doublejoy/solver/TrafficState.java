@@ -29,17 +29,23 @@ public final class TrafficState {
         public final String mergeStr;
         public final long tsMs;
         public final List<SolverEngine.Layer> layers;
+        public final int slotId; // M1.1: позиция руки в окне (1..3) В МОМЕНТ PlaceReq; 0 = не определена
 
         public PlaceLogEntry(int seq, int cellId, String mergeStr, long tsMs) {
-            this(seq, cellId, mergeStr, tsMs, null);
+            this(seq, cellId, mergeStr, tsMs, null, 0);
         }
 
         public PlaceLogEntry(int seq, int cellId, String mergeStr, long tsMs, List<SolverEngine.Layer> layers) {
+            this(seq, cellId, mergeStr, tsMs, layers, 0);
+        }
+
+        public PlaceLogEntry(int seq, int cellId, String mergeStr, long tsMs, List<SolverEngine.Layer> layers, int slotId) {
             this.seq = seq;
             this.cellId = cellId;
             this.mergeStr = mergeStr != null ? mergeStr : "";
             this.tsMs = tsMs;
             this.layers = layers != null ? new ArrayList<>(layers) : new ArrayList<>();
+            this.slotId = slotId;
         }
     }
 
@@ -84,12 +90,16 @@ public final class TrafficState {
 
     public static synchronized void recordPlaceReq(int seq, int cellId, String mergeStr, long nowMs) {
         List<SolverEngine.Layer> capturedLayers = null;
+        int slotId = 0; // M1.1: позиция руки в окне в момент PlaceReq (1..3), для step-down плана
         if (window != null) {
-            for (HandEntry he : window) {
-                if (he != null && he.seq == seq && he.layers != null && !he.layers.isEmpty()) {
+            for (int i = 0; i < window.size(); i++) {
+                HandEntry he = window.get(i);
+                if (he == null || he.seq != seq) continue;
+                if (slotId == 0) slotId = i + 1;
+                if (capturedLayers == null && he.layers != null && !he.layers.isEmpty()) {
                     capturedLayers = new ArrayList<>(he.layers);
-                    break;
                 }
+                if (slotId > 0 && capturedLayers != null) break;
             }
         }
         if (capturedLayers == null && placedHands != null) {
@@ -98,7 +108,7 @@ public final class TrafficState {
                 capturedLayers = new ArrayList<>(he.layers);
             }
         }
-        placeLog.add(new PlaceLogEntry(seq, cellId, mergeStr, nowMs, capturedLayers));
+        placeLog.add(new PlaceLogEntry(seq, cellId, mergeStr, nowMs, capturedLayers, slotId));
         tsMs = nowMs;
         updateSeq++;
     }
@@ -140,6 +150,30 @@ public final class TrafficState {
             }
         }
         return sb.toString();
+    }
+
+    /** M1.1: размер окна руки (0..3) под замком класса. */
+    public static synchronized int windowSize() {
+        return window != null ? window.size() : 0;
+    }
+
+    /**
+     * M1.1: снимок ожиданий руки из окна ЛЮБОГО размера под замком класса:
+     * slot (индекс записи в окне + 1) -> слои, только записи с непустыми слоями.
+     * Окно сжимается внутри руки ([7,8,9] -> [7,9] -> [9]) — ждём столько слотов,
+     * сколько реально осталось, вместо протухших экранных трёх.
+     */
+    public static synchronized Map<Integer, List<SolverEngine.Layer>> snapshotWindowWaits() {
+        Map<Integer, List<SolverEngine.Layer>> out = new LinkedHashMap<>();
+        if (window != null) {
+            for (int i = 0; i < window.size(); i++) {
+                HandEntry he = window.get(i);
+                if (he != null && he.layers != null && !he.layers.isEmpty()) {
+                    out.put(i + 1, new ArrayList<>(he.layers));
+                }
+            }
+        }
+        return out;
     }
 
     public static synchronized void markStopped() {
