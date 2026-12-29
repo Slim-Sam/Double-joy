@@ -208,6 +208,6 @@ jobs:
           GH_TOKEN: '${{ github.token }}'
           TAG: '${{ inputs.tag }}'
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Двойная радость $TAG" --generate-notes
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "${{ github.sha }}" --title "Двойная радость $TAG" --generate-notes
           gh release upload "$TAG" "$APK_PATH" --clobber
           gh release view "$TAG" --json assets -q '.assets[] | .name + " " + (.size|tostring) + " " + .url'
