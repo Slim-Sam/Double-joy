@@ -642,6 +642,51 @@ public final class SolverEngine {
         from.layers.remove(from.layers.size() - 1);
     }
 
+    /** Результат одной пары слияния mergeStr "a_b" (аудит v2.1 / Ф1). */
+    public static class MergePairResult {
+        public int from, to;
+        public boolean applied;
+        public String reason; // заполнено, только если applied == false
+    }
+
+    /**
+     * Аудит v2.1 (Ф1): применяет пары слияния "a_b" (формат "32_31|10_2": стопка клетки a
+     * переезжает на стопку клетки b) к РАБОЧЕЙ доске (мутирует её). Вызывается ПОСЛЕ кладки
+     * карты (карта уже на cellId), поэтому все случаи серверных слияний применимы:
+     *  - from == cellId — перелив только что положенной стопки на другую клетку (напр. "10_2");
+     *  - to == cellId  — долив стопки доски на только что положенную (напр. "32_31");
+     *  - чистые перестановки стопок доски (оба конца не cellId).
+     * Слияния не меняют счёт: карты уже посчитаны при кладке, стопки только переезжают.
+     * Каждая пара либо применена, либо получает причину отказа — звонящий обязан логировать.
+     */
+    public static List<MergePairResult> applyMergePairs(CellState[] work, String mergeStr) {
+        List<MergePairResult> out = new ArrayList<>();
+        if (work == null || mergeStr == null) return out;
+        String s = mergeStr.trim();
+        if (s.isEmpty()) return out;
+        for (String part : s.split("\\|")) {
+            MergePairResult r = new MergePairResult();
+            out.add(r);
+            try {
+                String[] ab = part.trim().split("_");
+                if (ab.length != 2) { r.reason = "формат пары не a_b"; continue; }
+                r.from = Integer.parseInt(ab[0].trim());
+                r.to = Integer.parseInt(ab[1].trim());
+            } catch (NumberFormatException nfe) { r.reason = "не числа"; continue; }
+            if (r.from < 1 || r.from > MAX_POS_COUNT || r.to < 1 || r.to > MAX_POS_COUNT) { r.reason = "клетка вне доски"; continue; }
+            if (r.from == r.to) { r.reason = "from==to"; continue; }
+            CellState src = work[r.from];
+            CellState dst = work[r.to];
+            if (src == null || src.layers.isEmpty()) { r.reason = "источник пуст"; continue; }
+            if (dst == null || dst.exist != 1) { r.reason = "цель не существует"; continue; }
+            dst.layers.addAll(src.layers);
+            src.layers.clear();
+            dst.normalize();
+            r.applied = true;
+        }
+        return out;
+    }
+
     public static class SimResult {
         public boolean valid;
         public CellState[] newCells;

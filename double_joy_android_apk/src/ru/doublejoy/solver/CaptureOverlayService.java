@@ -3264,42 +3264,57 @@ public final class CaptureOverlayService extends Service {
     private boolean serverBaseAdopted = false;
 
     /**
-     * Аудит v2 (server-first): ход применяется так, как сказал СЕРВЕР — mergeStr из PlaceReq
-     * (формат "a_b|c_d": стопка клетки a переезжает на b), затем карта кладётся на pr.cellId.
-     * simulatePlaceCard без слияния — только fallback при пустом/неприменимом mergeStr.
+     * Аудит v2.1 (Ф1): ход применяется так, как сказал СЕРВЕР. Порядок игры: сначала карта
+     * кладётся на pr.cellId (simulatePlaceCard), ПОСЛЕ этого применяются пары слияния mergeStr
+     * "a_b" через SolverEngine.applyMergePairs — поэтому работают все случаи: перелив только
+     * что положенной стопки (from==cellId, напр. "10_2"), долив на неё (to==cellId, напр.
+     * "32_31") и чистые перестановки стопок доски. ТИХОГО fallback нет: каждая пара слияния
+     * либо применена серверным путём, либо получает одну строку лога с причиной (логи
+     * дедуплицированы по seq+парe+исходу, т.к. replay пересчитывается на каждом тике трафика).
      */
+    private final java.util.Set<String> serverMergeLogged = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private SolverEngine.SimResult applyServerMergeAndPlace(
-            SolverEngine.CellState[] board, TrafficState.PlaceLogEntry pr,
+            AppState st, SolverEngine.CellState[] board, TrafficState.PlaceLogEntry pr,
             List<SolverEngine.Layer> layers, int simScore) {
-        if (pr.mergeStr != null && !pr.mergeStr.isEmpty()) {
-            try {
-                SolverEngine.CellState[] merged = SolverEngine.cloneBoard(board);
-                boolean ok = true;
-                for (String part : pr.mergeStr.split("\\|")) {
-                    String[] ab = part.split("_");
-                    if (ab.length != 2) { ok = false; break; }
-                    int from = Integer.parseInt(ab[0].trim());
-                    int to = Integer.parseInt(ab[1].trim());
-                    if (from < 1 || from > SolverEngine.MAX_POS_COUNT
-                            || to < 1 || to > SolverEngine.MAX_POS_COUNT
-                            || merged[from] == null || merged[from].layers.isEmpty()
-                            || merged[to] == null) {
-                        ok = false;
-                        break;
-                    }
-                    merged[to].layers.addAll(merged[from].layers);
-                    merged[from].layers.clear();
-                    merged[to].normalize();
+        SolverEngine.SimResult place = SolverEngine.simulatePlaceCard(board, layers, pr.cellId, simScore);
+        if (place == null || !place.valid || place.newCells == null) {
+            if (pr.mergeStr != null && !pr.mergeStr.trim().isEmpty()) {
+                logServerMergeOnce(st, pr.seq, pr.mergeStr, null, false, "кладка карты на клетку " + pr.cellId + " не удалась");
+            }
+            return place;
+        }
+        if (pr.mergeStr != null && !pr.mergeStr.trim().isEmpty()) {
+            List<SolverEngine.MergePairResult> mrs = SolverEngine.applyMergePairs(place.newCells, pr.mergeStr);
+            StringBuilder appliedList = new StringBuilder();
+            for (SolverEngine.MergePairResult mp : mrs) {
+                if (mp.applied) {
+                    if (appliedList.length() > 0) appliedList.append(", ");
+                    appliedList.append(mp.from).append("→").append(mp.to);
+                } else {
+                    logServerMergeOnce(st, pr.seq, null, mp.from + "_" + mp.to, false, mp.reason);
                 }
-                if (ok) {
-                    SolverEngine.SimResult r = SolverEngine.simulatePlaceCard(merged, layers, pr.cellId, simScore);
-                    if (r != null && r.valid && r.newCells != null) return r;
-                }
-            } catch (NumberFormatException nf) {
-                // mergeStr не числовой — уходим в fallback без слияния
+            }
+            if (appliedList.length() > 0) {
+                logServerMergeOnce(st, pr.seq, pr.mergeStr, null, true, appliedList.toString());
             }
         }
-        return SolverEngine.simulatePlaceCard(board, layers, pr.cellId, simScore);
+        return place;
+    }
+
+    /** Аудит v2.1 (Ф1): одна строка лога на пару/ход слияния, без повторов на тиках replay. */
+    private void logServerMergeOnce(AppState st, int seq, String mergeStr, String pair,
+                                    boolean applied, String detail) {
+        String key = seq + ":" + (pair != null ? pair : String.valueOf(mergeStr)) + ":" + (applied ? "ok" : "fail:" + detail);
+        if (!serverMergeLogged.add(key)) return;
+        if (applied) {
+            st.enqueueLogEvent("save", "ТРАФИК",
+                    "СЛИЯНИЕ seq" + seq + " применено (сервер): " + detail, null, false);
+        } else {
+            st.enqueueLogEvent("save", "ТРАФИК",
+                    "СЛИЯНИЕ seq" + seq + (pair != null ? " " + pair : " \"" + mergeStr + "\"")
+                            + " не применено: " + detail, null, false);
+        }
     }
 
     private boolean buildBoardFromTraffic(AppState st, SolverEngine.StageCfg scfg, boolean isBattle) {
@@ -3327,6 +3342,7 @@ public final class CaptureOverlayService extends Service {
                 serverFirstPassId = TrafficState.passId;
                 serverReplaySeq = 0;
                 serverBaseAdopted = false;
+                serverMergeLogged.clear();
                 if (occupiedBefore > 0 || lastFreshResetStageNo != st.stageNo) {
                     lastFreshResetStageNo = st.stageNo;
                     st.enqueueLogEvent("save", "ТРАФИК", "этап начат (ходов 0) — доска сброшена в начальную", null, false);
@@ -3340,6 +3356,7 @@ public final class CaptureOverlayService extends Service {
             serverFirstPassId = TrafficState.passId;
             serverReplaySeq = 0;
             serverBaseAdopted = false;
+            serverMergeLogged.clear();
         }
         // ПОЛНЫЙ replay с нуля: mergeStr из PlaceReq (сервер сам говорит о слиянии), fallback — simulatePlaceCard
         SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
@@ -3358,7 +3375,7 @@ public final class CaptureOverlayService extends Service {
                 }
             }
             if (layers == null) continue;
-            SolverEngine.SimResult sr = applyServerMergeAndPlace(board, pr, layers, simScore);
+            SolverEngine.SimResult sr = applyServerMergeAndPlace(st, board, pr, layers, simScore);
             if (sr != null && sr.valid && sr.newCells != null) {
                 board = sr.newCells;
                 simScore = sr.finalScore;
@@ -3389,6 +3406,9 @@ public final class CaptureOverlayService extends Service {
         if (tail == null) return false;
         int tailScore = st.curScore;
         int tailApplied = 0;
+        // Аудит v2.1 (Ф1): watermark двигается ТОЛЬКО при коммите хвоста (счёт сошёлся) —
+        // при рассинхрон он не трогается, ходы перепроверяются следующим пакетом.
+        int committedSeq = serverReplaySeq;
         for (TrafficState.PlaceLogEntry pr : placeLogSnap) {
             if (pr == null || pr.seq <= serverReplaySeq) continue;
             List<SolverEngine.Layer> layers = (pr.layers != null && !pr.layers.isEmpty()) ? pr.layers : null;
@@ -3399,17 +3419,18 @@ public final class CaptureOverlayService extends Service {
                 }
             }
             if (layers == null) continue;
-            SolverEngine.SimResult sr = applyServerMergeAndPlace(tail, pr, layers, tailScore);
+            SolverEngine.SimResult sr = applyServerMergeAndPlace(st, tail, pr, layers, tailScore);
             if (sr != null && sr.valid && sr.newCells != null) {
                 tail = sr.newCells;
                 tailScore = sr.finalScore;
                 tailApplied++;
-                serverReplaySeq = Math.max(serverReplaySeq, pr.seq);
+                committedSeq = Math.max(committedSeq, pr.seq);
             }
         }
         if (tailApplied > 0 && (TrafficState.score < 0 || tailScore == TrafficState.score)) {
             st.cells = tail;
             st.curScore = Math.max(0, tailScore);
+            serverReplaySeq = committedSeq;
             TrafficState.incomplete = false;
             return true;
         }

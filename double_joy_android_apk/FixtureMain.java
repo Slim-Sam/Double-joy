@@ -129,6 +129,83 @@ public class FixtureMain {
         }
         check(hasSeq8Merge, "missing placeLog seq8->cell31 mergeStr=\"32_31\"");
 
+        // Аудит v2.1 (Ф1): replay placeLog через SolverEngine.applyMergePairs на синтетической доске.
+        // Стопки доски, на которые ссылается слияние, но чьи PlaceReq вне отрывка, досыпаются из
+        // placedHands (ниже); кладки берутся как в buildBoardFromTraffic: entry.layers, иначе
+        // placedHands[seq], иначе окно по seq. Проверяется МЕХАНИКА пар (перелив from==cellId,
+        // долив to==cellId, нормализация), а не содержимое реальной доски этапа.
+        SolverEngine.CellState[] mboard = new SolverEngine.CellState[SolverEngine.MAX_POS_COUNT + 1];
+        // кладки, чьи PlaceReq вне отрывка фикстуры (напр. #5->cell2), досыпаем из placedHands —
+        // их клетки могут быть целями/источниками слияний внутри отрывка
+        java.util.Set<Integer> inLog = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry pl0 : TrafficState.snapshotPlaceLog()) inLog.add(pl0.seq);
+        for (TrafficState.HandEntry he0 : TrafficState.placedHands.values()) {
+            if (he0 == null || inLog.contains(he0.seq)) continue;
+            if (he0.layers != null && !he0.layers.isEmpty() && he0.cellId >= 1 && he0.cellId <= SolverEngine.MAX_POS_COUNT) {
+                if (mboard[he0.cellId] == null) mboard[he0.cellId] = new SolverEngine.CellState(he0.cellId, 1);
+                for (SolverEngine.Layer l0 : he0.layers) mboard[he0.cellId].layers.add(l0.copy());
+            }
+        }
+        // источник слияния seq8 — стопка клетки 32, лежавшая на доске ДО отрывка (hand #4->cell32
+        // виден только в транзиентном ViewResp и в финальный placedHands не попадает): синтетическая
+        // замена содержимого, чтобы пара 32_31 физически могла перелиться
+        if (mboard[32] == null) {
+            SolverEngine.CellState seed32 = new SolverEngine.CellState(32, 1);
+            seed32.layers.add(new SolverEngine.Layer(1, 1));
+            mboard[32] = seed32;
+        }
+        int mergeApplied = 0;
+        int mergeTotal = 0;
+        boolean seq8Applied = false;
+        boolean seq10Applied = false;
+        for (TrafficState.PlaceLogEntry pl : TrafficState.snapshotPlaceLog()) {
+            SolverEngine.CellState[] work = new SolverEngine.CellState[SolverEngine.MAX_POS_COUNT + 1];
+            for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
+                if (mboard[cid] != null) work[cid] = mboard[cid].copy();
+            }
+            List<SolverEngine.Layer> lay = (pl.layers != null && !pl.layers.isEmpty()) ? pl.layers : null;
+            if (lay == null) {
+                TrafficState.HandEntry he = TrafficState.placedHands.get(pl.seq);
+                if (he != null && he.layers != null && !he.layers.isEmpty()) lay = he.layers;
+            }
+            if (lay == null) {
+                for (TrafficState.HandEntry he : TrafficState.window) {
+                    if (he != null && he.seq == pl.seq && he.layers != null && !he.layers.isEmpty()) { lay = he.layers; break; }
+                }
+            }
+            if (lay != null) {
+                if (work[pl.cellId] == null) work[pl.cellId] = new SolverEngine.CellState(pl.cellId, 1);
+                for (SolverEngine.Layer l : lay) work[pl.cellId].layers.add(l.copy());
+            }
+            if (pl.mergeStr != null && !pl.mergeStr.isEmpty()) {
+                java.util.List<SolverEngine.MergePairResult> mrs = SolverEngine.applyMergePairs(work, pl.mergeStr);
+                boolean all = !mrs.isEmpty();
+                for (SolverEngine.MergePairResult mp : mrs) {
+                    mergeTotal++;
+                    if (mp.applied) {
+                        mergeApplied++;
+                        System.out.println("MERGE seq" + pl.seq + " " + mp.from + "_" + mp.to + ": applied");
+                    } else {
+                        all = false;
+                        System.out.println("MERGE seq" + pl.seq + " " + mp.from + "_" + mp.to + ": NOT APPLIED (" + mp.reason + ")");
+                    }
+                }
+                if (all) {
+                    if (pl.seq == 8) seq8Applied = true;
+                    if (pl.seq == 10) seq10Applied = true;
+                    for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) mboard[cid] = work[cid];
+                }
+            } else {
+                for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) mboard[cid] = work[cid];
+            }
+        }
+        System.out.println("MERGE_SUMMARY: applied=" + mergeApplied + "/" + mergeTotal
+                + " seq8_32_31=" + (seq8Applied ? "applied" : "NOT")
+                + " seq10_10_2=" + (seq10Applied ? "applied" : "NOT"));
+        check(mergeTotal > 0 && mergeApplied == mergeTotal, "merge pairs not applied: " + mergeApplied + "/" + mergeTotal);
+        check(seq8Applied, "merge seq8 32_31 not applied");
+        check(seq10Applied, "merge seq10 10_2 not applied");
+
         System.out.println("FIXTURE_PASS=1");
     }
 }
