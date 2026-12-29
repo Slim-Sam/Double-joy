@@ -58,9 +58,9 @@ public final class CardMasterParser {
             } else if (wt == 2) {
                 long[] ln = readVarint(data, p, end);
                 if (ln == null) break;
-                int s = (int) ln[1];
-                int e = s + (int) ln[0];
-                if (e > end) break;
+                long len = ln[0]; int s = (int) ln[1];
+                if (len < 0 || len > (end - s)) break;
+                int e = s + (int) len;
                 if (fn == 9) {
                     TrafficState.HandEntry he = parseHandEntry(data, s, e, true);
                     if (he != null) placed.put(he.seq, he);
@@ -97,9 +97,9 @@ public final class CardMasterParser {
             if (wt == 2) {
                 long[] ln = readVarint(data, p, end);
                 if (ln == null) break;
-                int s = (int) ln[1];
-                int e = s + (int) ln[0];
-                if (e > end) break;
+                long len = ln[0]; int s = (int) ln[1];
+                if (len < 0 || len > (end - s)) break;
+                int e = s + (int) len;
                 if (fn == 1) {
                     TrafficState.HandEntry he = parseHandEntry(data, s, e, false);
                     if (he != null) grp.add(he);
@@ -136,9 +136,9 @@ public final class CardMasterParser {
             } else if (wt == 2) {
                 long[] ln = readVarint(data, p, end);
                 if (ln == null) break;
-                int s = (int) ln[1];
-                int e = s + (int) ln[0];
-                if (e > end) break;
+                long len = ln[0]; int s = (int) ln[1];
+                if (len < 0 || len > (end - s)) break;
+                int e = s + (int) len;
                 if (fn == 3) {
                     SolverEngine.Layer l = parseLayer(data, s, e);
                     if (l != null) layers.add(l);
@@ -168,9 +168,9 @@ public final class CardMasterParser {
                 if (fn == 1) colour = (int) v[0];
                 else if (fn == 2) count = (int) v[0];
             } else if (wt == 2) {
-                long[] ln = readVarint(data, p, end);
-                if (ln == null) break;
-                p = (int) ln[1] + (int) ln[0];
+                long len = ln[0]; int s = (int) ln[1];
+                if (len < 0 || len > (end - s)) break;
+                p = s + (int) len;
             } else if (wt == 5) p += 4;
             else if (wt == 1) p += 8;
             else break;
@@ -190,9 +190,10 @@ public final class CardMasterParser {
             if (wt == 2) {
                 long[] ln = readVarint(b, p, end);
                 if (ln == null) break;
-                int s = (int) ln[1];
-                int e = s + (int) ln[0];
-                if (fn == 1 && e <= end) return new int[]{s, e};
+                long len = ln[0]; int s = (int) ln[1];
+                if (len < 0 || len > (end - s)) break;
+                int e = s + (int) len;
+                if (fn == 1) return new int[]{s, e};
                 p = e;
             } else if (wt == 0) {
                 long[] v = readVarint(b, p, end);
@@ -264,10 +265,10 @@ public final class CardMasterParser {
             } else if (wt == 2) {
                 long[] ln = readVarint(data, p, end);
                 if (ln == null) break;
-                int s = (int) ln[1];
-                int e = s + (int) ln[0];
-                if (e > end) break;
-                if (fn == 2) mergeStr = new String(data, s, (int) ln[0]);
+                long len = ln[0]; int s = (int) ln[1];
+                if (len < 0 || len > (end - s)) break;
+                int e = s + (int) len;
+                if (fn == 2) mergeStr = new String(data, s, (int) len);
                 p = e;
             } else if (wt == 5) p += 4;
             else if (wt == 1) p += 8;
