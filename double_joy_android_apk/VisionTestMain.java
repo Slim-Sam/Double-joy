@@ -388,6 +388,73 @@ public class VisionTestMain {
             }
         }
 
+        // STEP 6: fine calibration grid on 028, rot=0 only (metrics only, no assertions)
+        // cx in {0.49,0.50,0.51}; cy in {0.461..0.501}; scaleX in {0.132,0.1368,0.142};
+        // scaleY = scaleX * (640.0/1138.0) * 1.012
+        double[] fineCxs = {0.49, 0.50, 0.51};
+        double[] fineCys = {0.461, 0.471, 0.481, 0.491, 0.501};
+        double[] fineScs = {0.132, 0.1368, 0.142};
+        java.util.List<double[]> calib2Results = new java.util.ArrayList<>(); // {cx,cy,sc,occupied,truthDiff}
+        for (double cx : fineCxs) {
+            for (double cy : fineCys) {
+                for (double sc : fineScs) {
+                    SolverEngine.Calibration calib = new SolverEngine.Calibration();
+                    calib.centerX = cx;
+                    calib.centerY = cy;
+                    calib.scaleX = sc;
+                    calib.scaleY = sc * (640.0 / 1138.0) * 1.012;
+                    int occ, td;
+                    try {
+                        SolverEngine.VisionOutput gv = SolverEngine.analyzeScreenshotArgb(
+                                px28, wh28[0], wh28[1], st2, 22, 0, calib, null, stages);
+                        occ = countOccupied(gv);
+                        td = countTruthDiffQuiet(gv);
+                    } catch (Throwable t) {
+                        occ = -1;
+                        td = -1;
+                    }
+                    System.out.printf("CALIB_GRID2 rot=0 cx=%.2f cy=%.3f sc=%.4f occupied=%d TRUTH_DIFF=%d%n",
+                            cx, cy, sc, occ, td);
+                    if (td >= 0) calib2Results.add(new double[]{cx, cy, sc, occ, td});
+                }
+            }
+        }
+        calib2Results.sort((a, b) -> Double.compare(a[4], b[4]));
+        for (int i = 0; i < Math.min(5, calib2Results.size()); i++) {
+            double[] r = calib2Results.get(i);
+            System.out.printf("CALIB_BEST2 rank=%d cx=%.2f cy=%.3f sc=%.4f TRUTH_DIFF=%d%n",
+                    i + 1, r[0], r[1], r[2], (int) r[4]);
+        }
+        if (!calib2Results.isEmpty()) {
+            double[] best2 = calib2Results.get(0);
+            SolverEngine.Calibration bestCalib2 = new SolverEngine.Calibration();
+            bestCalib2.centerX = best2[0];
+            bestCalib2.centerY = best2[1];
+            bestCalib2.scaleX = best2[2];
+            bestCalib2.scaleY = best2[2] * (640.0 / 1138.0) * 1.012;
+            try {
+                SolverEngine.VisionOutput gv17b = SolverEngine.analyzeScreenshotArgb(
+                        px17, wh17[0], wh17[1], st2, 22, 0, bestCalib2, null, stages);
+                System.out.printf("CALIB_BEST2_017_TRUTH_DIFF=%d%n", countTruthDiffQuiet(gv17b));
+            } catch (Throwable t) {
+                System.out.println("CALIB_BEST2_017_TRUTH_DIFF=-1");
+            }
+            try {
+                SolverEngine.VisionOutput gv27b = SolverEngine.analyzeScreenshotArgb(
+                        px27, wh27[0], wh27[1], st2, 22, 0, bestCalib2, null, stages);
+                System.out.printf("CALIB_BEST2_027_TRUTH_DIFF=%d%n", countTruthDiffQuiet(gv27b));
+            } catch (Throwable t) {
+                System.out.println("CALIB_BEST2_027_TRUTH_DIFF=-1");
+            }
+            try {
+                SolverEngine.VisionOutput gv28b = SolverEngine.analyzeScreenshotArgb(
+                        px28, wh28[0], wh28[1], st2, 22, 0, bestCalib2, null, stages);
+                printBoardTable("CALIB_BEST2_TABLE_028", gv28b);
+            } catch (Throwable t) {
+                System.out.println("CALIB_BEST2_TABLE_028_ERROR=" + t.getClass().getName());
+            }
+        }
+
         java.util.List<String> fails = new java.util.ArrayList<>();
         if (hh17 == null || hh17.detectedStageNo != 2 || hh17.detectedScore != 22 || hh17.detectedTargetScore != 180) {
             fails.add("header 017 expected stage=2 score=22 target=180, got stage="
