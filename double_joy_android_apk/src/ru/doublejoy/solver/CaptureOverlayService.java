@@ -3699,6 +3699,8 @@ public final class CaptureOverlayService extends Service {
         if (tail == null) return false;
         pendingMerge = pendingTail;
         int tailScore = st.curScore;
+        final int tailBase = st.curScore; // 1.0.64 (п.2): база счёта для разбивки рассинхрона
+        int tailElimSum = 0, tailComboSum = 0; // elim = waveBase (без комбо), combo = комбо-бонус
         int candidates = 0;
         for (TrafficState.PlaceLogEntry pe : arrival) if (!replayHandledSeqs.contains(pe.seq)) candidates++;
         List<Integer> tailOrder = new ArrayList<>();
@@ -3719,6 +3721,8 @@ public final class CaptureOverlayService extends Service {
             }
             tail = sr.newCells;
             tailScore = sr.finalScore;
+            tailElimSum += sr.gainedScore - sr.comboBonusScore;
+            tailComboSum += sr.comboBonusScore;
             tailOrder.add(pr.seq);
         }
         int tailApplied = tailOrder.size();
@@ -3754,7 +3758,10 @@ public final class CaptureOverlayService extends Service {
         if (tailApplied > 0 && !tailReject && !tailScoreOk) {
             // рассинхрон: последнюю валидную серверную доску не трогаем
             TrafficState.incomplete = true;
-            st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: score calc=" + tailScore + " vs traffic=" + TrafficState.score, null, false);
+            // 1.0.64 (п.2): разбивка — база + слияния (0 по конструкции) + исключения + комбо = calc
+            st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: score calc=" + tailScore + " vs traffic=" + TrafficState.score
+                    + " | base=" + tailBase + " mergeScore=0 elimScore=" + tailElimSum + " combo=" + tailComboSum
+                    + " seqs=" + tailOrder, null, false);
         }
         return false;
     }
