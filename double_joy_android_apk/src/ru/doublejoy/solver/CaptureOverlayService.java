@@ -931,6 +931,7 @@ public final class CaptureOverlayService extends Service {
         if (levelSessionActive) {
             // «Завершить»: снять pending diffs и план; трафик-слушатель, этап и доску не трогаем.
             levelSessionActive = false;
+            st.sessionActive = false;
             st.discardPendingDiffs();
             st.lastPlan = null;
             st.enqueueLogEvent("save", "ТРАФИК", "Сессия уровня завершена вручную (сверка и план сброшены)", null, false);
@@ -942,6 +943,8 @@ public final class CaptureOverlayService extends Service {
         // «Начать» (в т.ч. повторное нажатие при активной сессии = перезапуск старта): снять pending diffs и повторить шаги старта.
         st.discardPendingDiffs();
         levelSessionActive = true;
+        st.sessionActive = true;
+        sessionSkipLogged = false;
         st.enqueueLogEvent("save", "ТРАФИК", "Старт сессии уровня: скан этапа и руки", null, false);
         st.hasPendingNativeUpdate = true;
         refreshOverlayUi();
@@ -1046,6 +1049,8 @@ public final class CaptureOverlayService extends Service {
                     String note = resp.optString("note", resp.optString("status", "план не найден"));
                     st.enqueueLogEvent("save", "АНАЛИЗ",
                             "⚠ Анализ: " + note + " — оставлен локальный план", null, false);
+                } else if (!solveAllowed(st)) {
+                    // 1.0.66 (п.1): план анализа до «Начать» не принимаем
                 } else {
                     st.lastPlan = plan;
                     st.lastPredHandText = (plan.predictedHandText != null) ? plan.predictedHandText : "";
@@ -1300,6 +1305,7 @@ public final class CaptureOverlayService extends Service {
                 // F1: если «Начать» нажали вне уровня (этап не определён) — сессия не стартует, этап и доску не трогаем.
                 if (levelSessionActive && !advancePrevPlanFirst && vo.detectedStageNo < 1) {
                     levelSessionActive = false;
+                    st.sessionActive = false;
                     st.enqueueLogEvent("save", "ТРАФИК", "Этап не определён — сессия уровня не начата", null, false);
                     st.hasPendingNativeUpdate = true;
                     mainHandler.post(() -> {
@@ -1609,15 +1615,16 @@ public final class CaptureOverlayService extends Service {
                         }
                     }
                     long t0_1 = System.nanoTime();
-                    st.lastPlan = SolverEngine.solveBestPlan(
+                    final boolean planOk = solveAllowed(st); // 1.0.66 (п.1): без сессии план не ставим
+                    st.lastPlan = planOk ? SolverEngine.solveBestPlan(
                             st.cells, waits1, st.curScore, stg.targetScore, effectiveMode, st.stageNo, st.justScannedStage,
                             resolveFutureQueueFromTraffic(st)
-                    );
+                    ) : null;
                     long ms1 = (System.nanoTime() - t0_1) / 1_000_000L;
                     logPlanLine(st, effectiveMode, "screen", st.lastPlan, ms1);
                     // M1.1: рука решена ручным сканом — трафик не должен пересчитывать то же ТРИО;
                     // при окне < 3 (сжатие внутри руки) трио-сигнатуру не ставим
-                    if (TrafficState.windowSize() == 3) {
+                    if (planOk && TrafficState.windowSize() == 3) {
                         lastSolvedWindowSig = TrafficState.windowSignature();
                     }
                     // Прогноз следующей руки — обновляется при каждом расчёте (все режимы).
@@ -2169,10 +2176,10 @@ public final class CaptureOverlayService extends Service {
                             if (st.cells != null) {
                                 Map<Integer, List<SolverEngine.Layer>> waits2 = resolveWaitsFromTrafficOrScreen(st);
                                 long t0_2 = System.nanoTime();
-                                st.lastPlan = SolverEngine.solveBestPlan(
+                                st.lastPlan = solveAllowed(st) ? SolverEngine.solveBestPlan(
                                         st.cells, waits2, st.curScore, stgTarget, st.mode, st.stageNo, false,
                                         resolveFutureQueueFromTraffic(st)
-                                );
+                                ) : null;
                                 long ms2 = (System.nanoTime() - t0_2) / 1_000_000L;
                                 logPlanLine(st, st.mode, "screen", st.lastPlan, ms2);
                             }
@@ -3168,7 +3175,7 @@ public final class CaptureOverlayService extends Service {
             float offY = winLoc[1];
 
             // 1. Draw AR Target Circles 1-2-3 when AR is active (Combo mode 0 or AR-Only mode 1)
-            boolean drawSteps = (st.overlayDisplayMode == 0 || st.overlayDisplayMode == 1);
+            boolean drawSteps = (st.overlayDisplayMode == 0 || st.overlayDisplayMode == 1) && st.sessionActive;
             SolverEngine.SolvePlan plan = st.lastPlan;
             Map<Integer, String> cellStepLbl = new LinkedHashMap<>();
             if (drawSteps && plan != null && plan.steps != null && !plan.steps.isEmpty()) {
@@ -3336,6 +3343,17 @@ public final class CaptureOverlayService extends Service {
     private boolean trafficStarted = false;
     private boolean trafficStopLogged = false;
     private boolean levelSessionActive = false;
+    private boolean sessionSkipLogged = false;
+
+    /** 1.0.66 (п.1): solve разрешён только в активной сессии; иначе — одна строка на активацию. */
+    private boolean solveAllowed(AppState st) {
+        if (st.sessionActive) return true;
+        if (!sessionSkipLogged) {
+            sessionSkipLogged = true;
+            st.enqueueLogEvent("save", "ТРАФИК", "solve пропущен: сессия не начата", null, false);
+        }
+        return false;
+    }
     private long lastHandledTrafficSeq = -1L;
     // M1: сигнатура окна последнего решённого плана (solve трафика — только на новую руку)
     private volatile String lastSolvedWindowSig = null;
@@ -3991,6 +4009,11 @@ public final class CaptureOverlayService extends Service {
                             List<TrafficState.PlaceLogEntry> placeSnap = TrafficState.snapshotPlaceLog();
                             if (windowEmpty) {
                                 handledPlaceCount = placeSnap.size(); // руки нет — шаги нечему снимать
+                                return;
+                            }
+                            if (!st.sessionActive) {
+                                // 1.0.66 (п.1): до «Начать» план не считаем и решённость окна не помечаем
+                                solveAllowed(st);
                                 return;
                             }
                             if (trioNew || replanAfterReplay) {
