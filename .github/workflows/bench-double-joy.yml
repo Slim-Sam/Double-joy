@@ -26,6 +26,7 @@ jobs:
           mkdir -p /tmp/bench_classes
           javac -cp "${{ steps.sdk.outputs.android_jar }}" -d /tmp/bench_classes \
             double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/CalibStackReader.java \
             double_joy_android_apk/src/ru/doublejoy/solver/HandTransitionsData.java \
             double_joy_android_apk/src/ru/doublejoy/solver/AppState.java \
             double_joy_android_apk/BenchMain.java
