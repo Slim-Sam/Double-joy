@@ -3411,10 +3411,15 @@ public final class CaptureOverlayService extends Service {
                         String afterSrc = (afterPlace != null && mp.from >= 1 && mp.from < afterPlace.length && afterPlace[mp.from] != null)
                                 ? SolverEngine.formatLayersPlain(afterPlace[mp.from].layers) : "нет клетки";
                         String placedPlain = SolverEngine.formatLayersPlain(layers);
-                        logServerMergeOnce(st, pr.seq, null, mp.from + "_" + mp.to, false,
-                                mp.reason + "; укладка=" + placedPlain + "; src после кладки=" + afterSrc
-                                        + "; src до пары=" + mp.srcBefore + "; dst до пары=" + mp.dstBefore
-                                        + "; srcPre=" + srcPre + diagTail);
+                        String pairKey = mp.from + "_" + mp.to;
+                        String pairDetail = "укладка=" + placedPlain + "; src после кладки=" + afterSrc
+                                + "; src до пары=" + mp.srcBefore + "; dst до пары=" + mp.dstBefore
+                                + "; srcPre=" + srcPre + diagTail;
+                        if ("srcEmpty".equals(mp.reason) || "srcMismatch".equals(mp.reason)) {
+                            logMergePairSkipOnce(pr.seq, pairKey, mp.reason, pairDetail);
+                        } else {
+                            logServerMergeOnce(st, pr.seq, null, pairKey, false, mp.reason + "; " + pairDetail);
+                        }
                     }
                 }
                 if (appliedList.length() > 0) {
@@ -3491,8 +3496,13 @@ public final class CaptureOverlayService extends Service {
                 + " applied=" + applied + " base=" + base + " moveCounter=" + moveCounter, null, false);
     }
 
-    private static String replayRejectReason(TrafficState.PlaceLogEntry pr) {
-        return (pr.mergeStr != null && !pr.mergeStr.trim().isEmpty()) ? "mergeFail" : "invalidPlace";
+    /** 1.0.64 (п.1): reject только при невалидной кладке — причина с занятой клеткой, не «mergeFail». */
+    private static String replayRejectReason(TrafficState.PlaceLogEntry pr, SolverEngine.CellState[] board) {
+        int cid = pr.cellId;
+        if (board != null && cid >= 1 && cid < board.length && board[cid] != null && !board[cid].isEmptyPlaceable()) {
+            return "placeInvalid cell=" + cid + " occupied=" + SolverEngine.formatLayersPlain(board[cid].layers);
+        }
+        return "placeInvalid cell=" + cid;
     }
 
     private static List<SolverEngine.Layer> resolveReplayLayers(TrafficState.PlaceLogEntry pr,
@@ -3533,6 +3543,13 @@ public final class CaptureOverlayService extends Service {
     }
 
     /** Аудит v2.1 (Ф1): одна строка лога на пару/ход слияния, без повторов на тиках replay. */
+    /** 1.0.64 (п.1): пара пропущена (no-op) — отдельная строка, ключ по seq+паре. */
+    private void logMergePairSkipOnce(int seq, String pair, String reason, String detail) {
+        String key = seq + ":" + pair + ":skip";
+        if (serverMergeLogged.contains(key)) return;
+        pendingMerge.add(new PendingMerge(key, "merge pair skipped seq=" + seq + " pair=" + pair + ": " + reason + "; " + detail));
+    }
+
     private void logServerMergeOnce(AppState st, int seq, String mergeStr, String pair,
                                     boolean applied, String detail) {
         // G2(в): ключ без detail — одна пара не логируется ни провалом, ни успехом с разных проходов
@@ -3636,7 +3653,7 @@ public final class CaptureOverlayService extends Service {
             }
             SolverEngine.SimResult sr = applyServerMergeAndPlace(st, board, pr, layers, simScore, fullLogMerges);
             if (sr == null || !sr.valid || sr.newCells == null) {
-                logReplayReject(st, pr, replayRejectReason(pr), applied, prevBase, moveCounter);
+                logReplayReject(st, pr, replayRejectReason(pr, board), applied, prevBase, moveCounter);
                 fullReject = true;
                 break;
             }
@@ -3696,7 +3713,7 @@ public final class CaptureOverlayService extends Service {
             }
             SolverEngine.SimResult sr = applyServerMergeAndPlace(st, tail, pr, layers, tailScore, true);
             if (sr == null || !sr.valid || sr.newCells == null) {
-                logReplayReject(st, pr, replayRejectReason(pr), tailOrder.size(), replayBaseMoveCount, moveCounter);
+                logReplayReject(st, pr, replayRejectReason(pr, tail), tailOrder.size(), replayBaseMoveCount, moveCounter);
                 tailReject = true;
                 break;
             }
