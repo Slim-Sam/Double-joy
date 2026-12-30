@@ -3057,9 +3057,18 @@ public final class CaptureOverlayService extends Service {
                     final int n;
                     synchronized (st) {
                         boolean hadPending = st.pendingDiffResult != null;
+                        int wmSv = serverReplaySeq, hSv = replayHandledSeqs.size();
                         n = st.applySelectedPendingDiffs(getApplicationContext(), serverCoveredFromTraffic());
                         // F2: доска принята со скана — старые ходы трафика не переигрываются поверх неё
                         if (hadPending) resyncReplayAfterDiffApply();
+                        if (hadPending) {
+                            // G5-4: SVERKA — что применено и что защищено (F10 серверные / G3 геометрия)
+                            st.enqueueLogEvent("save", "СВЕРКА", "SVERKA apply=" + n
+                                    + " skipServer=" + st.lastApplySkipServer
+                                    + " skipGeo=" + st.lastApplySkipGeo
+                                    + " wm=" + wmSv + "->" + serverReplaySeq
+                                    + " handled=" + hSv + "->" + replayHandledSeqs.size(), null, false);
+                        }
                     }
                     mainHandler.post(() -> {
                         Toast.makeText(this, "✓ Поле приведено к игре (" + n + " кл.)", Toast.LENGTH_SHORT).show();

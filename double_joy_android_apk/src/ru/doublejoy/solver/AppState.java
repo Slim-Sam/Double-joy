@@ -256,7 +256,12 @@ public final class AppState {
      * @param serverCovered F10: клетки, известные серверу (placeLog/placedHands); для них вижн-срез
      *                       сливается через SolverEngine.mergeVisionIntoServerCell, а не затирает слои.
      */
+    // G5-4: счётчики последнего применения сверки (для строки SVERKA)
+    public int lastApplySkipServer = 0, lastApplySkipGeo = 0;
+
     public synchronized int applySelectedPendingDiffs(Context ctx, java.util.Set<Integer> serverCovered) {
+        lastApplySkipServer = 0;
+        lastApplySkipGeo = 0;
         ensureInitialized(ctx);
         if (pendingDiffResult == null) return 0;
         Map<Integer, SolverEngine.StageCfg> map = SolverEngine.getStages(ctx);
@@ -273,6 +278,8 @@ public final class AppState {
                 boolean geoUncalibrated = screenGeo == null || !screenGeo.calibratedFromScreen;
                 boolean serverOccupied = !cells[d.cellId].layers.isEmpty();
                 if (serverCovered.contains(d.cellId) || (geoUncalibrated && serverOccupied)) {
+                    if (serverCovered.contains(d.cellId)) lastApplySkipServer++;
+                    else lastApplySkipGeo++;
                     List<SolverEngine.Layer> merged = SolverEngine.mergeVisionIntoServerCell(cells[d.cellId].layers, d.gameLayers);
                     cells[d.cellId].layers.clear();
                     cells[d.cellId].layers.addAll(merged);
