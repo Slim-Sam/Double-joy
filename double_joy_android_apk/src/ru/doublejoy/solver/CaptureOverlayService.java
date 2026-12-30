@@ -1172,6 +1172,13 @@ public final class CaptureOverlayService extends Service {
                                 geoReused ? "переиспользована" : "детект",
                                 geo.centerXNorm, geo.centerYNorm, geo.scaleXNorm, geo.scaleYNorm,
                                 geo.calibratedFromScreen), null, false);
+                        // G5-5: GEO-строка — источник геометрии (reused/detect/default) и параметры
+                        st.enqueueLogEvent("cv", baseTag, String.format(java.util.Locale.US,
+                                "GEO src=%s cal=%s cx=%.4f cy=%.4f sx=%.4f sy=%.4f rot=%d",
+                                geoReused ? "reused" : (geo.calibratedFromScreen ? "detect" : "default"),
+                                geo.calibratedFromScreen,
+                                geo.centerXNorm, geo.centerYNorm, geo.scaleXNorm, geo.scaleYNorm,
+                                st.rotationDeg), null, false);
                     }
                     SolverEngine.BoardDiffResult prevRes = mergeWithPrevAngle ? st.pendingDiffResult : null;
                     SolverEngine.BoardDiffResult diffRes = SolverEngine.computeOrMergeBoardDiffFromBitmap(
