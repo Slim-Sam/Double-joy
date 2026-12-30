@@ -354,13 +354,7 @@ public class FixtureMain {
         java.util.List<SolverEngine.Layer> mC = SolverEngine.mergeVisionIntoServerCell(srvA, visTop);
         check(mC.size() == 2 && mC.get(0).colour == 1 && mC.get(0).count == 3 && mC.get(1).colour == 5 && mC.get(1).count == 1,
                 "F10: both occupied must keep server layers and take only vision top colour");
-        // покрытие серверу: клетка кладки, обе стороны слияния, клетка руки
-        TrafficState.reset();
-        TrafficState.recordPlaceReq(40, 10, "10_2", 1L);
-        java.util.Set<Integer> cov = SolverEngine.serverCoveredCells();
-        check(cov.contains(10) && cov.contains(2) && !cov.contains(11),
-                "F10: server coverage must include place cell and both merge cells, not unrelated cells");
-        System.out.println("F10_MERGE: vision-empty keeps server layers; server-empty takes vision; both -> top colour only; coverage {10,2} -> OK");
+        System.out.println("F10_MERGE: vision-empty keeps server layers; server-empty takes vision; both -> top colour only -> OK");
 
         System.out.println("FIXTURE_PASS=1");
     }

@@ -3054,7 +3054,7 @@ public final class CaptureOverlayService extends Service {
                     final int n;
                     synchronized (st) {
                         boolean hadPending = st.pendingDiffResult != null;
-                        n = st.applySelectedPendingDiffs(getApplicationContext());
+                        n = st.applySelectedPendingDiffs(getApplicationContext(), serverCoveredFromTraffic());
                         // F2: доска принята со скана — старые ходы трафика не переигрываются поверх неё
                         if (hadPending) resyncReplayAfterDiffApply();
                     }
@@ -3359,6 +3359,35 @@ public final class CaptureOverlayService extends Service {
      * шаги руки — все записи placeLog, дедуп слияний сбрасывается, сигнатура трио — текущая.
      * Вызывается на worker под замком st (как и сам apply).
      */
+    /**
+     * F10: клетки, известные серверу — клетка кладки и обе стороны слияний из placeLog,
+     * плюс клетки рук из placedHands. Для них вижн-срез сливается, а не затирает слои.
+     */
+    private static java.util.Set<Integer> serverCoveredFromTraffic() {
+        java.util.Set<Integer> out = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {
+            if (pe == null) continue;
+            if (pe.cellId >= 1 && pe.cellId <= SolverEngine.MAX_POS_COUNT) out.add(pe.cellId);
+            if (pe.mergeStr == null || pe.mergeStr.trim().isEmpty()) continue;
+            for (String part : pe.mergeStr.trim().split("\\|")) {
+                String[] ab = part.trim().split("_");
+                if (ab.length != 2) continue;
+                try {
+                    int a = Integer.parseInt(ab[0].trim()), b = Integer.parseInt(ab[1].trim());
+                    if (a >= 1 && a <= SolverEngine.MAX_POS_COUNT) out.add(a);
+                    if (b >= 1 && b <= SolverEngine.MAX_POS_COUNT) out.add(b);
+                } catch (NumberFormatException ignored) { }
+            }
+        }
+        java.util.Map<Integer, TrafficState.HandEntry> ph = TrafficState.placedHands;
+        if (ph != null) {
+            for (TrafficState.HandEntry he : ph.values()) {
+                if (he != null && he.cellId >= 1 && he.cellId <= SolverEngine.MAX_POS_COUNT) out.add(he.cellId);
+            }
+        }
+        return out;
+    }
+
     private void resyncReplayAfterDiffApply() {
         List<TrafficState.PlaceLogEntry> snap = TrafficState.snapshotPlaceLog();
         int maxSeq = 0;

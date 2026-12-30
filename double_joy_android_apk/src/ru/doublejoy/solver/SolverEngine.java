@@ -3208,39 +3208,6 @@ public final class SolverEngine {
     }
 
     /**
-     * F10: клетки, известные серверу — куда сервер уже положил стопку (placeLog: клетка кладки и
-     * обе стороны слияний) или где лежит рука из placedHands. Для них вижн-срез не затирает слои.
-     */
-    public static java.util.Set<Integer> serverCoveredCells() {
-        java.util.Set<Integer> out = new java.util.HashSet<>();
-        for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {
-            if (pe == null) continue;
-            if (pe.cellId >= 1 && pe.cellId <= MAX_POS_COUNT) out.add(pe.cellId);
-            addMergeStrCells(out, pe.mergeStr);
-        }
-        java.util.Map<Integer, TrafficState.HandEntry> ph = TrafficState.placedHands;
-        if (ph != null) {
-            for (TrafficState.HandEntry he : ph.values()) {
-                if (he != null && he.cellId >= 1 && he.cellId <= MAX_POS_COUNT) out.add(he.cellId);
-            }
-        }
-        return out;
-    }
-
-    private static void addMergeStrCells(java.util.Set<Integer> out, String mergeStr) {
-        if (mergeStr == null || mergeStr.trim().isEmpty()) return;
-        for (String part : mergeStr.trim().split("\\|")) {
-            String[] ab = part.trim().split("_");
-            if (ab.length != 2) continue;
-            try {
-                int a = Integer.parseInt(ab[0].trim()), b = Integer.parseInt(ab[1].trim());
-                if (a >= 1 && a <= MAX_POS_COUNT) out.add(a);
-                if (b >= 1 && b <= MAX_POS_COUNT) out.add(b);
-            } catch (NumberFormatException ignored) { }
-        }
-    }
-
-    /**
      * F10: слои клетки, известной серверу, при утверждении сверки.
      *  - вижн пуст, сервер занят — занятость и слои сервера сохраняются;
      *  - сервер пуст, вижн занят — берём вижн целиком (сервер ничего не знает о клетке);
@@ -4183,6 +4150,9 @@ public final class SolverEngine {
                     }
                 }
                 int topCid = classifyChipPixels(cRs, cGs, cBs, capProto, sideProto, hueProto, true);
+                if (TRAY_DEBUG) System.out.println("TRAY_DBG sid=" + sid + " top=" + topCid + " nChips=" + nChips
+                        + " slotTop=" + slotTopY[i] + " slotBot=" + slotBotY[i] + " floor=" + floorY + " sx=" + slotSx[i]
+                        + " capPx=" + cRs.size() + " capRGB=" + (cRs.isEmpty() ? "-" : medianInt(cRs) + "," + medianInt(cGs) + "," + medianInt(cBs)));
                 if (topCid > 0) {
                     List<Integer> sliceCids = new ArrayList<>();
                     int dxLeft = Math.max(2, (int) Math.floor(hRx * 0.88));
@@ -4231,6 +4201,7 @@ public final class SolverEngine {
                         sliceCids.add(scid);
                     }
                     sliceCids.add(topCid);
+                    if (TRAY_DEBUG) System.out.println("TRAY_DBG sid=" + sid + " slices=" + sliceCids);
 
                     for (int cvId : sliceCids) {
                         if (!wl.isEmpty() && wl.get(wl.size() - 1).colour == cvId) {

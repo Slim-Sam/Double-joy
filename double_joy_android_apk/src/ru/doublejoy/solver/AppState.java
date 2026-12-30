@@ -249,6 +249,14 @@ public final class AppState {
     }
 
     public synchronized int applySelectedPendingDiffs(Context ctx) {
+        return applySelectedPendingDiffs(ctx, java.util.Collections.<Integer>emptySet());
+    }
+
+    /**
+     * @param serverCovered F10: клетки, известные серверу (placeLog/placedHands); для них вижн-срез
+     *                       сливается через SolverEngine.mergeVisionIntoServerCell, а не затирает слои.
+     */
+    public synchronized int applySelectedPendingDiffs(Context ctx, java.util.Set<Integer> serverCovered) {
         ensureInitialized(ctx);
         if (pendingDiffResult == null) return 0;
         Map<Integer, SolverEngine.StageCfg> map = SolverEngine.getStages(ctx);
@@ -257,7 +265,6 @@ public final class AppState {
         int applied = 0;
         List<String> subLines = new ArrayList<>();
         // F10: клетки, известные серверу (placeLog/placedHands), вижн не затирает — см. mergeVisionIntoServerCell
-        java.util.Set<Integer> serverCovered = SolverEngine.serverCoveredCells();
         for (SolverEngine.CellDiff d : pendingDiffResult.diffs) {
             if (!d.selected) continue;
             if (d.cellId >= 1 && d.cellId <= SolverEngine.MAX_POS_COUNT && cells[d.cellId] != null && cells[d.cellId].exist == 1) {
