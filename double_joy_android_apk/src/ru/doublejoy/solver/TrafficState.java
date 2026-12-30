@@ -195,7 +195,9 @@ public final class TrafficState {
             for (int i = 0; i < window.size(); i++) {
                 HandEntry he = window.get(i);
                 if (he != null && he.layers != null && !he.layers.isEmpty()) {
-                    out.put(i + 1, new ArrayList<>(he.layers));
+                    // 1.0.66 (п.3): ключ — исходный slotId руки (handSlotBySeq), а не позиция после компрессии окна
+                    Integer orig = handSlotBySeq.get(he.seq);
+                    out.put(orig != null ? orig : i + 1, new ArrayList<>(he.layers));
                 }
             }
         }

@@ -36,6 +36,8 @@ public final class AppState {
     public SolverEngine.SolvePlan lastPlan;
     /** 1.0.66 (п.1): сессия уровня («Начать») активна — план/маркеры считаются только тогда. */
     public volatile boolean sessionActive = false;
+    /** 1.0.66 (п.3): waits, с которыми посчитан последний план — карточки панели строятся из них. */
+    public Map<Integer, List<SolverEngine.Layer>> lastSolveWaits = null;
     public SolverEngine.BoardDiffResult pendingDiffResult;
     public SolverEngine.ScreenBoardGeometry screenGeo;
     public int overlayDisplayMode = 0; // 0 = Combo (AR + Bottom Strip), 1 = AR Only, 2 = Top Dock Only
@@ -431,6 +433,7 @@ public final class AppState {
         scoreMismatchWarning = "";
         stateSeq++;
         if (stg != null && sessionActive) {
+            lastSolveWaits = waits;
             lastPlan = SolverEngine.solveBestPlan(cells, waits, curScore, stg.targetScore, mode, stageNo, false);
         }
         pushCausalHistoryStep(SolverEngine.CausalHistoryStep.fromVision(
@@ -656,6 +659,7 @@ public final class AppState {
             // ── Фаза 4: план пишется только если не пришло более свежее редактирование ──
             synchronized (this) {
                 if (stateSeq == seqAfterIncrement && sessionActive) {
+                    lastSolveWaits = capturedWaits;
                     lastPlan = plan;
                 }
             }

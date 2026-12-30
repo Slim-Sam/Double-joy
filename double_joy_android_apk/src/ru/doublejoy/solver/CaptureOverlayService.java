@@ -1624,6 +1624,7 @@ public final class CaptureOverlayService extends Service {
                     }
                     long t0_1 = System.nanoTime();
                     final boolean planOk = solveAllowed(st); // 1.0.66 (п.1): без сессии план не ставим
+                    if (planOk) st.lastSolveWaits = waits1; // 1.0.66 (п.3)
                     st.lastPlan = planOk ? SolverEngine.solveBestPlan(
                             st.cells, waits1, st.curScore, stg.targetScore, effectiveMode, st.stageNo, st.justScannedStage,
                             resolveFutureQueueFromTraffic(st)
@@ -1652,6 +1653,8 @@ public final class CaptureOverlayService extends Service {
                     String s2 = SolverEngine.formatLayersPlain(st.waits.get(2));
                     String s3 = SolverEngine.formatLayersPlain(st.waits.get(3));
                     logSubs.add("Слот #1: " + s1 + " | Слот #2: " + s2 + " | Слот #3: " + s3);
+                    // 1.0.66 (п.4): трафиковые waits тех же слотов (исходный slotId) — для сверки с экраном и рукой
+                    logSubs.add("handTraffic=" + formatWaitsSlots(TrafficState.snapshotWindowWaits()));
                     if (st.lastPlan != null && st.lastPlan.deadlockStopAll) {
                         logSubs.add("🛑 СТОП! Безвыходный тупик (пусто кл.: 0) — ПАЧКИ НЕ СТАВИТЬ"
                                 + (SolverEngine.boosterTipsAllowed(AppState.get() != null ? AppState.get().boostRefresh : -1)
@@ -2184,6 +2187,7 @@ public final class CaptureOverlayService extends Service {
                             if (st.cells != null) {
                                 Map<Integer, List<SolverEngine.Layer>> waits2 = resolveWaitsFromTrafficOrScreen(st);
                                 long t0_2 = System.nanoTime();
+                                if (solveAllowed(st)) st.lastSolveWaits = waits2; // 1.0.66 (п.3)
                                 st.lastPlan = solveAllowed(st) ? SolverEngine.solveBestPlan(
                                         st.cells, waits2, st.curScore, stgTarget, st.mode, st.stageNo, false,
                                         resolveFutureQueueFromTraffic(st)
@@ -2382,6 +2386,9 @@ public final class CaptureOverlayService extends Service {
             for (int i = 0; i < 3; i++) slotOrder[i] = ord.get(i);
         }
 
+        // 1.0.66 (п.3): карточки — из того же waits-источника, что у последнего solve (не из экранных st.waits)
+        Map<Integer, List<SolverEngine.Layer>> panelWaits = (st.sessionActive && st.lastSolveWaits != null)
+                ? st.lastSolveWaits : st.waits;
         int rowW = Math.max(sdp(180), targetWidthPx - dp(10));
         LinearLayout cardsRow = new LinearLayout(this);
         cardsRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -2392,7 +2399,7 @@ public final class CaptureOverlayService extends Service {
         for (int sid = 1; sid <= 3; sid++) {
             SolverEngine.StepMove smChk = slotMoveMap.get(sid);
             List<SolverEngine.Layer> lChk = (smChk != null && smChk.cardLayers != null && !smChk.cardLayers.isEmpty())
-                    ? smChk.cardLayers : st.waits.get(sid);
+                    ? smChk.cardLayers : panelWaits.get(sid);
             if (lChk != null && !lChk.isEmpty()) activeSlotsCount++;
         }
         boolean centerCompactTray = (activeSlotsCount == 1 || activeSlotsCount == 2);
@@ -2418,7 +2425,7 @@ public final class CaptureOverlayService extends Service {
                     int bestJ = -1, bestSc = -1;
                     for (int j = 0; j < 3; j++) {
                         if (usedPred[j]) continue;
-                        int sc = layerOverlap(st.waits.get(sidP), predHand.get(j));
+                        int sc = layerOverlap(panelWaits.get(sidP), predHand.get(j));
                         if (sc > bestSc) { bestSc = sc; bestJ = j; }
                     }
                     if (bestJ >= 0 && (bestSc > 0 || pass == 1)) {
@@ -2433,9 +2440,10 @@ public final class CaptureOverlayService extends Service {
             int sid = slotOrder[idx];
             SolverEngine.StepMove sm = slotMoveMap.get(sid);
             List<SolverEngine.Layer> layers = (sm != null && sm.cardLayers != null && !sm.cardLayers.isEmpty())
-                    ? sm.cardLayers : st.waits.get(sid);
+                    ? sm.cardLayers : panelWaits.get(sid);
             boolean hasCardChips = layers != null && !layers.isEmpty();
-            if (centerCompactTray && !hasCardChips) {
+            // 1.0.66 (п.3): карточки только для существующих слотов с слоями (без фантомного ЖДЁТ/ПУСТО)
+            if (!hasCardChips) {
                 continue;
             }
 
@@ -3912,6 +3920,17 @@ public final class CaptureOverlayService extends Service {
         return queue;
     }
 
+    /** 1.0.66 (п.4): waits по слотам 1..3 одной строкой, «-» — пустой слот. */
+    private static String formatWaitsSlots(Map<Integer, List<SolverEngine.Layer>> w) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int sid = 1; sid <= 3; sid++) {
+            if (sid > 1) sb.append(",");
+            List<SolverEngine.Layer> l = (w != null) ? w.get(sid) : null;
+            sb.append(sid).append(":").append((l == null || l.isEmpty()) ? "-" : SolverEngine.formatLayersPlain(l));
+        }
+        return sb.append("]").toString();
+    }
+
     private void logPlanLine(AppState st, String mode, String src, SolverEngine.SolvePlan p, long elapsedMs) {
         StringBuilder steps = new StringBuilder();
         if (p != null && p.steps != null && !p.steps.isEmpty()) {
@@ -3930,7 +3949,8 @@ public final class CaptureOverlayService extends Service {
                 ? (elapsedMs + " мс, упёрся в лимит")
                 : ("Рассчитал: " + elapsedMs + " мс");
         String line = "Эт." + st.stageNo + " счёт=" + st.curScore + " режим=" + mode
-                + " источник=" + src + " waits=" + lastWaitsSource + " future=" + lastFutureQueueLen + " шаги: " + steps
+                + " источник=" + src + " waits=" + lastWaitsSource + " waitsSlots=" + formatWaitsSlots(st.lastSolveWaits)
+                + " future=" + lastFutureQueueLen + " шаги: " + steps
                 + " итог=" + fs + " пусто=" + fe
                 + " " + tail;
         st.enqueueLogEvent("save", "ПЛАН", line, null, false);
@@ -4017,6 +4037,7 @@ public final class CaptureOverlayService extends Service {
                             if (trioNew || replanAfterReplay) {
                                 int tgt = (scfg != null) ? scfg.targetScore : 0;
                                 long t0 = System.nanoTime();
+                                st.lastSolveWaits = waits; // 1.0.66 (п.3)
                                 st.lastPlan = SolverEngine.solveBestPlan(
                                         st.cells, waits, st.curScore, tgt, st.mode, st.stageNo, false,
                                         resolveFutureQueueFromTraffic(st)
