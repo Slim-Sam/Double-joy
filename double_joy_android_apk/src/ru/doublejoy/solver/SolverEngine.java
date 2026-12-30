@@ -5205,6 +5205,19 @@ public final class SolverEngine {
                     cs.layers.add(new Layer(cvId, 1));
                 }
             }
+            // 1.0.71 (D71-1): подсчёт стопки по эталону calib2.py (CalibStackReader — построчный порт).
+            // Перекрытую фронтом клетку не трогаем (остаётся прежняя логика popupCovered);
+            // замок и пустая клетка берутся из порта. Слои порта — сверху вниз, cs.layers — снизу вверх.
+            CalibStackReader.Read calibRead = CalibStackReader.read(px, W, H, bx, cy0 + (cp[1] / 100.0) * sy, sc, sy);
+            if (!calibRead.occluded) {
+                cs.layers.clear();
+                if (!calibRead.locked) {
+                    for (int li = calibRead.layersTopFirst.size() - 1; li >= 0; li--) {
+                        int[] l = calibRead.layersTopFirst.get(li);
+                        cs.layers.add(new Layer(l[0], l[1]));
+                    }
+                }
+            }
             samplePts.put(cid, new double[]{bx, capCy});
 
             double padTop = Math.max(2.5, 0.45 * sliceStep);
