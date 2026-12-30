@@ -1152,12 +1152,25 @@ public final class CaptureOverlayService extends Service {
                 );
                 Map<Integer, SolverEngine.StageCfg> stages = SolverEngine.getStages(getApplicationContext());
 
-                SolverEngine.ScreenBoardGeometry geo = SolverEngine.detectScreenBoardGeometry(
+                // F6: геометрия переиспользуется при тех же stage/rotation (как M2 в пути Руки);
+                // detect — только при отсутствии/несовпадении. «↻ Обн.» детектит в своём пути (калибровка).
+                final SolverEngine.ScreenBoardGeometry prevGeo = st.screenGeo;
+                final boolean geoReused = prevGeo != null && prevGeo.stageNo == st.stageNo
+                        && prevGeo.rotationDeg == st.rotationDeg;
+                final SolverEngine.ScreenBoardGeometry geo = geoReused ? prevGeo : SolverEngine.detectScreenBoardGeometry(
                         finalBmp, st.stageNo, st.rotationDeg, st.userCalibration, st.customPalette, stages
                 );
 
                 synchronized (st) {
                     st.screenGeo = geo;
+                    if (geo != null) {
+                        // F6: cal-строка скана — видно по логу, что за геометрия легла в сверку
+                        st.enqueueLogEvent("cv", baseTag, String.format(java.util.Locale.US,
+                                "геометрия %s: cx=%.4f cy=%.4f sx=%.4f sy=%.4f calibratedFromScreen=%s",
+                                geoReused ? "переиспользована" : "детект",
+                                geo.centerXNorm, geo.centerYNorm, geo.scaleXNorm, geo.scaleYNorm,
+                                geo.calibratedFromScreen), null, false);
+                    }
                     SolverEngine.BoardDiffResult prevRes = mergeWithPrevAngle ? st.pendingDiffResult : null;
                     SolverEngine.BoardDiffResult diffRes = SolverEngine.computeOrMergeBoardDiffFromBitmap(
                             finalBmp, st.cells, st.stageNo, st.curScore, st.rotationDeg,
@@ -3040,7 +3053,10 @@ public final class CaptureOverlayService extends Service {
                 worker.execute(() -> {
                     final int n;
                     synchronized (st) {
+                        boolean hadPending = st.pendingDiffResult != null;
                         n = st.applySelectedPendingDiffs(getApplicationContext());
+                        // F2: доска принята со скана — старые ходы трафика не переигрываются поверх неё
+                        if (hadPending) resyncReplayAfterDiffApply();
                     }
                     mainHandler.post(() -> {
                         Toast.makeText(this, "✓ Поле приведено к игре (" + n + " кл.)", Toast.LENGTH_SHORT).show();
@@ -3270,6 +3286,8 @@ public final class CaptureOverlayService extends Service {
     private volatile String lastSolvedWindowSig = null;
     // M1.1: сколько записей placeLog уже снято со плана (step-down); сброс там же, где lastSolvedWindowSig
     private int handledPlaceCount = 0;
+    // F7(а): seq'ы, уже учтённые в плане (step-down или свежий solve); дубль seq не снимает второй шаг
+    private final java.util.Set<Integer> consumedSeqs = new java.util.HashSet<>();
     private String lastBoardSource = "screen";
     private int lastFreshResetStageNo = -1;
     // аудит: источник руки для ПЛАН-лога (waits=screen|traffic-window) и баннера неполного экрана
@@ -3311,6 +3329,8 @@ public final class CaptureOverlayService extends Service {
             return place;
         }
         if (pr.mergeStr != null && !pr.mergeStr.trim().isEmpty()) {
+            // F4: снимок ПОСЛЕ кладки и ДО пар — чтобы в логе отличить «src опустошён кладкой» от «src пуст при паре»
+            SolverEngine.CellState[] afterPlace = SolverEngine.cloneBoard(place.newCells);
             List<SolverEngine.MergePairResult> mrs = SolverEngine.applyMergePairs(place.newCells, pr.mergeStr);
             StringBuilder appliedList = new StringBuilder();
             for (SolverEngine.MergePairResult mp : mrs) {
@@ -3318,7 +3338,12 @@ public final class CaptureOverlayService extends Service {
                     if (appliedList.length() > 0) appliedList.append(", ");
                     appliedList.append(mp.from).append("→").append(mp.to);
                 } else {
-                    logServerMergeOnce(st, pr.seq, null, mp.from + "_" + mp.to, false, mp.reason);
+                    String afterSrc = (afterPlace != null && mp.from >= 1 && mp.from < afterPlace.length && afterPlace[mp.from] != null)
+                            ? SolverEngine.formatLayersPlain(afterPlace[mp.from].layers) : "нет клетки";
+                    String placedPlain = SolverEngine.formatLayersPlain(layers);
+                    logServerMergeOnce(st, pr.seq, null, mp.from + "_" + mp.to, false,
+                            mp.reason + "; укладка=" + placedPlain + "; src после кладки=" + afterSrc
+                                    + "; src до пары=" + mp.srcBefore + "; dst до пары=" + mp.dstBefore);
                 }
             }
             if (appliedList.length() > 0) {
@@ -3326,6 +3351,26 @@ public final class CaptureOverlayService extends Service {
             }
         }
         return place;
+    }
+
+    /**
+     * F2: утверждение сверки (applySelectedPendingDiffs) — доска теперь = скан, все ходы трафика,
+     * уже записанные в placeLog, считаются учтёнными: watermark replay — max seq снимка,
+     * шаги руки — все записи placeLog, дедуп слияний сбрасывается, сигнатура трио — текущая.
+     * Вызывается на worker под замком st (как и сам apply).
+     */
+    private void resyncReplayAfterDiffApply() {
+        List<TrafficState.PlaceLogEntry> snap = TrafficState.snapshotPlaceLog();
+        int maxSeq = 0;
+        for (TrafficState.PlaceLogEntry e : snap) {
+            if (e != null && e.seq > maxSeq) maxSeq = e.seq;
+        }
+        serverReplaySeq = maxSeq;
+        handledPlaceCount = snap.size();
+        serverMergeLogged.clear();
+        if (TrafficState.windowSize() == 3) {
+            lastSolvedWindowSig = TrafficState.windowSignature();
+        }
     }
 
     /** Аудит v2.1 (Ф1): одна строка лога на пару/ход слияния, без повторов на тиках replay. */
@@ -3371,6 +3416,7 @@ public final class CaptureOverlayService extends Service {
                 serverMergeLogged.clear();
                 lastSolvedWindowSig = null; // M1: рестарт/свежий этап — рука прежнего pass невалидна
                 handledPlaceCount = 0;
+                consumedSeqs.clear();
                 if (occupiedBefore > 0 || lastFreshResetStageNo != st.stageNo) {
                     lastFreshResetStageNo = st.stageNo;
                     st.enqueueLogEvent("save", "ТРАФИК", "этап начат (ходов 0) — доска сброшена в начальную", null, false);
@@ -3387,6 +3433,7 @@ public final class CaptureOverlayService extends Service {
             serverMergeLogged.clear();
             lastSolvedWindowSig = null; // M1: новый pass — прежняя рука невалидна
             handledPlaceCount = 0;
+            consumedSeqs.clear();
         }
         // ПОЛНЫЙ replay с нуля: mergeStr из PlaceReq (сервер сам говорит о слиянии), fallback — simulatePlaceCard
         SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
@@ -3414,9 +3461,11 @@ public final class CaptureOverlayService extends Service {
             }
         }
         boolean scoreGate = (TrafficState.score < 0 || simScore == TrafficState.score);
-        boolean moveGate = (!isBattle || TrafficState.moveCounter <= 0 || applied == TrafficState.moveCounter);
+        // F5: полный replay принимается только если применено ровно moveCounter ходов (и во время боя, и вне его)
+        boolean moveGate = (applied == TrafficState.moveCounter);
         if (applied > 0 && scoreGate && moveGate) {
             st.cells = board;
+            serverReplaySeq = lastSeq; // F5: watermark — все ходы полного replay учтены
             TrafficState.incomplete = false;
             return true;
         }
@@ -3582,6 +3631,7 @@ public final class CaptureOverlayService extends Service {
                 st.lastPlan = null;
                 lastSolvedWindowSig = null; // M1: смена этапа — прежняя рука невалидна
                 handledPlaceCount = 0;
+                consumedSeqs.clear();
                 changed = true;
                 st.enqueueLogEvent("save", "ТРАФИК", "этап из трафика: Эт." + targetStage + " (score=" + st.curScore + ")", null, false);
                 if (moveCounterSnap > 0) {
@@ -3636,6 +3686,10 @@ public final class CaptureOverlayService extends Service {
                                 logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
                                 lastSolvedWindowSig = windowSigSnap;
                                 handledPlaceCount = placeSnap.size(); // шаги этой руки уже учтены свежим планом
+                                consumedSeqs.clear();
+                                for (TrafficState.PlaceLogEntry pe : placeSnap) {
+                                    if (pe != null) consumedSeqs.add(pe.seq);
+                                }
                             } else {
                                 // сжатие окна внутри руки: снимаем с текущего плана сделанные шаги
                                 boolean stepped = false;
@@ -3643,6 +3697,7 @@ public final class CaptureOverlayService extends Service {
                                 for (int pi = startIdx; pi < placeSnap.size(); pi++) {
                                     TrafficState.PlaceLogEntry pr = placeSnap.get(pi);
                                     if (pr == null || st.lastPlan == null) continue;
+                                    if (!consumedSeqs.add(pr.seq)) continue; // F7(а): дубль seq — шаг уже снят
                                     if (SolverEngine.applyPlacedStepDown(st.lastPlan, pr.slotId, pr.layers)) {
                                         stepped = true;
                                     }

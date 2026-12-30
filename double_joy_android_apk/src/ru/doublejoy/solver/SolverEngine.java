@@ -647,6 +647,8 @@ public final class SolverEngine {
         public int from, to;
         public boolean applied;
         public String reason; // заполнено, только если applied == false
+        // F4: диагностика провала — слои src/dst в момент обработки пары (plain), для лога
+        public String srcBefore, dstBefore;
     }
 
     /**
@@ -677,6 +679,8 @@ public final class SolverEngine {
             if (r.from == r.to) { r.reason = "from==to"; continue; }
             CellState src = work[r.from];
             CellState dst = work[r.to];
+            r.srcBefore = (src != null) ? formatLayersPlain(src.layers) : "нет клетки";
+            r.dstBefore = (dst != null) ? formatLayersPlain(dst.layers) : "нет клетки";
             if (src == null || src.layers.isEmpty()) { r.reason = "источник пуст"; continue; }
             if (dst == null || dst.exist != 1) { r.reason = "цель не существует"; continue; }
             dst.layers.addAll(src.layers);
