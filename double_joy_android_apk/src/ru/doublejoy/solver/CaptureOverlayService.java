@@ -3163,6 +3163,8 @@ public final class CaptureOverlayService extends Service {
                 // Group steps by targetCellId in case two moves land on the same cell
                 Map<Integer, Integer> cellFirstStep = new HashMap<>();
                 Map<Integer, Integer> cellGain = new HashMap<>();
+                // 1.0.64 (п.4): все шаги по клетке — свой круг и своя подпись
+                Map<Integer, List<int[]>> cellStepList = new LinkedHashMap<>();
                 int ordIdx = 0;
                 for (SolverEngine.StepMove sm : plan.steps) {
                     int cid = sm.targetCellId;
@@ -3172,43 +3174,47 @@ public final class CaptureOverlayService extends Service {
                     // F1: цвет кольца — по порядку в оставшемся списке; подпись — исходный stepNum
                     if (!cellFirstStep.containsKey(cid)) cellFirstStep.put(cid, ordIdx);
                     cellGain.put(cid, (cellGain.containsKey(cid) ? cellGain.get(cid) : 0) + sm.gainedScore);
+                    cellStepList.computeIfAbsent(cid, k -> new ArrayList<>()).add(new int[]{sm.stepNum, ordIdx});
                 }
 
                 for (Map.Entry<Integer, String> e : cellStepLbl.entrySet()) {
                     int cid = e.getKey();
-                    String stepStr = e.getValue();
-                    int firstStep = cellFirstStep.get(cid);
                     int totGain = cellGain.get(cid);
-
+                    List<int[]> steps = cellStepList.get(cid);
                     float[] pt = geo.getCellScreenCenter(cid, realScreenW, realScreenH);
                     float cx = pt[0] - offX;
                     float cy = pt[1] - offY;
                     float outerR = Math.max(dp(17), Math.min(dp(26), pt[2] * 0.68f));
                     float innerR = outerR * 0.58f;
+                    int nSteps = steps.size();
+                    // 1.0.64 (п.4): один шаг — круг ровно в центре клетки; несколько шагов в одну клетку —
+                    // отдельный круг на каждый шаг, разнесённые по X, с подписью своего шага
+                    float spacing = outerR * 1.25f;
+                    for (int k = 0; k < nSteps; k++) {
+                        int stepNo = steps.get(k)[0];
+                        int ord = steps.get(k)[1];
+                        float sx = (nSteps > 1) ? cx + (k - (nSteps - 1) * 0.5f) * spacing : cx;
+                        int accent = fatal ? 0xFFF87171
+                                : (ord == 1 ? 0xFF34D399 : (ord == 2 ? 0xFF38BDF8 : 0xFFF59E0B));
+                        int halo = (accent & 0x00FFFFFF) | 0x38000000;
+                        fillPaint.setColor(halo);
+                        canvas.drawCircle(sx, cy, outerR, fillPaint);
+                        strokePaint.setColor(accent);
+                        strokePaint.setStrokeWidth(dp(2.5f));
+                        canvas.drawCircle(sx, cy, outerR, strokePaint);
+                        fillPaint.setColor(0xE60F172A);
+                        canvas.drawCircle(sx, cy, innerR, fillPaint);
+                        strokePaint.setColor(0xEEFFFFFF);
+                        strokePaint.setStrokeWidth(dp(1.4f));
+                        canvas.drawCircle(sx, cy, innerR, strokePaint);
+                        String label = String.valueOf(stepNo);
+                        textPaint.setColor(Color.WHITE);
+                        textPaint.setTextSize(label.length() > 1 ? innerR * 0.92f : innerR * 1.22f);
+                        canvas.drawText(label, sx, cy + innerR * 0.40f, textPaint);
+                    }
 
-                    int accent = fatal ? 0xFFF87171
-                            : (firstStep == 1 ? 0xFF34D399 : (firstStep == 2 ? 0xFF38BDF8 : 0xFFF59E0B));
-                    int halo = (accent & 0x00FFFFFF) | 0x38000000;
-
-                    // Outer translucent target ring
-                    fillPaint.setColor(halo);
-                    canvas.drawCircle(cx, cy, outerR, fillPaint);
-                    strokePaint.setColor(accent);
-                    strokePaint.setStrokeWidth(dp(2.5f));
-                    canvas.drawCircle(cx, cy, outerR, strokePaint);
-
-                    // Crisp inner badge with bold step number
-                    fillPaint.setColor(0xE60F172A);
-                    canvas.drawCircle(cx, cy, innerR, fillPaint);
-                    strokePaint.setColor(0xEEFFFFFF);
-                    strokePaint.setStrokeWidth(dp(1.4f));
-                    canvas.drawCircle(cx, cy, innerR, strokePaint);
-
-                    textPaint.setColor(Color.WHITE);
-                    textPaint.setTextSize(stepStr.length() > 1 ? innerR * 0.92f : innerR * 1.22f);
-                    canvas.drawText(stepStr, cx, cy + innerR * 0.40f, textPaint);
-
-                    // Compact "#16 +10" tag right under circle (with "после Ш1" when cell currently has a stack/lock!)
+                    // Подпись клетки — одна на клетку, строго под центром (не уезжает на соседнюю стопку)
+                    int firstStep = steps.get(0)[1];
                     boolean currentlyOccupiedOrLocked = st.cells != null && cid >= 1 && cid < st.cells.length
                             && st.cells[cid] != null && !st.cells[cid].isEmptyPlaceable();
                     String afterHint = (firstStep > 1 && currentlyOccupiedOrLocked) ? ("·после Ш" + (firstStep - 1)) : "";
@@ -3217,10 +3223,11 @@ public final class CaptureOverlayService extends Service {
                     textPaint.setTextSize(Math.max(dp(9.2f), outerR * 0.44f));
                     float tw = textPaint.measureText(tag) + dp(9);
                     float th = Math.max(dp(14), outerR * 0.64f);
-                    pillRect.set(cx - tw * 0.5f, cy + innerR + dp(2), cx + tw * 0.5f, cy + innerR + dp(2) + th);
+                    float tagTop = cy + innerR + dp(2);
+                    pillRect.set(cx - tw * 0.5f, tagTop, cx + tw * 0.5f, tagTop + th);
                     fillPaint.setColor(0xE60F172A);
                     canvas.drawRoundRect(pillRect, dp(5), dp(5), fillPaint);
-                    strokePaint.setColor(accent);
+                    strokePaint.setColor(firstStep == 1 ? 0xFF34D399 : (firstStep == 2 ? 0xFF38BDF8 : 0xFFF59E0B));
                     strokePaint.setStrokeWidth(dp(1.1f));
                     canvas.drawRoundRect(pillRect, dp(5), dp(5), strokePaint);
                     textPaint.setColor(0xFFFEF9C3);
@@ -3450,6 +3457,17 @@ public final class CaptureOverlayService extends Service {
             List<SolverEngine.Layer> cp = new ArrayList<>();
             for (SolverEngine.Layer l : pe.layers) if (l != null) cp.add(l.copy());
             out.put(pe.cellId, cp);
+        }
+        // 1.0.64 (п.3): клетки рук из placedHands — фолбэк, если placeLog по клетке не дал слоёв
+        Map<Integer, TrafficState.HandEntry> ph = TrafficState.placedHands;
+        if (ph != null) {
+            for (TrafficState.HandEntry he : ph.values()) {
+                if (he == null || he.cellId < 1 || he.cellId > SolverEngine.MAX_POS_COUNT) continue;
+                if (out.containsKey(he.cellId) || he.layers == null || he.layers.isEmpty()) continue;
+                List<SolverEngine.Layer> cp = new ArrayList<>();
+                for (SolverEngine.Layer l : he.layers) if (l != null) cp.add(l.copy());
+                out.put(he.cellId, cp);
+            }
         }
         return out;
     }
