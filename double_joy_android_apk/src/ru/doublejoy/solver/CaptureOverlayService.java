@@ -1313,6 +1313,7 @@ public final class CaptureOverlayService extends Service {
                 if (levelSessionActive && !advancePrevPlanFirst && vo.detectedStageNo < 1) {
                     levelSessionActive = false;
                     st.sessionActive = false;
+                    st.lastPlan = null; // 1.0.66 (п.6): неопределённый этап — прежний план не живёт
                     st.enqueueLogEvent("save", "ТРАФИК", "Этап не определён — сессия уровня не начата", null, false);
                     st.hasPendingNativeUpdate = true;
                     mainHandler.post(() -> {
@@ -3433,6 +3434,9 @@ public final class CaptureOverlayService extends Service {
             // F4: снимок ПОСЛЕ кладки и ДО пар — чтобы в логе отличить «src опустошён кладкой» от «src пуст при паре»
             SolverEngine.CellState[] afterPlace = logMerges ? SolverEngine.cloneBoard(place.newCells) : null;
             List<SolverEngine.MergePairResult> mrs = SolverEngine.applyMergePairs(place.newCells, pr.mergeStr);
+            for (SolverEngine.MergePairResult mpA : mrs) {
+                if (mpA.applied) { place.appliedMergeCells.add(mpA.from); place.appliedMergeCells.add(mpA.to); }
+            }
             // 1.0.59 (Вариант B): исключения и счёт — только по реально затронутым dst-клеткам (+ целевая клетка)
             List<Integer> touched = new ArrayList<>();
             for (SolverEngine.MergePairResult mp : mrs) {
@@ -3552,21 +3556,6 @@ public final class CaptureOverlayService extends Service {
     private void logReplayReject(AppState st, TrafficState.PlaceLogEntry pr, String reason, int applied, int base, int moveCounter) {
         st.enqueueLogEvent("save", "ТРАФИК", "REPLAY reject seq=" + pr.seq + " reason=" + reason
                 + " applied=" + applied + " base=" + base + " moveCounter=" + moveCounter, null, false);
-    }
-
-    /** 1.0.65 (п.2): клетки пар «a_b|c_d» (обе стороны); мусор пропускается. */
-    private static List<Integer> mergeCellIds(String mergeStr) {
-        List<Integer> out = new ArrayList<>();
-        if (mergeStr == null || mergeStr.trim().isEmpty()) return out;
-        for (String part : mergeStr.trim().split("\\|")) {
-            String[] ab = part.trim().split("_");
-            if (ab.length != 2) continue;
-            try {
-                out.add(Integer.parseInt(ab[0].trim()));
-                out.add(Integer.parseInt(ab[1].trim()));
-            } catch (NumberFormatException ignored) { }
-        }
-        return out;
     }
 
     /** 1.0.65 (п.2): touched минус known; пусто — «нет». */
@@ -3819,7 +3808,7 @@ public final class CaptureOverlayService extends Service {
             tailComboSum += sr.comboBonusScore;
             tailOrder.add(pr.seq);
             if (pr.cellId >= 1) tailTouched.add(pr.cellId);
-            tailTouched.addAll(mergeCellIds(pr.mergeStr));
+            tailTouched.addAll(sr.appliedMergeCells); // 1.0.66 (п.5): только реально применённые пары
         }
         int tailApplied = tailOrder.size();
         boolean tailScoreOk = (TrafficState.score < 0 || tailScore == TrafficState.score);

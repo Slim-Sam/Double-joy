@@ -738,6 +738,8 @@ public final class SolverEngine {
         public int totalEliminations;
         public int blocksEliminated;
         public List<Integer> unlockedCells = new ArrayList<>();
+        /** 1.0.66 (п.5): клетки реально применённых пар слияния (from, to) — заполняет COS после applyMergePairs; только диагностика. */
+        public List<Integer> appliedMergeCells = new ArrayList<>();
     }
 
     /**
