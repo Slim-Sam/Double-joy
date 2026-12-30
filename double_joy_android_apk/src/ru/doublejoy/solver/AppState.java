@@ -260,8 +260,17 @@ public final class AppState {
     public int lastApplySkipServer = 0, lastApplySkipGeo = 0;
 
     public synchronized int applySelectedPendingDiffs(Context ctx, java.util.Set<Integer> serverCovered) {
+        return applySelectedPendingDiffs(ctx, serverCovered, false);
+    }
+
+    /** 1.0.62 (4/4): forceExactSelected — «Привести к игре»: выбранные диффы копируют d.gameLayers точно, без merge. */
+    public int lastApplySelected = 0, lastApplyChanged = 0;
+
+    public synchronized int applySelectedPendingDiffs(Context ctx, java.util.Set<Integer> serverCovered, boolean forceExactSelected) {
         lastApplySkipServer = 0;
         lastApplySkipGeo = 0;
+        lastApplySelected = 0;
+        lastApplyChanged = 0;
         ensureInitialized(ctx);
         if (pendingDiffResult == null) return 0;
         Map<Integer, SolverEngine.StageCfg> map = SolverEngine.getStages(ctx);
@@ -272,12 +281,13 @@ public final class AppState {
         // F10: клетки, известные серверу (placeLog/placedHands), вижн не затирает — см. mergeVisionIntoServerCell
         for (SolverEngine.CellDiff d : pendingDiffResult.diffs) {
             if (!d.selected) continue;
+            lastApplySelected++;
             if (d.cellId >= 1 && d.cellId <= SolverEngine.MAX_POS_COUNT && cells[d.cellId] != null && cells[d.cellId].exist == 1) {
                 String beforeStr = SolverEngine.formatLayersPlain(cells[d.cellId].layers);
                 // G3: без калиброванной геометрии вижн-срез не доверяем — занятая серверная клетка покрыта
                 boolean geoUncalibrated = screenGeo == null || !screenGeo.calibratedFromScreen;
                 boolean serverOccupied = !cells[d.cellId].layers.isEmpty();
-                if (serverCovered.contains(d.cellId) || (geoUncalibrated && serverOccupied)) {
+                if (!forceExactSelected && (serverCovered.contains(d.cellId) || (geoUncalibrated && serverOccupied))) {
                     if (serverCovered.contains(d.cellId)) lastApplySkipServer++;
                     else lastApplySkipGeo++;
                     List<SolverEngine.Layer> merged = SolverEngine.mergeVisionIntoServerCell(cells[d.cellId].layers, d.gameLayers);
@@ -291,6 +301,7 @@ public final class AppState {
                 }
                 cells[d.cellId].normalize();
                 String afterStr = SolverEngine.formatLayersPlain(cells[d.cellId].layers);
+                if (!beforeStr.equals(afterStr)) lastApplyChanged++;
                 subLines.add("• Клетка #" + d.cellId + ": " + beforeStr + " → " + afterStr);
                 applied++;
             }

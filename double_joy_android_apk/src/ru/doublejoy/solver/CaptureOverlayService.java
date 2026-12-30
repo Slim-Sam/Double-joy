@@ -3065,9 +3065,9 @@ public final class CaptureOverlayService extends Service {
                     synchronized (st) {
                         boolean hadPending = st.pendingDiffResult != null;
                         int wmSv = replayBaseMoveCount, hSv = replayHandledSeqs.size();
-                        n = st.applySelectedPendingDiffs(getApplicationContext(), serverCoveredFromTraffic());
-                        // F2: доска принята со скана — старые ходы трафика не переигрываются поверх неё
-                        if (hadPending) resyncReplayAfterDiffApply();
+                        n = st.applySelectedPendingDiffs(getApplicationContext(), serverCoveredFromTraffic(), true);
+                        // F2: доска принята со скана — старые ходы трафика не переигрываются поверх неё (1.0.62: baseline-adopt)
+                        if (hadPending) baselineAdoptAfterDiff();
                         if (hadPending) {
                             // 1.0.60 F5(а): диагностика — клетка, куда ход положен < 2 с назад, пуста после сверки
                             long nowSv = System.currentTimeMillis();
@@ -3084,6 +3084,7 @@ public final class CaptureOverlayService extends Service {
                             st.enqueueLogEvent("save", "СВЕРКА", "SVERKA apply=" + n
                                     + " skipServer=" + st.lastApplySkipServer
                                     + " skipGeo=" + st.lastApplySkipGeo
+                                    + " selected=" + st.lastApplySelected + " changed=" + st.lastApplyChanged + " forceExact=1"
                                     + " base=" + wmSv + "->" + replayBaseMoveCount
                                     + " handled=" + hSv + "->" + replayHandledSeqs.size(), null, false);
                         }
@@ -3430,10 +3431,11 @@ public final class CaptureOverlayService extends Service {
      * F10: клетки, известные серверу — клетка кладки и обе стороны слияний из placeLog,
      * плюс клетки рук из placedHands. Для них вижн-срез сливается, а не затирает слои.
      */
-    private static java.util.Set<Integer> serverCoveredFromTraffic() {
+    private java.util.Set<Integer> serverCoveredFromTraffic() {
         java.util.Set<Integer> out = new java.util.HashSet<>();
         for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {
-            if (pe == null) continue;
+            // 1.0.62 (4/4): только записи, реально учтённые replay (seq ∈ replayHandledSeqs)
+            if (pe == null || !replayHandledSeqs.contains(pe.seq)) continue;
             if (pe.cellId >= 1 && pe.cellId <= SolverEngine.MAX_POS_COUNT) out.add(pe.cellId);
             if (pe.mergeStr == null || pe.mergeStr.trim().isEmpty()) continue;
             for (String part : pe.mergeStr.trim().split("\\|")) {
@@ -3446,16 +3448,11 @@ public final class CaptureOverlayService extends Service {
                 } catch (NumberFormatException ignored) { }
             }
         }
-        java.util.Map<Integer, TrafficState.HandEntry> ph = TrafficState.placedHands;
-        if (ph != null) {
-            for (TrafficState.HandEntry he : ph.values()) {
-                if (he != null && he.cellId >= 1 && he.cellId <= SolverEngine.MAX_POS_COUNT) out.add(he.cellId);
-            }
-        }
         return out;
     }
 
-    private void resyncReplayAfterDiffApply() {
+    /** 1.0.62 (4/4): baseline-adopt после Сверки — база = текущий moveCounter, handled = все hand-ID снимка, без maxSeq; план не трогаем. */
+    private void baselineAdoptAfterDiff() {
         List<TrafficState.PlaceLogEntry> snap = TrafficState.snapshotPlaceLog();
         replayBaseMoveCount = TrafficState.moveCounter;
         handledPlaceCount = snap.size();
