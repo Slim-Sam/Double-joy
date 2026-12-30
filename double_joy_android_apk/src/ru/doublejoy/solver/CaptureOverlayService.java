@@ -3816,6 +3816,18 @@ public final class CaptureOverlayService extends Service {
         trafficStarted = true;
         TrafficState.reset();
         AppState.get().enqueueLogEvent("save", "ТРАФИК", "старт захвата трафика", null, false);
+        // G5-1: паспорт сессии — версия, экран, pass, режим, VPN (commit не штампуется — не пишем)
+        {
+            String verName = "?";
+            try {
+                verName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Throwable ignored) { }
+            AppState sst = AppState.get();
+            AppState.get().enqueueLogEvent("save", "ТРАФИК", "SESSION ver=" + verName
+                    + " screen=" + realScreenW + "x" + realScreenH
+                    + " pass=" + (TrafficState.passId > 0 ? String.valueOf(TrafficState.passId) : "-")
+                    + " mode=" + sst.mode + " vpn=on", null, false);
+        }
         ru.snowy.traptest.GateDecoder.setCardMasterListener(new ru.snowy.traptest.GateDecoder.CardMasterListener() {
             @Override
             public void onPacket(String dir, String name, byte[] raw) {
