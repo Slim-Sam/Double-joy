@@ -5,7 +5,7 @@ on:
       tag:
         description: 'Тег релиза'
         required: true
-        default: 'v1.0.65'
+        default: 'v1.0.66'
       publish:
         description: 'Собирать APK и публиковать релиз'
         required: false
