@@ -1666,7 +1666,13 @@ public final class CaptureOverlayService extends Service {
                         }
                     }
 
-                    st.waits = vo.waits;
+                    if (vo.bannerBand != null) {
+                        // 1.0.71 (D71-4 п.2): кадр с тостом не перезаписывает waits руки
+                        st.enqueueLogEvent("cv", "РУКА", "кадр ненадёжен: тост/перекрытие — рука не обновлена",
+                                null, false, screenId, uiScreenId);
+                    } else {
+                        st.waits = vo.waits;
+                    }
                     st.pendingDiffResult = (autoDiff != null && autoDiff.diffs != null && !autoDiff.diffs.isEmpty()) ? autoDiff : null;
                     st.lastScreenshotDataUri = null;
                     st.lastCvAnalysisJson = null;

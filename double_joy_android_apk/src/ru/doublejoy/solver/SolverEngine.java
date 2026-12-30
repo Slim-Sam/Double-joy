@@ -2742,6 +2742,7 @@ public final class SolverEngine {
         public double[] cellCentreY = new double[MAX_POS_COUNT + 1];
         public double cellScPx = 0.0;
         public boolean[] unreliableCell = new boolean[MAX_POS_COUNT + 1];
+        public int[] bannerBand = null; // 1.0.71 D71-4: полоса тоста на кадре (null — нет)
         public boolean isUnstableRedVignette = false;
         public JSONObject webCompatibleJson;
     }
@@ -4146,6 +4147,7 @@ public final class SolverEngine {
         }
 
         VisionOutput out = new VisionOutput();
+        out.bannerBand = detectBannerBand(px, W, H); // 1.0.71 D71-4 п.2: баннер → рука не перезаписывает waits
         int[] hdr = detectHeaderStageAndScore(px, W, H, hsvS, hsvV, allStages);
         out.detectedStageNo = hdr[0];
         out.detectedScore = hdr[1];
