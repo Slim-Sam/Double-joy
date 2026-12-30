@@ -32,6 +32,20 @@ def hand_key(slots_text):
         sigs.append(sig)
     return ",".join(sorted(sigs)) if len(sigs) == 3 else None
 
+def parse_global_rows(text):
+    """F7(б): строки GLOBAL_TABLE = 'handKey;nextHandKey' (handKey содержит запятые и '|';
+    разделитель ';' — ровно один). Возвращает (rows, dropped). Строка с другим числом ';'
+    не теряется молча: попадает в dropped и печатается счётчиком."""
+    rows, dropped = [], []
+    for line in text.split("\\n"):
+        if not line.strip(): continue
+        pr = line.split(";")
+        if len(pr) == 2 and pr[0] and pr[1]:
+            rows.append((pr[0], pr[1]))
+        else:
+            dropped.append(line)
+    return rows, dropped
+
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     # Способ БЕЗ выкачки логов в git: положи свежие логи-зипы в отдельный каталог
@@ -91,11 +105,11 @@ def main():
                     by_stage[int(pr[0])][pr[1]][pr[2]] += 1000  # вес истории
         m_gl = _re.search(r'GLOBAL_TABLE =\s*"([^"]*)"', cur, _re.S)
         if m_gl:
-            for line in m_gl.group(1).split("\\n"):
-                if not line.strip(): continue
-                pr = line.split(";", 2) if line.count(";") == 2 else line.split(";", 1)
-                if len(pr) == 2 and pr[0] not in global_t:
-                    global_t[pr[0]][pr[1]] += 1000
+            g_rows, g_dropped = parse_global_rows(m_gl.group(1))
+            print(f"GLOBAL_TABLE (история): распознано строк {len(g_rows)}, отброшено {len(g_dropped)}")
+            for k, nk in g_rows:
+                if k not in global_t:
+                    global_t[k][nk] += 1000
     stage_rows = []
     for st in sorted(by_stage):
         for k in sorted(by_stage[st]):
