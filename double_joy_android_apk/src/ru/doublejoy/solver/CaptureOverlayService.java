@@ -3592,21 +3592,37 @@ public final class CaptureOverlayService extends Service {
                 logReplaySkip(st, pr.seq, mergeFail ? "слияние не удалось" : "кладка невалидна");
             }
         }
+        // 1.0.61 (2/3): watermark полного replay — конец НЕПРЕРЫВНОГО префикса применённых seq от minFullSeq.
+        // Дыра в снимке или запись без слоёв/невалидная останавливают префикс; wm выше дыры не ставится.
+        java.util.Set<Integer> appliedSet = new java.util.HashSet<>(appliedOrderLog);
+        int wmPrefix = 0;
+        int expectFull = minFullSeq;
+        for (TrafficState.PlaceLogEntry pe : placeBySeq) {
+            if (pe.seq < expectFull) continue;
+            if (pe.seq > expectFull) break;
+            if (!appliedSet.contains(pe.seq)) break;
+            wmPrefix = pe.seq;
+            expectFull++;
+        }
+        int maxApplied = 0;
+        for (int s : appliedOrderLog) maxApplied = Math.max(maxApplied, s);
+        // коммит только если префикс покрывает ВСЕ применённые записи подряд
+        boolean prefixCovers = applied > 0 && wmPrefix > 0 && maxApplied <= wmPrefix;
         boolean scoreGate = (TrafficState.score < 0 || simScore == TrafficState.score);
         // F5: полный replay принимается только если применено ровно moveCounter ходов (и во время боя, и вне его)
         // 1.0.60 F2: строгий гейт (applied == moveCounter) — для полного захвата; до adopt допускаем
         // частичный placeLog: коммит при applied == числу записей с layers (score-гейт остаётся)
         int attemptedFull = handledNow.size();
         boolean partialGate = !serverBaseAdopted && applied > 0 && applied == attemptedFull;
-        boolean moveGate = (applied == TrafficState.moveCounter) || partialGate;
-        if (applied > 0 && scoreGate && moveGate) {
+        boolean moveGate = prefixCovers && ((applied == TrafficState.moveCounter) || partialGate);
+        if (prefixCovers && scoreGate && moveGate) {
             st.cells = board;
             st.curScore = Math.max(0, simScore); // G2(г): счёт — из принятого replay
-            logReplay(st, "full", applied, TrafficState.moveCounter, wmBeforeLog, lastSeq, simScore, true, appliedOrderLog);
-            serverReplaySeq = lastSeq; // F5: watermark — все ходы полного replay учтены
+            logReplay(st, "full", applied, TrafficState.moveCounter, wmBeforeLog, wmPrefix, simScore, true, appliedOrderLog);
+            serverReplaySeq = wmPrefix; // 1.0.61: watermark = конец непрерывного префикса
             serverBaseSeq = 0;
             replayHandledSeqs.clear();
-            replayHandledSeqs.addAll(handledNow);
+            replayHandledSeqs.addAll(appliedSet); // handled = ровно применённые (все ≤ wm)
             TrafficState.incomplete = false;
             return true;
         }
@@ -3630,11 +3646,11 @@ public final class CaptureOverlayService extends Service {
             serverBaseAdopted = true;
             // 1.0.60 F3: база экрана покрывает ходы до serverBaseSeq; тики после adopt — хвост с этой точки
             serverBaseSeq = Math.max(TrafficState.moveCounter, minFullSeq - 1);
-            serverReplaySeq = Math.max(lastSeq, serverBaseSeq);
+            serverReplaySeq = Math.max(wmPrefix, serverBaseSeq);
             lastSolvedWindowSig = null; // 1.0.60 F3: доска сменилась — план пересчитать на ближайшем трио
             replayHandledSeqs.clear();
             for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null) replayHandledSeqs.add(pe.seq);
-            logReplay(st, "adopt", applied, TrafficState.moveCounter, wmBeforeLog, lastSeq, simScore, false, appliedOrderLog);
+            logReplay(st, "adopt", applied, TrafficState.moveCounter, wmBeforeLog, wmPrefix, simScore, false, appliedOrderLog);
             TrafficState.incomplete = false;
             st.enqueueLogEvent("save", "СВЕРКА",
                     "доска принята с экрана (середина этапа: серверных ходов " + TrafficState.moveCounter
