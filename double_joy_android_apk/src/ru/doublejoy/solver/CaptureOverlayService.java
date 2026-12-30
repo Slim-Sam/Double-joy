@@ -3242,7 +3242,7 @@ public final class CaptureOverlayService extends Service {
                                     + " skipServer=" + st.lastApplySkipServer
                                     + " skipGeo=" + st.lastApplySkipGeo
                                     + " selected=" + st.lastApplySelected + " changed=" + st.lastApplyChanged + " forceExact=1"
-                                    + " verifyFailed=" + vfSv"
+                                    + " verifyFailed=" + vfSv
                                     + " base=" + wmSv + "->" + replayBaseMoveCount
                                     + " handled=" + hSv + "->" + replayHandledSeqs.size(), null, false);
                         }
