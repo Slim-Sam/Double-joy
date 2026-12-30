@@ -269,7 +269,10 @@ public final class AppState {
             if (!d.selected) continue;
             if (d.cellId >= 1 && d.cellId <= SolverEngine.MAX_POS_COUNT && cells[d.cellId] != null && cells[d.cellId].exist == 1) {
                 String beforeStr = SolverEngine.formatLayersPlain(cells[d.cellId].layers);
-                if (serverCovered.contains(d.cellId)) {
+                // G3: без калиброванной геометрии вижн-срез не доверяем — занятая серверная клетка покрыта
+                boolean geoUncalibrated = screenGeo == null || !screenGeo.calibratedFromScreen;
+                boolean serverOccupied = !cells[d.cellId].layers.isEmpty();
+                if (serverCovered.contains(d.cellId) || (geoUncalibrated && serverOccupied)) {
                     List<SolverEngine.Layer> merged = SolverEngine.mergeVisionIntoServerCell(cells[d.cellId].layers, d.gameLayers);
                     cells[d.cellId].layers.clear();
                     cells[d.cellId].layers.addAll(merged);
