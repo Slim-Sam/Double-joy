@@ -3342,17 +3342,22 @@ public final class CaptureOverlayService extends Service {
             SolverEngine.CellState[] afterPlace = SolverEngine.cloneBoard(place.newCells);
             List<SolverEngine.MergePairResult> mrs = SolverEngine.applyMergePairs(place.newCells, pr.mergeStr);
             StringBuilder appliedList = new StringBuilder();
+            // G5-3: src до кладки (из входной доски), счёт до→после, режим (auto = полная симуляция)
+            String diagTail = " score=" + simScore + "->" + place.finalScore + " auto=" + !hasMerge;
             for (SolverEngine.MergePairResult mp : mrs) {
+                String srcPre = (board != null && mp.from >= 1 && mp.from < board.length && board[mp.from] != null)
+                        ? SolverEngine.formatLayersPlain(board[mp.from].layers) : "нет клетки";
                 if (mp.applied) {
                     if (appliedList.length() > 0) appliedList.append(", ");
-                    appliedList.append(mp.from).append("→").append(mp.to);
+                    appliedList.append(mp.from).append("→").append(mp.to).append(" srcPre=").append(srcPre).append(diagTail);
                 } else {
                     String afterSrc = (afterPlace != null && mp.from >= 1 && mp.from < afterPlace.length && afterPlace[mp.from] != null)
                             ? SolverEngine.formatLayersPlain(afterPlace[mp.from].layers) : "нет клетки";
                     String placedPlain = SolverEngine.formatLayersPlain(layers);
                     logServerMergeOnce(st, pr.seq, null, mp.from + "_" + mp.to, false,
                             mp.reason + "; укладка=" + placedPlain + "; src после кладки=" + afterSrc
-                                    + "; src до пары=" + mp.srcBefore + "; dst до пары=" + mp.dstBefore);
+                                    + "; src до пары=" + mp.srcBefore + "; dst до пары=" + mp.dstBefore
+                                    + "; srcPre=" + srcPre + diagTail);
                 }
             }
             if (appliedList.length() > 0) {
