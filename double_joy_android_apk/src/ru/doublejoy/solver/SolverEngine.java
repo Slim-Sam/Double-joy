@@ -3210,6 +3210,43 @@ public final class SolverEngine {
     /** Диагностика руки (только харнесс): печатает геометрию слотов и классы срезов. */
     public static boolean TRAY_DEBUG = false;
 
+    /** F9b: bgPurple фона (как в маске чипов, см. строку с bgPurple); только для трея руки. */
+    static boolean isTrayBgPurple(int hc, int sc, int vc) {
+        return hc >= 120 && hc <= 140 && sc >= 55 && sc < 150 && vc >= 135 && vc <= 215;
+    }
+
+    /**
+     * F9b: маска трея = chipMask без фона, только в полосе рук [y0,y1).
+     * Сама chipMask (пороги масок) не меняется: фон фиолетового пола
+     * в тёплой теме проходит chipMask (hc>=32) и давал фантомную фишку на пустом слоте.
+     */
+    static byte[] buildTrayChipMask(byte[] chipMask, int[] hsvH, int[] hsvS, int[] hsvV, int W, int y0, int y1) {
+        byte[] t = chipMask.clone();
+        for (int y = Math.max(0, y0); y < y1; y++) {
+            for (int x = 0; x < W; x++) {
+                int i = y * W + x;
+                if (t[i] != 0 && isTrayBgPurple(hsvH[i], hsvS[i], hsvV[i])) t[i] = 0;
+            }
+        }
+        return t;
+    }
+
+    /** F9b: доля фоновых пикселей в окне верхней грани слота (пусто, если больше порога). */
+    static double trayBgFraction(int[] hsvH, int[] hsvS, int[] hsvV, int W, int H, int x0, int x1, int y0, int y1) {
+        int n = 0, bg = 0;
+        for (int y = Math.max(0, y0); y < Math.min(H, y1); y++) {
+            for (int x = Math.max(0, x0); x < Math.min(W, x1); x++) {
+                int i = y * W + x;
+                n++;
+                if (isTrayBgPurple(hsvH[i], hsvS[i], hsvV[i])) bg++;
+            }
+        }
+        return n == 0 ? 1.0 : (double) bg / n;
+    }
+
+    /** F9b: порог фона в окне верхней грани; выше — слот пуст. */
+    static final double TRAY_BG_EMPTY_FRAC = 0.35;
+
     /**
      * F10: слои клетки, известной серверу, при утверждении сверки.
      *  - вижн пуст, сервер занят — занятость и слои сервера сохраняются;
@@ -4056,6 +4093,8 @@ public final class SolverEngine {
         int handY1 = foundValleyY > 0 ? foundValleyY : Math.min(gameBotY - 2, gameTopY + (int) Math.round(0.865 * gameH));
 
         double traySpanPx = (isWarmTheme ? 0.214 : 0.255) * W;
+        handY1 = Math.min(handY1, handY0 + (int) Math.round(0.13 * H));
+        byte[] trayChip = buildTrayChipMask(trayChip, hsvH, hsvS, hsvV, W, handY0, handY1);
         double[] slotNomXs = {0.5 * W - traySpanPx, 0.5 * W, 0.5 * W + traySpanPx};
         boolean[] slotAct = new boolean[3];
         double[] slotSx = {slotNomXs[0], slotNomXs[1], slotNomXs[2]};
@@ -4066,7 +4105,7 @@ public final class SolverEngine {
 
         // Segment horizontal X-columns in [handY0 .. handY1] with full support for 1, 2, or 3 centered/shifted stacks
         boolean[] anySegFoundBox = new boolean[1];
-        int[][] slotWin = segmentAndAssignHandTraySlots(chipMask, W, handY0, handY1, traySpanPx, slotNomXs, anySegFoundBox);
+        int[][] slotWin = segmentAndAssignHandTraySlots(trayChip, W, handY0, handY1, traySpanPx, slotNomXs, anySegFoundBox);
 
         for (int i = 0; i < 3; i++) {
             int xl, xr;
@@ -4088,7 +4127,7 @@ public final class SolverEngine {
                 int rowCnt = 0;
                 int rMinX = W, rMaxX = -1;
                 for (int x = xl; x < xr; x++) {
-                    if (chipMask[y * W + x] != 0) {
+                    if (trayChip[y * W + x] != 0) {
                         pixCnt++;
                         rowCnt++;
                         if (x < rMinX) rMinX = x;
@@ -4111,10 +4150,11 @@ public final class SolverEngine {
             List<Integer> actR = new ArrayList<>();
             for (int y = handY0; y < handY1; y++) {
                 int cnt = 0;
-                for (int x = fcL; x < fcR; x++) if (chipMask[y * W + x] != 0) cnt++;
+                for (int x = fcL; x < fcR; x++) if (trayChip[y * W + x] != 0) cnt++;
                 if ((double) cnt / Math.max(1, fcR - fcL) >= 0.42) actR.add(y);
             }
             if (actR.size() < 6) continue;
+            if (trayBgFraction(hsvH, hsvS, hsvV, W, H, fcL, fcR, actR.get(0), actR.get(0) + (int) Math.round(0.55 * wHand)) > TRAY_BG_EMPTY_FRAC) continue;
             slotAct[i] = true;
             slotSx[i] = sx;
             slotTopY[i] = actR.get(0);
@@ -4146,7 +4186,7 @@ public final class SolverEngine {
                 for (int y = cy0H; y < cy1H; y++) {
                     for (int x = fcL; x < fcR; x++) {
                         int idx = y * W + x;
-                        if (chipMask[idx] != 0 && !isCapGlyphPixel(hsvS[idx], hsvV[idx])) {
+                        if (trayChip[idx] != 0 && !isCapGlyphPixel(hsvS[idx], hsvV[idx])) {
                             int c = px[idx];
                             cRs.add((c >> 16) & 0xFF); cGs.add((c >> 8) & 0xFF); cBs.add(c & 0xFF);
                         }
@@ -4175,7 +4215,7 @@ public final class SolverEngine {
                                 if (pxi < 0 || pxi >= W) continue;
                                 double yFl = floorY - Math.max(0.0, Math.abs(dx) - hFlatHw) * hSlope;
                                 int pyi = (int) Math.round(yFl - (k + subOff) * hSlice);
-                                if (pyi >= 0 && pyi < H && chipMask[pyi * W + pxi] != 0 && hsvV[pyi * W + pxi] >= 102) {
+                                if (pyi >= 0 && pyi < H && trayChip[pyi * W + pxi] != 0 && hsvV[pyi * W + pxi] >= 102) {
                                     int c = px[pyi * W + pxi];
                                     int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
                                     oRs.add(r); oGs.add(g); oBs.add(b);
@@ -5103,6 +5143,8 @@ public final class SolverEngine {
             }
             handY1 = foundValleyY > 0 ? foundValleyY : Math.min(gameBotY - 2, (int) Math.round(0.865 * gameBotY));
             traySpanPx = (isWarmTheme ? 0.214 : 0.255) * W;
+            handY1 = Math.min(handY1, handY0 + (int) Math.round(0.13 * H));
+            byte[] trayChip = buildTrayChipMask(trayChip, hsvH, hsvS, hsvV, W, handY0, handY1);
         }
 
         double[] slotNomXs = {0.5 * W - traySpanPx, 0.5 * W, 0.5 * W + traySpanPx};
@@ -5116,7 +5158,7 @@ public final class SolverEngine {
 
         boolean[] anySegFoundFull = new boolean[1];
         int[][] slotWinFull = (userCalib == null)
-                ? segmentAndAssignHandTraySlots(chipMask, W, handY0, handY1, traySpanPx, slotNomXs, anySegFoundFull)
+                ? segmentAndAssignHandTraySlots(trayChip, W, handY0, handY1, traySpanPx, slotNomXs, anySegFoundFull)
                 : new int[3][];
 
         for (int i = 0; i < 3; i++) {
@@ -5139,7 +5181,7 @@ public final class SolverEngine {
                 int rowCnt = 0;
                 int rMinX = W, rMaxX = -1;
                 for (int x = xl; x < xr; x++) {
-                    if (chipMask[y * W + x] != 0) {
+                    if (trayChip[y * W + x] != 0) {
                         pixCnt++;
                         rowCnt++;
                         if (x < rMinX) rMinX = x;
@@ -5162,10 +5204,11 @@ public final class SolverEngine {
             List<Integer> actR = new ArrayList<>();
             for (int y = handY0; y < handY1; y++) {
                 int cnt = 0;
-                for (int x = fcL; x < fcR; x++) if (chipMask[y * W + x] != 0) cnt++;
+                for (int x = fcL; x < fcR; x++) if (trayChip[y * W + x] != 0) cnt++;
                 if ((double) cnt / Math.max(1, fcR - fcL) >= 0.42) actR.add(y);
             }
             if (actR.size() < 6) continue;
+            if (trayBgFraction(hsvH, hsvS, hsvV, W, H, fcL, fcR, actR.get(0), actR.get(0) + (int) Math.round(0.55 * wHand)) > TRAY_BG_EMPTY_FRAC) continue;
             slotAct[i] = true;
             slotSx[i] = sx;
             slotW[i] = wHand;
@@ -5205,7 +5248,7 @@ public final class SolverEngine {
                 for (int y = cy0H; y < cy1H; y++) {
                     for (int x = fcL; x < fcR; x++) {
                         int idx = y * W + x;
-                        if (chipMask[idx] != 0 && !isCapGlyphPixel(hsvS[idx], hsvV[idx])) {
+                        if (trayChip[idx] != 0 && !isCapGlyphPixel(hsvS[idx], hsvV[idx])) {
                             int c = px[idx];
                             cRs.add((c >> 16) & 0xFF); cGs.add((c >> 8) & 0xFF); cBs.add(c & 0xFF);
                         }
@@ -5228,7 +5271,7 @@ public final class SolverEngine {
                                 if (pxi < 0 || pxi >= W) continue;
                                 double yFl = floorY - Math.max(0.0, Math.abs(dx) - hFlatHw) * hSlope;
                                 int pyi = (int) Math.round(yFl - (k + subOff) * hSlice);
-                                if (pyi >= 0 && pyi < H && chipMask[pyi * W + pxi] != 0 && hsvV[pyi * W + pxi] >= 102) {
+                                if (pyi >= 0 && pyi < H && trayChip[pyi * W + pxi] != 0 && hsvV[pyi * W + pxi] >= 102) {
                                     int c = px[pyi * W + pxi];
                                     int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
                                     oRs.add(r); oGs.add(g); oBs.add(b);
