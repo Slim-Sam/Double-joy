@@ -81,8 +81,12 @@ public final class TrafficState {
             long nowMs
     ) {
         if (newPassId > 0 && newPassId != passId) {
-            placeLog.clear();
-            handSlotBySeq.clear();
+            // 1.0.62 (1/4): первичная привязка pass (passId==0) НЕ стирает уже записанные PlaceReq
+            // (бой 140032: seq3 записан до первого battle-пакета, затем привязка снесла запись → ложный adopt)
+            if (passId != 0) {
+                placeLog.clear();
+                handSlotBySeq.clear();
+            }
             incomplete = (newMoveCounter > 0);
         } else if (newPassId == passId && newMoveCounter == 0 && moveCounter > 0) {
             // аудит: рестарт того же этапа (moveCounter сброшен на 0) — placeLog тоже чистим
