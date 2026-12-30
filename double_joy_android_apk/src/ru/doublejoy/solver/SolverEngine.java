@@ -6965,12 +6965,16 @@ public final class SolverEngine {
         // 1.0.71 (D71-4): баннер (тост) поверх клеток — клетки ненадёжны; кадр не применяем целиком
         int[] banner = detectBannerBand(px, workW, workH);
         if (banner != null && bvo.cellScPx > 0) {
+            // визуальная полоса тоста шире детектора (текст рвёт однотонность): расширяем до проверки перекрытия
+            int bandTopB = Math.max(0, banner[0] - (int) Math.round(0.03 * workH));
+            int bandBotB = Math.min(workH - 1, banner[1] + (int) Math.round(0.05 * workH));
             boolean bannerOverCell = false;
             for (StageCellCfg scItem : stgCfg.cells) {
                 int cidB = scItem.cellId;
                 double byB = bvo.cellCentreY[cidB];
                 if (byB <= 0) continue;
-                if (byB - 0.5 * bvo.cellScPx <= banner[1] && byB + 0.1 * bvo.cellScPx >= banner[0]) {
+                // span клетки по верху стопки (9 чипов ≈ 1.03·sc), низ — основание
+                if (byB - 1.3 * bvo.cellScPx <= bandBotB && byB + 0.1 * bvo.cellScPx >= bandTopB) {
                     bvo.unreliableCell[cidB] = true;
                     bannerOverCell = true;
                 }
