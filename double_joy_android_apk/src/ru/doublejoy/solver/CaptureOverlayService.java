@@ -3550,6 +3550,22 @@ public final class CaptureOverlayService extends Service {
     private int handledPlaceCount = 0;
     // F7(а): seq'ы, уже учтённые в плане (step-down или свежий solve); дубль seq не снимает второй шаг
     private final java.util.Set<Integer> consumedSeqs = new java.util.HashSet<>();
+    // 1.0.70 (D70-1): seq-ы замороженного трио (окно на момент его solve); пока не все обработаны — solve запрещён
+    private final java.util.Set<Integer> frozenTrioSeqs = new java.util.HashSet<>();
+    // 1.0.70 (D70-1 г): после baselineAdopt — один разрешённый пересчёт трио и новая заморозка
+    private boolean frozenRefreezeOnce = false;
+
+    /** 1.0.70 (D70-1): seq-ы окна из сигнатуры «passId:seq,seq,…». */
+    private static java.util.Set<Integer> parseTrioSeqs(String sig) {
+        java.util.Set<Integer> out = new java.util.HashSet<>();
+        if (sig == null) return out;
+        int colon = sig.indexOf(':');
+        if (colon < 0) return out;
+        for (String p : sig.substring(colon + 1).split(",")) {
+            try { out.add(Integer.parseInt(p.trim())); } catch (NumberFormatException ignored) {}
+        }
+        return out;
+    }
     // G2(а): seq записей placeLog, которые уже обработаны replay (применены или отвергнуты как невалидные)
     private final java.util.Set<Integer> replayHandledSeqs = new java.util.HashSet<>();
     private String lastBoardSource = "screen";
@@ -3726,6 +3742,9 @@ public final class CaptureOverlayService extends Service {
             if (e != null) { replayHandledSeqs.add(e.seq); consumedSeqs.add(e.seq); }
         }
         serverMergeLogged.clear();
+        // 1.0.70 (D70-1 г): доска заменена Сверкой — заморозка снимается, один разрешённый пересчёт трио
+        frozenTrioSeqs.clear();
+        frozenRefreezeOnce = (TrafficState.windowSize() == 3);
         if (TrafficState.windowSize() == 3) {
             lastSolvedWindowSig = TrafficState.windowSignature();
         }
@@ -3774,6 +3793,8 @@ public final class CaptureOverlayService extends Service {
         serverBaseAdopted = false;
         serverMergeLogged.clear();
         lastSolvedWindowSig = null;
+        frozenTrioSeqs.clear(); // 1.0.70 (D70-1 в)
+        frozenRefreezeOnce = false;
         handledPlaceCount = 0;
         consumedSeqs.clear();
     }
@@ -4156,6 +4177,8 @@ public final class CaptureOverlayService extends Service {
                 st.curScore = Math.max(0, scoreSnap);
                 st.lastPlan = null;
                 lastSolvedWindowSig = null; // M1: смена этапа — прежняя рука невалидна
+                frozenTrioSeqs.clear(); // 1.0.70 (D70-1 в)
+                frozenRefreezeOnce = false;
                 handledPlaceCount = 0;
                 consumedSeqs.clear();
                 changed = true;
@@ -4203,7 +4226,24 @@ public final class CaptureOverlayService extends Service {
                             List<TrafficState.PlaceLogEntry> placeSnap = TrafficState.snapshotPlaceLog();
                             if (windowEmpty) {
                                 handledPlaceCount = placeSnap.size(); // руки нет — шаги нечему снимать
+                                // 1.0.70 (D70-1 б): окно пусто — потерянные seq не держат план вечно
+                                frozenTrioSeqs.clear();
+                                frozenRefreezeOnce = false;
+                                lastSolvedWindowSig = null;
                                 return;
+                            }
+                            // 1.0.70 (D70-1): окно ушло на другую руку (ни один seq заморозки не в окне) — заморозка снимается
+                            java.util.Set<Integer> winSeqs = parseTrioSeqs(windowSigSnap);
+                            if (!frozenTrioSeqs.isEmpty() && java.util.Collections.disjoint(winSeqs, frozenTrioSeqs)) {
+                                frozenTrioSeqs.clear();
+                            }
+                            // 1.0.70 (D70-1 гейт): замороженное трио не досчитано — solve запрещён полностью (trioNew и replanAfterReplay)
+                            boolean frozenActive = !frozenTrioSeqs.isEmpty() && !replayHandledSeqs.containsAll(frozenTrioSeqs);
+                            if (frozenActive) {
+                                trioNew = false;
+                                replanAfterReplay = false;
+                            } else if (frozenRefreezeOnce && windowSizeSnap == 3) {
+                                trioNew = true; // 1.0.70 (D70-1 г): один разрешённый пересчёт после baselineAdopt
                             }
                             if (!st.sessionActive) {
                                 // 1.0.66 (п.1): до «Начать» план не считаем и решённость окна не помечаем
@@ -4222,14 +4262,32 @@ public final class CaptureOverlayService extends Service {
                                 logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
                                 lastSolvedWindowSig = windowSigSnap;
                                 handledPlaceCount = placeSnap.size(); // шаги этой руки уже учтены свежим планом
-                                consumedSeqs.clear();
-                                consumedSeqs.addAll(replayHandledSeqs); // только реально применённые replay ID
+                                if (trioNew) {
+                                    // 1.0.70 (D70-1 1): заморозка трио — seq окна на момент solve
+                                    frozenTrioSeqs.clear();
+                                    frozenTrioSeqs.addAll(winSeqs);
+                                    frozenRefreezeOnce = false;
+                                    consumedSeqs.clear();
+                                    for (Integer fs : frozenTrioSeqs) if (replayHandledSeqs.contains(fs)) consumedSeqs.add(fs);
+                                    StringBuilder fsb = new StringBuilder("[");
+                                    boolean fFirst = true;
+                                    for (Integer fs : new java.util.TreeSet<>(frozenTrioSeqs)) {
+                                        if (!fFirst) fsb.append(',');
+                                        fsb.append(fs);
+                                        fFirst = false;
+                                    }
+                                    fsb.append(']');
+                                    st.enqueueLogEvent("save", "ТРАФИК", "ПЛАН frozen trio seqs=" + fsb, null, false);
+                                } else {
+                                    consumedSeqs.clear();
+                                    consumedSeqs.addAll(replayHandledSeqs); // только реально применённые replay ID
+                                }
                             } else {
                                 // сжатие окна внутри руки: снимаем с текущего плана сделанные шаги
                                 boolean stepped = false;
                                 // G2(а): фильтр по consumedSeqs (seq), не по индексу — поздняя вставка не выпадает
                                 List<TrafficState.PlaceLogEntry> stepOrder = new ArrayList<>();
-                                for (TrafficState.PlaceLogEntry pe : placeSnap) if (pe != null && replayHandledSeqs.contains(pe.seq)) stepOrder.add(pe); // 1.0.62: step-down только по применённым replay записям
+                                for (TrafficState.PlaceLogEntry pe : placeSnap) if (pe != null && frozenTrioSeqs.contains(pe.seq) && replayHandledSeqs.contains(pe.seq)) stepOrder.add(pe); // 1.0.70 (D70-1 3) // 1.0.62: step-down только по применённым replay записям
                                 // 1.0.62: порядок step-down = порядок прибытия (без сортировки по seq)
                                 for (int pi = 0; pi < stepOrder.size(); pi++) {
                                     TrafficState.PlaceLogEntry pr = stepOrder.get(pi);
