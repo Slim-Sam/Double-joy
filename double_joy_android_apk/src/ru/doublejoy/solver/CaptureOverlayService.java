@@ -3357,6 +3357,17 @@ public final class CaptureOverlayService extends Service {
             // F4: снимок ПОСЛЕ кладки и ДО пар — чтобы в логе отличить «src опустошён кладкой» от «src пуст при паре»
             SolverEngine.CellState[] afterPlace = logMerges ? SolverEngine.cloneBoard(place.newCells) : null;
             List<SolverEngine.MergePairResult> mrs = SolverEngine.applyMergePairs(place.newCells, pr.mergeStr);
+            // 1.0.59 (Вариант B): исключения и счёт — только по реально затронутым dst-клеткам (+ целевая клетка)
+            List<Integer> touched = new ArrayList<>();
+            for (SolverEngine.MergePairResult mp : mrs) {
+                if (mp.applied && mp.to >= 1 && mp.to <= SolverEngine.MAX_POS_COUNT) {
+                    touched.add(mp.to);
+                }
+            }
+            if (pr.cellId >= 1 && pr.cellId <= SolverEngine.MAX_POS_COUNT && !touched.contains(pr.cellId)) {
+                touched.add(pr.cellId);
+            }
+            SolverEngine.resolveEliminationsOnTouched(place.newCells, touched, simScore, place);
             if (logMerges) {
                 StringBuilder appliedList = new StringBuilder();
                 // G5-3: src до кладки (из входной доски), счёт до→после, режим (auto = полная симуляция)

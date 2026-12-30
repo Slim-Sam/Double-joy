@@ -740,13 +740,12 @@ public final class SolverEngine {
     }
 
     /**
-     * G2(б): кладка при непустом mergeStr. Счёт и исключения — из той же симуляции кладки
-     * (simulatePlaceCard на клоне), но доска возвращается ЧИСТОЙ: только карта на целевой клетке,
-     * без цепочки pickPerfectIter, которая вычищала клетку-источник до applyMergePairs.
+     * G2(б) / 1.0.59: чистая кладка при непустом mergeStr — карта кладётся без pickPerfectIter
+     * и без повторного прогона simulatePlaceCard. Счёт и исключения считаются после applyMergePairs
+     * через resolveEliminationsOnTouched(...) по реально затронутым dst-клеткам (+ целевая клетка).
      * Без mergeStr не вызывается (поведение simulatePlaceCard не меняется).
      */
     public static SimResult simulatePlaceCardClean(CellState[] board, List<Layer> cardLayers, int targetCid, int curScore) {
-        SimResult full = simulatePlaceCard(board, cardLayers, targetCid, curScore);
         SimResult res = new SimResult();
         CellState[] cells = cloneBoard(board);
         for (int i = 1; i <= MAX_POS_COUNT; i++) {
@@ -755,7 +754,7 @@ public final class SolverEngine {
             if (c.lockScore > 0 && curScore >= c.lockScore) c.lockScore = 0;
             if (c.lockCardScore > 0 && curScore >= c.lockCardScore) c.lockCardScore = 0;
         }
-        if (!full.valid || targetCid < 1 || targetCid > MAX_POS_COUNT || cardLayers == null || cardLayers.isEmpty()) {
+        if (targetCid < 1 || targetCid > MAX_POS_COUNT || cardLayers == null || cardLayers.isEmpty()) {
             res.newCells = cells;
             res.finalScore = curScore;
             return res;
@@ -770,13 +769,84 @@ public final class SolverEngine {
         target.normalize();
         res.valid = true;
         res.newCells = cells;
-        res.finalScore = full.finalScore;
-        res.gainedScore = full.gainedScore;
-        res.comboBonusScore = full.comboBonusScore;
-        res.totalEliminations = full.totalEliminations;
-        res.blocksEliminated = full.blocksEliminated;
-        res.unlockedCells = full.unlockedCells;
+        res.finalScore = curScore;
+        res.gainedScore = 0;
         return res;
+    }
+
+    /**
+     * 1.0.59 (Вариант B): после applyMergePairs разрешает исключения и начисляет счёт/комбо
+     * по затронутым dst-клеткам (+ целевая клетка) в переданном порядке, не запуская
+     * произвольные слияния getSameColorAdj вне серверного mergeStr.
+     */
+    public static void resolveEliminationsOnTouched(
+            CellState[] cells, List<Integer> touchedCellIds, int curScore, SimResult res) {
+        if (cells == null || res == null || touchedCellIds == null || touchedCellIds.isEmpty()) return;
+        int score = curScore;
+        int comboBonus = 0;
+        int comboNum = 0;
+        int playedCombo = 0;
+        int totalElims = 0;
+        int blocksElim = 0;
+        java.util.LinkedHashSet<Integer> order = new java.util.LinkedHashSet<>();
+        for (Integer cid : touchedCellIds) {
+            if (cid != null && cid >= 1 && cid <= MAX_POS_COUNT) order.add(cid);
+        }
+        int safety = 0;
+        while (safety++ < 500) {
+            List<CellState> elimList = new ArrayList<>();
+            for (Integer cid : order) {
+                CellState c = cells[cid];
+                if (c != null && c.exist == 1 && !c.isLocked() && c.topCount() >= ELIMINATE_NUM) {
+                    elimList.add(c);
+                }
+            }
+            if (elimList.isEmpty()) break;
+
+            int waveBase = 0;
+            for (CellState ec : elimList) {
+                int cnt = ec.topCount();
+                ec.layers.remove(ec.layers.size() - 1);
+                waveBase += cnt;
+                blocksElim += cnt;
+                totalElims++;
+                comboNum++;
+            }
+            int waveCombo = 0;
+            int realCombo = comboNum - 1;
+            if (realCombo >= 1) {
+                if (realCombo <= 6) {
+                    int inc = getComboTotal(realCombo) - getComboTotal(playedCombo);
+                    if (inc > 0) waveCombo += inc;
+                    playedCombo = realCombo;
+                } else {
+                    waveCombo += getComboTotal(6);
+                    playedCombo = 6;
+                }
+            }
+            comboBonus += waveCombo;
+            score += waveBase + waveCombo;
+
+            for (int cid = 1; cid <= MAX_POS_COUNT; cid++) {
+                CellState c = cells[cid];
+                if (c == null || c.exist != 1) continue;
+                boolean unl = false;
+                if (c.lockScore > 0 && score >= c.lockScore) {
+                    c.lockScore = 0;
+                    unl = true;
+                }
+                if (c.lockCardScore > 0 && score >= c.lockCardScore) {
+                    c.lockCardScore = 0;
+                    unl = true;
+                }
+                if (unl && !res.unlockedCells.contains(cid)) res.unlockedCells.add(cid);
+            }
+        }
+        res.finalScore = score;
+        res.gainedScore = score - curScore;
+        res.comboBonusScore = comboBonus;
+        res.totalEliminations = totalElims;
+        res.blocksEliminated = blocksElim;
     }
 
     public static SimResult simulatePlaceCard(CellState[] board, List<Layer> cardLayers, int targetCid, int curScore) {
