@@ -3647,10 +3647,10 @@ public final class CaptureOverlayService extends Service {
         if (tail == null) return false;
         int tailScore = st.curScore;
         int tailApplied = 0;
-        // Аудит v2.1 (Ф1): watermark двигается ТОЛЬКО при коммите хвоста (счёт сошёлся) —
-        // при рассинхрон он не трогается, ходы перепроверяются следующим пакетом.
-        int committedSeq = Math.max(serverReplaySeq, serverBaseSeq);
-        // 1.0.59: хвост replay строго по возрастанию seq (PlaceReq приходят не по порядку)
+        // 1.0.61 (1/3): строгий непрерывный префикс хвоста — обрабатываем ТОЛЬКО ожидаемый seq.
+        // Запись без слоёв или с невалидной кладкой = стоп хвоста (к более новым seq не идём).
+        // Watermark двигается только по непрерывному префиксу; seq < ожидаемого не применяются повторно.
+        int nextExpected = Math.max(serverReplaySeq, serverBaseSeq) + 1;
         List<TrafficState.PlaceLogEntry> tailBySeq = new ArrayList<>();
         java.util.Set<Integer> presentInSnap = new java.util.HashSet<>();
         for (TrafficState.PlaceLogEntry pe : placeLogSnap) {
@@ -3661,19 +3661,18 @@ public final class CaptureOverlayService extends Service {
         }
         tailBySeq.sort((x, y) -> Integer.compare(x.seq, y.seq));
         List<Integer> tailOrderLog = new ArrayList<>(); // G5-2
-        List<Integer> tailAttempted = new ArrayList<>(); // 1.0.60 F1: все seq хвоста с layers (applied или нет)
-        boolean lostSkipped = false; // 1.0.60 F4: был пропущен потерянный seq
+        List<Integer> tailAttempted = new ArrayList<>(); // F1: seq хвоста, применённые в этом проходе
+        boolean lostSkipped = false; // 1.0.60 F4: был пропущен ОТСУТСТВУЮЩИЙ seq
         for (TrafficState.PlaceLogEntry pr : tailBySeq) {
-            if (pr == null || pr.seq <= Math.max(serverReplaySeq, serverBaseSeq)) continue;
-            // 1.0.59 (gap-wait): при wm > 0 не коммитим хвост через дырку в seq,
-            // пока пропущенный seq отсутствует и в placeLogSnap, и в replayHandledSeqs.
-            if (pr.seq > committedSeq + 1) {
+            if (pr.seq < nextExpected) continue; // уже учтён: база, дубль или применён
+            if (pr.seq > nextExpected) {
+                // gap-wait (1.0.59) + F4: эскейпятся только ОТСУТСТВУЮЩИЕ seq; присутствующий seq не скипаем
                 List<Integer> missing = new ArrayList<>();
-                for (int s = committedSeq + 1; s < pr.seq; s++) {
+                for (int s = nextExpected; s < pr.seq; s++) {
                     if (!presentInSnap.contains(s) && !replayHandledSeqs.contains(s)) missing.add(s);
                 }
                 if (!missing.isEmpty()) {
-                    // 1.0.60 F4: потерянный seq не ждём вечно — ≥5 с отсутствия или ≥3 более новых уже пришли
+                    // потерянный seq не ждём вечно — ≥5 с отсутствия или ≥3 более новых уже пришли
                     long nowGap = System.currentTimeMillis();
                     boolean allLost = true;
                     for (int s : missing) {
@@ -3697,6 +3696,11 @@ public final class CaptureOverlayService extends Service {
                         st.enqueueLogEvent("save", "ТРАФИК", "gap seq=" + s + " lost, skipped", null, false);
                     }
                 }
+                nextExpected = pr.seq;
+            }
+            if (replayHandledSeqs.contains(pr.seq)) { // уже в доске (полный replay / adopt / прошлый хвост)
+                nextExpected = pr.seq + 1;
+                continue;
             }
             List<SolverEngine.Layer> layers = (pr.layers != null && !pr.layers.isEmpty()) ? pr.layers : null;
             if (layers == null) {
@@ -3705,29 +3709,35 @@ public final class CaptureOverlayService extends Service {
                     layers = he.layers;
                 }
             }
-            if (layers == null) continue;
+            if (layers == null) {
+                st.enqueueLogEvent("save", "ТРАФИК", "REPLAY seq=" + pr.seq + " blocked: noLayers", null, false);
+                break;
+            }
             tailAttempted.add(pr.seq);
             SolverEngine.SimResult sr = applyServerMergeAndPlace(st, tail, pr, layers, tailScore, true);
-            if (sr != null && sr.valid && sr.newCells != null) {
-                tail = sr.newCells;
-                tailScore = sr.finalScore;
-                tailApplied++;
-                committedSeq = Math.max(committedSeq, pr.seq);
-                tailOrderLog.add(pr.seq);
+            if (sr == null || !sr.valid || sr.newCells == null) {
+                st.enqueueLogEvent("save", "ТРАФИК", "REPLAY seq=" + pr.seq + " blocked: invalidPlace", null, false);
+                break;
             }
+            tail = sr.newCells;
+            tailScore = sr.finalScore;
+            tailApplied++;
+            tailOrderLog.add(pr.seq);
+            nextExpected = pr.seq + 1;
         }
+        int committedSeq = nextExpected - 1; // непрерывный префикс: всё до первого стопа включительно
         if (tailApplied > 0 && (TrafficState.score < 0 || tailScore == TrafficState.score)) {
             st.cells = tail;
             st.curScore = Math.max(0, tailScore);
             serverReplaySeq = committedSeq;
-            // 1.0.60 F1: закоммиченные seq хвоста учтены в replayHandledSeqs — иначе ложный lateSeq на следующем тике
+            // F1: закоммиченные seq хвоста учтены в replayHandledSeqs — иначе ложный lateSeq на следующем тике
             for (int s : tailAttempted) if (s <= committedSeq) replayHandledSeqs.add(s);
             logReplay(st, "tail", tailApplied, TrafficState.moveCounter, wmBeforeLog, committedSeq, tailScore, true, tailOrderLog);
             TrafficState.incomplete = false;
             return true;
         }
         if (lostSkipped) {
-            // 1.0.60 F4: после пропуска потерянного seq гейт не сошёлся — база с экрана переякоривается на текущий хвост
+            // F4: после пропуска потерянного seq гейт не сошёлся — база с экрана переякоривается на текущий хвост
             int maxPresent = 0;
             for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null && pe.seq > maxPresent) maxPresent = pe.seq;
             serverBaseSeq = maxPresent;
