@@ -6881,6 +6881,9 @@ public final class SolverEngine {
         int segTop = -1, segBot = -1;
         boolean ok = false;
         String reason = "";
+        double wHand = 0, h1h = 0, ph = 0, slotTopY = 0, floorY = 0;  // для калибровки TRAY_COL
+        int span = -1;
+        long predicted = -1;
         final List<int[]> runs = new ArrayList<>();          // {colour, h} сверху вниз (после merge)
         final List<int[]> layersTopFirst = new ArrayList<>(); // {colour, count} сверху вниз
     }
@@ -6897,15 +6900,31 @@ public final class SolverEngine {
     static HandColumn handColumnLayers(int[] px, int W, int H, double sx, double slotTopY, double floorY,
                                        double wHand, int sid) {
         HandColumn hc = handColumnLayersImpl(px, W, H, sx, slotTopY, floorY, wHand, sid);
-        if (!hc.ok && TRAY_DEBUG) System.out.println("TRAY_COL sid=" + sid + " fallback срезы: " + hc.reason);
+        if (TRAY_DEBUG) {
+            StringBuilder rs = new StringBuilder();
+            for (int[] r : hc.runs) rs.append(r[0]).append('x').append(r[1]).append(' ');
+            StringBuilder ls = new StringBuilder();
+            for (int[] l : hc.layersTopFirst) ls.append(l[0]).append('x').append(l[1]).append(' ');
+            System.out.println("TRAY_COL sid=" + sid + (hc.ok ? " ok" : " fallback(" + hc.reason + ")")
+                    + " seg=[" + hc.segTop + "," + hc.segBot + "] span=" + hc.span
+                    + " pred=" + hc.predicted + " runs=[" + rs.toString().trim() + "]"
+                    + " layers(top-first)=[" + ls.toString().trim() + "]"
+                    + " wHand=" + String.format(java.util.Locale.ROOT, "%.1f", hc.wHand)
+                    + " H1h=" + String.format(java.util.Locale.ROOT, "%.1f", hc.h1h)
+                    + " ph=" + String.format(java.util.Locale.ROOT, "%.2f", hc.ph)
+                    + " slotTopY=" + String.format(java.util.Locale.ROOT, "%.1f", hc.slotTopY)
+                    + " floorY=" + String.format(java.util.Locale.ROOT, "%.1f", hc.floorY));
+        }
         return hc;
     }
 
     private static HandColumn handColumnLayersImpl(int[] px, int W, int H, double sx, double slotTopY, double floorY,
                                                    double wHand, int sid) {
         HandColumn hc = new HandColumn();
+        hc.wHand = wHand; hc.slotTopY = slotTopY; hc.floorY = floorY;
         if (!(wHand > 0)) { hc.reason = "wHand"; return hc; }
         double H1h = 0.7415 * wHand, ph = 0.0556 * wHand;
+        hc.h1h = H1h; hc.ph = ph;
         double half = 0.32 * wHand;
         int yLo = Math.max(0, (int) Math.rint(slotTopY - 0.2 * wHand));
         int yHi = Math.min(H - 1, (int) Math.rint(floorY + 0.1 * wHand));
@@ -7002,20 +7021,13 @@ public final class SolverEngine {
             predicted += (idx == 0) ? H1h + (k - 1) * ph : k * ph;
         }
         int span = hc.segBot - hc.segTop + 1;
+        hc.span = span; hc.predicted = Math.round(predicted);
         if (Math.abs(predicted - span) > 1.5 * ph) {
             hc.layersTopFirst.clear();
             hc.reason = "спан " + span + " ≠ предсказанный " + Math.round(predicted);
             return hc;
         }
         hc.ok = true;
-        if (TRAY_DEBUG) {
-            StringBuilder rs = new StringBuilder();
-            for (int[] r : hc.runs) rs.append(r[0]).append("x").append(r[1]).append(' ');
-            StringBuilder ls = new StringBuilder();
-            for (int[] l : hc.layersTopFirst) ls.append(l[0]).append("x").append(l[1]).append(' ');
-            System.out.println("TRAY_COL sid=" + sid + " seg=[" + hc.segTop + "," + hc.segBot + "] span=" + span
-                    + " runs=[" + rs.toString().trim() + "] layers(top-first)=[" + ls.toString().trim() + "]");
-        }
         return hc;
     }
 
