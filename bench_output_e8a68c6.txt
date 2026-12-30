@@ -2,24 +2,24 @@
 BenchMain — Double-joy SolverEngine (gameId=2)
 position           | mode     | time_ms |  budget | timeout |   nodes |   dedup | predLen | brkIdx | finalScore | best_move_sig               
 ------------------------------------------------------------------------------------------------------------------------------------------
-P1_stage2_open     | fast     |     176 |     250 |      no |    2092 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
-P1_stage2_open     | balanced |     406 |     600 |      no |    3547 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
-P1_stage2_open     | survival |     313 |     900 |      no |    4327 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
-P1_stage2_open     | deep     |     245 |    1400 |      no |    5887 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
-P2_stage4_mid      | fast     |      65 |     250 |      no |     891 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->3         
-P2_stage4_mid      | balanced |     237 |     600 |      no |    1627 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->3         
-P2_stage4_mid      | survival |     301 |     900 |      no |    1949 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->6         
-P2_stage4_mid      | deep     |     243 |    1400 |      no |    1949 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->6         
-P3_stage7_tight    | fast     |      44 |     250 |      no |     459 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
-P3_stage7_tight    | balanced |     160 |     600 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
-P3_stage7_tight    | survival |     167 |     900 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
-P3_stage7_tight    | deep     |     271 |    1400 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
-P4_stage7_vtight   | fast     |      97 |     250 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
-P4_stage7_vtight   | balanced |     281 |     600 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
-P4_stage7_vtight   | survival |     156 |     900 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
-P4_stage7_vtight   | deep     |      32 |    1400 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P1_stage2_open     | fast     |     142 |     250 |      no |    2092 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
+P1_stage2_open     | balanced |     440 |     600 |      no |    3547 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
+P1_stage2_open     | survival |     272 |     900 |      no |    4327 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
+P1_stage2_open     | deep     |     161 |    1400 |      no |    5887 |     630 |       6 |     -1 |         22 | s1->3,s3->17,s2->9          
+P2_stage4_mid      | fast     |      89 |     250 |      no |     891 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->3         
+P2_stage4_mid      | balanced |     452 |     600 |      no |    1627 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->3         
+P2_stage4_mid      | survival |     199 |     900 |      no |    1949 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->6         
+P2_stage4_mid      | deep     |     205 |    1400 |      no |    1949 |     217 |       0 |      0 |         95 | s2->10,s3->14,s1->6         
+P3_stage7_tight    | fast     |      40 |     250 |      no |     459 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | balanced |     129 |     600 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | survival |     160 |     900 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | deep     |     131 |    1400 |      no |     627 |      87 |       0 |      0 |        201 | s1->13,s2->10,s3->19        
+P4_stage7_vtight   | fast     |      31 |     250 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | balanced |      81 |     600 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | survival |      81 |     900 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | deep     |      84 |    1400 |      no |     172 |      36 |       0 |      0 |        320 | s3->16,s1->15,s2->9         
 --------------------------------------------------------------------------------------------------------
-TOTAL_MS=3194
+TOTAL_MS=2697
 ========================================================================================================
 HEAD_SHA=e8a68c69fd2c0118791e8096de1511935e4ab753
 WINDOW_WAITS after PlaceResp#1: slots=2 seqs=[7, 9]
