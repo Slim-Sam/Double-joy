@@ -188,6 +188,7 @@ public final class CaptureOverlayService extends Service {
 
         sActiveService = this;
         AppState st = AppState.get();
+        st.lastPlan = null; // G4(а): старт сервиса — старые метки (кольца) не переживают сессию
         st.ensureInitialized(getApplicationContext());
         loadOverlayPrefs(st);
         updateScreenMetrics();
@@ -3442,6 +3443,7 @@ public final class CaptureOverlayService extends Service {
                 st.cells = fresh;
                 TrafficState.incomplete = false;
                 serverFirstPassId = TrafficState.passId;
+                AppState.get().lastPlan = null; // G4(а): новый pass — прежний план невалиден
                 serverReplaySeq = 0;
                 serverBaseAdopted = false;
                 serverMergeLogged.clear();
@@ -3459,6 +3461,7 @@ public final class CaptureOverlayService extends Service {
         // аудит v2 (server-first): новый passId — состояние replay'а сбрасывается
         if (TrafficState.passId != serverFirstPassId) {
             serverFirstPassId = TrafficState.passId;
+            st.lastPlan = null; // G4(а): смена passId на том же этапе — старые кольца не живут
             serverReplaySeq = 0;
             serverBaseAdopted = false;
             serverMergeLogged.clear();
@@ -3729,9 +3732,14 @@ public final class CaptureOverlayService extends Service {
                                     TrafficState.PlaceLogEntry pr = placeSnap.get(pi);
                                     if (pr == null || st.lastPlan == null) continue;
                                     if (!consumedSeqs.add(pr.seq)) continue; // F7(а): дубль seq — шаг уже снят
-                                    if (SolverEngine.applyPlacedStepDown(st.lastPlan, pr.slotId, pr.layers)) {
+                                    boolean removedHere = SolverEngine.applyPlacedStepDown(st.lastPlan, pr.slotId, pr.layers);
+                                    if (removedHere) {
                                         stepped = true;
                                     }
+                                    st.enqueueLogEvent("save", "ТРАФИК", "step-down seq=" + pr.seq
+                                            + " slot=" + pr.slotId + " removed=" + removedHere
+                                            + " осталось=" + (st.lastPlan.steps != null ? st.lastPlan.steps.size() : 0),
+                                            null, false);
                                 }
                                 handledPlaceCount = placeSnap.size();
                                 if (!stepped) {
@@ -3798,6 +3806,7 @@ public final class CaptureOverlayService extends Service {
     }
 
     private void stopTrafficCapture() {
+        AppState.get().lastPlan = null; // G4(а): стоп захвата — план и метки сбрасываются
         trafficStarted = false;
         ru.snowy.traptest.GateDecoder.setCardMasterListener(null);
         TrafficState.markStopped();
