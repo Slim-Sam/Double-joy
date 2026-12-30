@@ -2386,9 +2386,9 @@ public final class CaptureOverlayService extends Service {
             for (int i = 0; i < 3; i++) slotOrder[i] = ord.get(i);
         }
 
-        // 1.0.66 (п.3): карточки — из того же waits-источника, что у последнего solve (не из экранных st.waits)
-        Map<Integer, List<SolverEngine.Layer>> panelWaits = (st.sessionActive && st.lastSolveWaits != null)
-                ? st.lastSolveWaits : st.waits;
+        // 1.0.67 (D67-2а): карточки — только из waits последнего solve; без solve или вне сессии — пусто (фантомов нет)
+        Map<Integer, List<SolverEngine.Layer>> panelWaits = new HashMap<>();
+        if (st.sessionActive && st.lastSolveWaits != null) panelWaits = st.lastSolveWaits;
         int rowW = Math.max(sdp(180), targetWidthPx - dp(10));
         LinearLayout cardsRow = new LinearLayout(this);
         cardsRow.setOrientation(LinearLayout.HORIZONTAL);
