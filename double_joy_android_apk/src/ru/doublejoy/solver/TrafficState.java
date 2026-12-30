@@ -30,6 +30,7 @@ public final class TrafficState {
         public final long tsMs;
         public final List<SolverEngine.Layer> layers;
         public final int slotId; // M1.1: позиция руки в окне (1..3) В МОМЕНТ PlaceReq; 0 = не определена
+        public final boolean slotFromMap; // G5-6: слот взят из карты handSlotBySeq (а не из индекса окна)
 
         public PlaceLogEntry(int seq, int cellId, String mergeStr, long tsMs) {
             this(seq, cellId, mergeStr, tsMs, null, 0);
@@ -40,6 +41,11 @@ public final class TrafficState {
         }
 
         public PlaceLogEntry(int seq, int cellId, String mergeStr, long tsMs, List<SolverEngine.Layer> layers, int slotId) {
+            this(seq, cellId, mergeStr, tsMs, layers, slotId, false);
+        }
+
+        public PlaceLogEntry(int seq, int cellId, String mergeStr, long tsMs, List<SolverEngine.Layer> layers, int slotId, boolean slotFromMap) {
+            this.slotFromMap = slotFromMap;
             this.seq = seq;
             this.cellId = cellId;
             this.mergeStr = mergeStr != null ? mergeStr : "";
@@ -123,7 +129,7 @@ public final class TrafficState {
                 capturedLayers = new ArrayList<>(he.layers);
             }
         }
-        placeLog.add(new PlaceLogEntry(seq, cellId, mergeStr, nowMs, capturedLayers, slotId));
+        placeLog.add(new PlaceLogEntry(seq, cellId, mergeStr, nowMs, capturedLayers, slotId, mappedSlot != null));
         tsMs = nowMs;
         updateSeq++;
     }

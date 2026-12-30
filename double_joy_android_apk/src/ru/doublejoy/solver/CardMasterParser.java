@@ -224,8 +224,19 @@ public final class CardMasterParser {
             List<TrafficState.PlaceLogEntry> snap = TrafficState.snapshotPlaceLog();
             if (TrafficState.updateSeq != prevSeq && !snap.isEmpty()) {
                 TrafficState.PlaceLogEntry last = snap.get(snap.size() - 1);
+                // G5-6: при merge — seq окна руки на момент PlaceReq (PKT)
+                StringBuilder winSb = new StringBuilder();
+                if (!last.mergeStr.isEmpty() && TrafficState.window != null) {
+                    winSb.append(" win=[");
+                    for (int wi = 0; wi < TrafficState.window.size(); wi++) {
+                        TrafficState.HandEntry whe = TrafficState.window.get(wi);
+                        if (wi > 0) winSb.append(",");
+                        winSb.append(whe != null ? whe.seq : 0);
+                    }
+                    winSb.append("]");
+                }
                 return "PlaceReq seq" + last.seq + "->cell" + last.cellId
-                        + (last.mergeStr.isEmpty() ? "" : " merge=" + last.mergeStr);
+                        + (last.mergeStr.isEmpty() ? "" : " merge=" + last.mergeStr) + winSb;
             }
             return null;
         }

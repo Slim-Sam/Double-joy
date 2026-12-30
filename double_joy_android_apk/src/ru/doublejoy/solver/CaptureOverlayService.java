@@ -3816,13 +3816,26 @@ public final class CaptureOverlayService extends Service {
                                     TrafficState.PlaceLogEntry pr = stepOrder.get(pi);
                                     if (pr == null || st.lastPlan == null) continue;
                                     if (!consumedSeqs.add(pr.seq)) continue; // F7(а): дубль seq — шаг уже снят
-                                    boolean removedHere = SolverEngine.applyPlacedStepDown(st.lastPlan, pr.slotId, pr.layers);
+                                                    boolean removedHere = SolverEngine.applyPlacedStepDown(st.lastPlan, pr.slotId, pr.layers);
                                     if (removedHere) {
                                         stepped = true;
                                     }
-                                    st.enqueueLogEvent("save", "ТРАФИК", "step-down seq=" + pr.seq
-                                            + " slot=" + pr.slotId + " removed=" + removedHere
-                                            + " осталось=" + (st.lastPlan.steps != null ? st.lastPlan.steps.size() : 0),
+                                    // G5-6: STEPDOWN — seq, слот, источник слота, снят ли шаг, остаток плана, учтено seq
+                                    StringBuilder remSb = new StringBuilder("[");
+                                    if (st.lastPlan.steps != null) {
+                                        for (int ri = 0; ri < st.lastPlan.steps.size(); ri++) {
+                                            SolverEngine.StepMove rsm = st.lastPlan.steps.get(ri);
+                                            if (ri > 0) remSb.append(",");
+                                            remSb.append(rsm != null ? rsm.slotId : 0).append("->#")
+                                                    .append(rsm != null ? rsm.targetCellId : 0);
+                                        }
+                                    }
+                                    remSb.append("]");
+                                    st.enqueueLogEvent("save", "ТРАФИК", "STEPDOWN seq=" + pr.seq
+                                            + " slot=" + pr.slotId + " src=" + (pr.slotFromMap ? "map" : "window")
+                                            + " removed=" + removedHere
+                                            + " rem=" + remSb
+                                            + " consumed=" + consumedSeqs.size(),
                                             null, false);
                                 }
                                 handledPlaceCount = placeSnap.size();
