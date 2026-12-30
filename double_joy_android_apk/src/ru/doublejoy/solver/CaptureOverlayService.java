@@ -1355,6 +1355,7 @@ public final class CaptureOverlayService extends Service {
                         int initSc = Math.max(0, vo.detectedScore);
                         st.curScore = initSc;
                         st.cells = SolverEngine.createStageBoard(stages.get(st.stageNo), initSc);
+                        st.approxCells.clear(); // 1.0.68 D68-3
                         st.lastPlan = null;
                         AnalysisChannel.cancel();
                         st.causalHistory.clear();
@@ -1373,6 +1374,7 @@ public final class CaptureOverlayService extends Service {
                         SolverEngine.StageCfg curStg = stages.get(st.stageNo);
                         if (curStg != null) {
                             st.cells = SolverEngine.createStageBoard(curStg, 0);
+                            st.approxCells.clear(); // 1.0.68 D68-3
                         }
                         st.curScore = 0;
                         st.rotationDeg = 0;
@@ -1450,6 +1452,7 @@ public final class CaptureOverlayService extends Service {
 
                     if (st.cells == null) {
                         st.cells = SolverEngine.createStageBoard(stg, st.curScore);
+                        st.approxCells.clear(); // 1.0.68 D68-3
                     } else {
                         for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
                             SolverEngine.CellState cs = st.cells[cid];
@@ -3779,6 +3782,7 @@ public final class CaptureOverlayService extends Service {
                     }
                 }
                 st.cells = fresh;
+                st.approxCells.removeAll(trafficKnownCellIds()); // 1.0.68 D68-3: перезапись трафиком
                 TrafficState.incomplete = false;
                 serverFirstPassId = TrafficState.passId;
                 AppState.get().lastPlan = null; // G4(а): новый pass — прежний план невалиден
@@ -3844,6 +3848,7 @@ public final class CaptureOverlayService extends Service {
         if (!fullReject && applied > 0 && applied == moveCounter && scoreGate) {
             flushPendingMerges(st, pendingFull); // merge-события полного прохода — только после коммита
             st.cells = board;
+            st.approxCells.removeAll(trafficKnownCellIds()); // 1.0.68 D68-3: перезапись трафиком
             st.curScore = Math.max(0, simScore); // G2(г): счёт — из принятого replay
             logReplay(st, "full", applied, moveCounter, prevBase, moveCounter, simScore, true, appliedOrder);
             replayBaseMoveCount = moveCounter;
@@ -3891,6 +3896,8 @@ public final class CaptureOverlayService extends Service {
         for (TrafficState.HandEntry he : placedHandsSnap.values()) {
             if (he != null && he.cellId >= 1 && he.layers != null && !he.layers.isEmpty()) tailKnown.add(he.cellId);
         }
+        // 1.0.68 (D68-3): approx-клетки (adopt со скана) — не «известные трафику» на старте хвоста → попадают в suspect
+        tailKnown.removeAll(st.approxCells);
         // клетки, которых касались применённые хвостовые записи (кладка + стороны пар)
         java.util.TreeSet<Integer> tailTouched = new java.util.TreeSet<>();
         for (TrafficState.PlaceLogEntry pr : arrival) {
@@ -3920,6 +3927,7 @@ public final class CaptureOverlayService extends Service {
         if (!tailReject && tailApplied > 0 && replayBaseMoveCount + tailApplied == moveCounter && tailScoreOk) {
             flushPendingMerges(st, pendingTail); // merge-события хвоста — только после коммита
             st.cells = tail;
+            st.approxCells.removeAll(trafficKnownCellIds()); // 1.0.68 D68-3: перезапись трафиком
             st.curScore = Math.max(0, tailScore);
             logReplay(st, "tail", tailApplied, moveCounter, prevBase, moveCounter, tailScore, true, tailOrder);
             replayBaseMoveCount = moveCounter;

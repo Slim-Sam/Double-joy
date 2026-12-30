@@ -30,6 +30,8 @@ public final class AppState {
     public int rotationDeg = 0;
     /** 1.0.68 (D68-1): реальные W×H кадра, на котором откалибрована screenGeo (смена разрешения → detect). */
     public int geoScreenW = -1, geoScreenH = -1;
+    /** 1.0.68 (D68-3): клетки, заполненные со скана без трафика (adopt доски с экрана / approx forceExact). */
+    public final java.util.Set<Integer> approxCells = new java.util.HashSet<>();
     public String mode = "balanced";
     public SolverEngine.CellState[] cells;
     public Map<Integer, List<SolverEngine.Layer>> waits = new HashMap<>();
@@ -92,6 +94,7 @@ public final class AppState {
             SolverEngine.StageCfg stg = map.containsKey(stageNo) ? map.get(stageNo) : map.get(1);
             if (stg != null) {
                 cells = SolverEngine.createStageBoard(stg, curScore);
+                approxCells.clear(); // 1.0.68 D68-3
             }
         }
     }
@@ -116,6 +119,7 @@ public final class AppState {
         SolverEngine.StageCfg stg = map.get(stageNo);
         if (stg != null) {
             cells = SolverEngine.createStageBoard(stg, 0);
+            approxCells.clear(); // 1.0.68 D68-3
         }
         waits.put(1, new ArrayList<>());
         waits.put(2, new ArrayList<>());
@@ -318,6 +322,7 @@ public final class AppState {
         boolean trafficOk = traffic != null && !traffic.isEmpty();
         cs.layers.clear();
         if (d.gameLayers == null || d.gameLayers.isEmpty()) {
+            approxCells.remove(cid); // 1.0.68 D68-3
             // скан: клетка пуста — занятость подтверждает скан
             return trafficOk ? " (скан пусто, трафик не применён)" : "";
         }
@@ -334,6 +339,7 @@ public final class AppState {
                 lastApplyWarns.add("ADOPT scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=" + trafTotal);
             }
             cs.layers.addAll(traffic);
+            approxCells.remove(cid); // 1.0.68 D68-3: трафик перезаписал approx
             lastApplyTraffic++;
             return "";
         }
@@ -341,6 +347,7 @@ public final class AppState {
             lastApplyWarns.add("ADOPT scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=0");
         }
         for (SolverEngine.Layer l : d.gameLayers) cs.layers.add(l.copy());
+        approxCells.add(cid); // 1.0.68 D68-3: approx-ветка — клетка со скана без трафика
         lastApplyApprox++;
         return " (approx: скан-count без трафика)";
     }
@@ -394,6 +401,8 @@ public final class AppState {
                     for (SolverEngine.Layer l : d.gameLayers) {
                         cells[d.cellId].layers.add(l.copy());
                     }
+                    // 1.0.68 (D68-3): adopt занятой скан-клетки без трафика → approx
+                    if (cells[d.cellId].layers.isEmpty()) approxCells.remove(d.cellId); else approxCells.add(d.cellId);
                 }
                 cells[d.cellId].normalize();
                 String afterStr = SolverEngine.formatLayersPlain(cells[d.cellId].layers);
