@@ -3527,6 +3527,32 @@ public final class CaptureOverlayService extends Service {
                 + " applied=" + applied + " base=" + base + " moveCounter=" + moveCounter, null, false);
     }
 
+    /** 1.0.65 (п.2): клетки пар «a_b|c_d» (обе стороны); мусор пропускается. */
+    private static List<Integer> mergeCellIds(String mergeStr) {
+        List<Integer> out = new ArrayList<>();
+        if (mergeStr == null || mergeStr.trim().isEmpty()) return out;
+        for (String part : mergeStr.trim().split("\\|")) {
+            String[] ab = part.trim().split("_");
+            if (ab.length != 2) continue;
+            try {
+                out.add(Integer.parseInt(ab[0].trim()));
+                out.add(Integer.parseInt(ab[1].trim()));
+            } catch (NumberFormatException ignored) { }
+        }
+        return out;
+    }
+
+    /** 1.0.65 (п.2): touched минус known; пусто — «нет». */
+    private static String suspectList(java.util.Set<Integer> touched, java.util.Set<Integer> known) {
+        StringBuilder sb = new StringBuilder();
+        for (Integer cid : touched) {
+            if (cid == null || cid < 1 || cid > SolverEngine.MAX_POS_COUNT || known.contains(cid)) continue;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(cid);
+        }
+        return sb.length() == 0 ? "нет" : "[" + sb + "]";
+    }
+
     /** 1.0.64 (п.1): reject только при невалидной кладке — причина с занятой клеткой, не «mergeFail». */
     private static String replayRejectReason(TrafficState.PlaceLogEntry pr, SolverEngine.CellState[] board) {
         int cid = pr.cellId;
@@ -3736,6 +3762,16 @@ public final class CaptureOverlayService extends Service {
         for (TrafficState.PlaceLogEntry pe : arrival) if (!replayHandledSeqs.contains(pe.seq)) candidates++;
         List<Integer> tailOrder = new ArrayList<>();
         boolean tailReject = false;
+        // 1.0.65 (п.2): клетки, известные трафику (placement с слоями из трафика + placedHands) — для suspectScanOnly
+        java.util.Set<Integer> tailKnown = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry pe : arrival) {
+            if (pe != null && pe.cellId >= 1 && resolveReplayLayers(pe, placedHandsSnap) != null) tailKnown.add(pe.cellId);
+        }
+        for (TrafficState.HandEntry he : placedHandsSnap.values()) {
+            if (he != null && he.cellId >= 1 && he.layers != null && !he.layers.isEmpty()) tailKnown.add(he.cellId);
+        }
+        // клетки, которых касались применённые хвостовые записи (кладка + стороны пар)
+        java.util.TreeSet<Integer> tailTouched = new java.util.TreeSet<>();
         for (TrafficState.PlaceLogEntry pr : arrival) {
             if (replayHandledSeqs.contains(pr.seq)) continue;
             List<SolverEngine.Layer> layers = resolveReplayLayers(pr, placedHandsSnap);
@@ -3755,6 +3791,8 @@ public final class CaptureOverlayService extends Service {
             tailElimSum += sr.gainedScore - sr.comboBonusScore;
             tailComboSum += sr.comboBonusScore;
             tailOrder.add(pr.seq);
+            if (pr.cellId >= 1) tailTouched.add(pr.cellId);
+            tailTouched.addAll(mergeCellIds(pr.mergeStr));
         }
         int tailApplied = tailOrder.size();
         boolean tailScoreOk = (TrafficState.score < 0 || tailScore == TrafficState.score);
@@ -3792,7 +3830,7 @@ public final class CaptureOverlayService extends Service {
             // 1.0.64 (п.2): разбивка — база + слияния (0 по конструкции) + исключения + комбо = calc
             st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: score calc=" + tailScore + " vs traffic=" + TrafficState.score
                     + " | base=" + tailBase + " mergeScore=0 elimScore=" + tailElimSum + " combo=" + tailComboSum
-                    + " seqs=" + tailOrder, null, false);
+                    + " seqs=" + tailOrder + " suspectScanOnly=" + suspectList(tailTouched, tailKnown), null, false);
         }
         return false;
     }
