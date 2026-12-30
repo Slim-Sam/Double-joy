@@ -3065,7 +3065,9 @@ public final class CaptureOverlayService extends Service {
                     synchronized (st) {
                         boolean hadPending = st.pendingDiffResult != null;
                         int wmSv = replayBaseMoveCount, hSv = replayHandledSeqs.size();
-                        n = st.applySelectedPendingDiffs(getApplicationContext(), serverCoveredFromTraffic(), true);
+                        java.util.Set<Integer> covSv = serverCoveredFromTraffic();
+                        Map<Integer, List<SolverEngine.Layer>> trSv = trafficLayersByCell();
+                        n = st.applySelectedPendingDiffs(getApplicationContext(), covSv, true, trSv);
                         // F2: доска принята со скана — старые ходы трафика не переигрываются поверх неё (1.0.62: baseline-adopt)
                         if (hadPending) baselineAdoptAfterDiff();
                         if (hadPending) {
@@ -3081,7 +3083,9 @@ public final class CaptureOverlayService extends Service {
                                 }
                             }
                             // G5-4: SVERKA — что применено и что защищено (F10 серверные / G3 геометрия)
+                            for (String w : st.lastApplyWarns) st.enqueueLogEvent("save", "СВЕРКА", w, null, false);
                             st.enqueueLogEvent("save", "СВЕРКА", "SVERKA apply=" + n
+                                    + " traffic=" + st.lastApplyTraffic + " approx=" + st.lastApplyApprox
                                     + " skipServer=" + st.lastApplySkipServer
                                     + " skipGeo=" + st.lastApplySkipGeo
                                     + " selected=" + st.lastApplySelected + " changed=" + st.lastApplyChanged + " forceExact=1"
@@ -3431,6 +3435,20 @@ public final class CaptureOverlayService extends Service {
      * F10: клетки, известные серверу — клетка кладки и обе стороны слияний из placeLog,
      * плюс клетки рук из placedHands. Для них вижн-срез сливается, а не затирает слои.
      */
+    /** 1.0.63: трафиковые слои по клеткам — последняя применённая (replay) запись placeLog на клетку. */
+    private Map<Integer, List<SolverEngine.Layer>> trafficLayersByCell() {
+        Map<Integer, List<SolverEngine.Layer>> out = new java.util.HashMap<>();
+        for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {
+            if (pe == null || !replayHandledSeqs.contains(pe.seq)) continue;
+            if (pe.cellId < 1 || pe.cellId > SolverEngine.MAX_POS_COUNT) continue;
+            if (pe.layers == null || pe.layers.isEmpty()) continue;
+            List<SolverEngine.Layer> cp = new ArrayList<>();
+            for (SolverEngine.Layer l : pe.layers) if (l != null) cp.add(l.copy());
+            out.put(pe.cellId, cp);
+        }
+        return out;
+    }
+
     private java.util.Set<Integer> serverCoveredFromTraffic() {
         java.util.Set<Integer> out = new java.util.HashSet<>();
         for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {

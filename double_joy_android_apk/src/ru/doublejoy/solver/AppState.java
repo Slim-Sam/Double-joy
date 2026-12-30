@@ -267,10 +267,86 @@ public final class AppState {
     public int lastApplySelected = 0, lastApplyChanged = 0;
 
     public synchronized int applySelectedPendingDiffs(Context ctx, java.util.Set<Integer> serverCovered, boolean forceExactSelected) {
+        return applySelectedPendingDiffs(ctx, serverCovered, forceExactSelected, null);
+    }
+
+    /** 1.0.63: счётчики и WARN-строки forceExact (count берём из трафика, скан подтверждает занятость). */
+    public int lastApplyTraffic = 0, lastApplyApprox = 0;
+    public final List<String> lastApplyWarns = new ArrayList<>();
+
+    private static List<SolverEngine.Layer> copyLayers(List<SolverEngine.Layer> src) {
+        List<SolverEngine.Layer> out = new ArrayList<>();
+        if (src != null) for (SolverEngine.Layer l : src) if (l != null) out.add(l.copy());
+        return out;
+    }
+
+    private static int sumCount(List<SolverEngine.Layer> ls) {
+        int s = 0;
+        for (SolverEngine.Layer l : ls) s += l.count;
+        return s;
+    }
+
+    private static java.util.Set<Integer> colourSet(List<SolverEngine.Layer> ls) {
+        java.util.Set<Integer> out = new java.util.HashSet<>();
+        for (SolverEngine.Layer l : ls) out.add(l.colour);
+        return out;
+    }
+
+    /**
+     * 1.0.63 forceExact: слои клетки = трафиковые (для клеток replay — текущая модель, она собрана из трафика;
+     * иначе последняя применённая запись placeLog). Скан без трафика копируется как есть и помечается approx.
+     * Возвращает пометку для строки лога клетки.
+     */
+    private String applyForceExactCell(SolverEngine.CellDiff d, SolverEngine.CellState cs, boolean covered,
+                                       Map<Integer, List<SolverEngine.Layer>> trafficByCell,
+                                       java.util.Set<Integer> warnedCount, java.util.Set<Integer> warnedColour) {
+        int cid = d.cellId;
+        List<SolverEngine.Layer> traffic = null;
+        if (covered && !cs.layers.isEmpty()) {
+            traffic = copyLayers(cs.layers);
+        } else if (trafficByCell != null && trafficByCell.containsKey(cid)) {
+            traffic = copyLayers(trafficByCell.get(cid));
+        }
+        boolean trafficOk = traffic != null && !traffic.isEmpty();
+        cs.layers.clear();
+        if (d.gameLayers == null || d.gameLayers.isEmpty()) {
+            // скан: клетка пуста — занятость подтверждает скан
+            return trafficOk ? " (скан пусто, трафик не применён)" : "";
+        }
+        int scanTotal = sumCount(d.gameLayers);
+        if (trafficOk) {
+            if (!colourSet(d.gameLayers).equals(colourSet(traffic)) && warnedColour.add(cid)) {
+                lastApplyWarns.add("SVERKA WARN: цвет скан≠трафик cell=" + cid
+                        + " scan=" + SolverEngine.formatLayersPlain(d.gameLayers)
+                        + " traffic=" + SolverEngine.formatLayersPlain(traffic) + " → трафик");
+            }
+            int trafTotal = sumCount(traffic);
+            if (scanTotal > trafTotal && warnedCount.add(cid)) {
+                lastApplyWarns.add("SVERKA scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=" + trafTotal);
+            }
+            cs.layers.addAll(traffic);
+            lastApplyTraffic++;
+            return "";
+        }
+        if (scanTotal > 6 && warnedCount.add(cid)) {
+            lastApplyWarns.add("SVERKA scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=0");
+        }
+        for (SolverEngine.Layer l : d.gameLayers) cs.layers.add(l.copy());
+        lastApplyApprox++;
+        return " (approx: скан-count без трафика)";
+    }
+
+    public synchronized int applySelectedPendingDiffs(Context ctx, java.util.Set<Integer> serverCovered, boolean forceExactSelected,
+                                                      Map<Integer, List<SolverEngine.Layer>> trafficByCell) {
         lastApplySkipServer = 0;
         lastApplySkipGeo = 0;
         lastApplySelected = 0;
         lastApplyChanged = 0;
+        lastApplyTraffic = 0;
+        lastApplyApprox = 0;
+        lastApplyWarns.clear();
+        java.util.Set<Integer> warnedCount = new java.util.HashSet<>();
+        java.util.Set<Integer> warnedColour = new java.util.HashSet<>();
         ensureInitialized(ctx);
         if (pendingDiffResult == null) return 0;
         Map<Integer, SolverEngine.StageCfg> map = SolverEngine.getStages(ctx);
@@ -287,7 +363,11 @@ public final class AppState {
                 // G3: без калиброванной геометрии вижн-срез не доверяем — занятая серверная клетка покрыта
                 boolean geoUncalibrated = screenGeo == null || !screenGeo.calibratedFromScreen;
                 boolean serverOccupied = !cells[d.cellId].layers.isEmpty();
-                if (!forceExactSelected && (serverCovered.contains(d.cellId) || (geoUncalibrated && serverOccupied))) {
+                String forceNote = "";
+                if (forceExactSelected) {
+                    forceNote = applyForceExactCell(d, cells[d.cellId], serverCovered.contains(d.cellId),
+                            trafficByCell, warnedCount, warnedColour);
+                } else if (serverCovered.contains(d.cellId) || (geoUncalibrated && serverOccupied)) {
                     if (serverCovered.contains(d.cellId)) lastApplySkipServer++;
                     else lastApplySkipGeo++;
                     List<SolverEngine.Layer> merged = SolverEngine.mergeVisionIntoServerCell(cells[d.cellId].layers, d.gameLayers);
@@ -302,7 +382,7 @@ public final class AppState {
                 cells[d.cellId].normalize();
                 String afterStr = SolverEngine.formatLayersPlain(cells[d.cellId].layers);
                 if (!beforeStr.equals(afterStr)) lastApplyChanged++;
-                subLines.add("• Клетка #" + d.cellId + ": " + beforeStr + " → " + afterStr);
+                subLines.add("• Клетка #" + d.cellId + ": " + beforeStr + " → " + afterStr + forceNote);
                 applied++;
             }
         }
