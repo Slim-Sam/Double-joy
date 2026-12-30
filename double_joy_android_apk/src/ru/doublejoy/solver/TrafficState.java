@@ -101,10 +101,17 @@ public final class TrafficState {
                 if (he != null) handSlotBySeq.put(he.seq, i + 1);
             }
         }
+        // 1.0.72 (A): placedHands аккумулируется в пределах pass, а не заменяется каждым пакетом
+        // (сервер не повторяет старые PlaceReq, их слои должны остаться для replay).
+        if (newPlaced != null) {
+            if (placedHands == null || newPassId != passId) placedHands = new LinkedHashMap<>();
+            placedHands.putAll(newPlaced);
+        } else if (placedHands == null || newPassId != passId) {
+            placedHands = new LinkedHashMap<>();
+        }
         passId = newPassId;
         moveCounter = newMoveCounter;
         score = newScore;
-        placedHands = newPlaced != null ? new LinkedHashMap<>(newPlaced) : new LinkedHashMap<>();
         window = newWindow != null ? new ArrayList<>(newWindow) : new ArrayList<>();
         futureGroups = newFutureGroups != null ? new ArrayList<>(newFutureGroups) : new ArrayList<>();
         tsMs = nowMs;

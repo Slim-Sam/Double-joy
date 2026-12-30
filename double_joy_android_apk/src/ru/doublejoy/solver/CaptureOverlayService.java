@@ -3604,6 +3604,7 @@ public final class CaptureOverlayService extends Service {
     private int serverFirstPassId = 0;
     // 1.0.62 (2/4): модель базы — сколько серверных ходов отражено в st.cells (не номер seq!)
     private int replayBaseMoveCount = 0;
+    private int replayBaseScore = 0; // 1.0.72 (B): счёт базы replayBaseMoveCount
     // 1.0.62 (3/4): исход последнего прохода buildBoardFromTraffic: commit | adopt | none
     private volatile String lastReplayOutcome = "none";
     private boolean serverBaseAdopted = false;
@@ -3753,6 +3754,7 @@ public final class CaptureOverlayService extends Service {
     private void baselineAdoptAfterDiff() {
         List<TrafficState.PlaceLogEntry> snap = TrafficState.snapshotPlaceLog();
         replayBaseMoveCount = TrafficState.moveCounter;
+        replayBaseScore = Math.max(0, TrafficState.score); // 1.0.72 (B)
         handledPlaceCount = snap.size();
         replayHandledSeqs.clear();
         consumedSeqs.clear();
@@ -3807,6 +3809,7 @@ public final class CaptureOverlayService extends Service {
     /** 1.0.62: сброс модели базы (новый pass / свежий этап / рестарт). */
     private void resetReplayState() {
         replayBaseMoveCount = 0;
+        replayBaseScore = 0; // 1.0.72 (B)
         replayHandledSeqs.clear();
         serverBaseAdopted = false;
         serverMergeLogged.clear();
@@ -3962,6 +3965,7 @@ public final class CaptureOverlayService extends Service {
             st.curScore = Math.max(0, simScore); // G2(г): счёт — из принятого replay
             logReplay(st, "full", applied, moveCounter, prevBase, moveCounter, simScore, true, appliedOrder);
             replayBaseMoveCount = moveCounter;
+            replayBaseScore = simScore; // 1.0.72 (B)
             replayHandledSeqs.clear();
             replayHandledSeqs.addAll(appliedOrder);
             markBaseChanged(prevBase, prevHandled);
@@ -3975,6 +3979,7 @@ public final class CaptureOverlayService extends Service {
         if (!serverBaseAdopted) {
             serverBaseAdopted = true;
             replayBaseMoveCount = moveCounter;
+            replayBaseScore = Math.max(0, TrafficState.score); // 1.0.72 (B)
             replayHandledSeqs.clear();
             for (TrafficState.PlaceLogEntry pe : arrival) replayHandledSeqs.add(pe.seq);
             markBaseChanged(prevBase, prevHandled);
@@ -3991,8 +3996,8 @@ public final class CaptureOverlayService extends Service {
         SolverEngine.CellState[] tail = st.cells != null ? SolverEngine.cloneBoard(st.cells) : null;
         if (tail == null) return false;
         pendingMerge = pendingTail;
-        int tailScore = st.curScore;
-        final int tailBase = st.curScore; // 1.0.64 (п.2): база счёта для разбивки рассинхрона
+        int tailScore = replayBaseScore; // 1.0.72 (B): база хвоста — счёт базы replay, не экрана
+        final int tailBase = replayBaseScore; // 1.0.64 (п.2): база счёта для разбивки рассинхрона
         int tailElimSum = 0, tailComboSum = 0; // elim = waveBase (без комбо), combo = комбо-бонус
         int candidates = 0;
         for (TrafficState.PlaceLogEntry pe : arrival) if (!replayHandledSeqs.contains(pe.seq)) candidates++;
@@ -4041,6 +4046,7 @@ public final class CaptureOverlayService extends Service {
             st.curScore = Math.max(0, tailScore);
             logReplay(st, "tail", tailApplied, moveCounter, prevBase, moveCounter, tailScore, true, tailOrder);
             replayBaseMoveCount = moveCounter;
+            replayBaseScore = tailScore; // 1.0.72 (B)
             replayHandledSeqs.addAll(tailOrder);
             markBaseChanged(prevBase, prevHandled);
             TrafficState.incomplete = false;
@@ -4053,6 +4059,7 @@ public final class CaptureOverlayService extends Service {
             st.enqueueLogEvent("save", "ТРАФИК", "coverage deficit: base=" + replayBaseMoveCount
                     + " candidates=" + candidates + " moveCounter=" + moveCounter, null, false);
             replayBaseMoveCount = moveCounter;
+            replayBaseScore = Math.max(0, TrafficState.score); // 1.0.72 (B)
             replayHandledSeqs.clear();
             for (TrafficState.PlaceLogEntry pe : arrival) replayHandledSeqs.add(pe.seq);
             markBaseChanged(prevBase, prevHandled);
