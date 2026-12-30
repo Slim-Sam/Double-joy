@@ -273,6 +273,8 @@ public final class AppState {
     /** 1.0.63: счётчики и WARN-строки forceExact (count берём из трафика, скан подтверждает занятость). */
     public int lastApplyTraffic = 0, lastApplyApprox = 0;
     public final List<String> lastApplyWarns = new ArrayList<>();
+    /** 1.0.65: калибровочные пары traffic-клеток «#N scan=X traffic=Y» (одна строка лога на adopt). */
+    public final List<String> lastApplyCalib = new ArrayList<>();
 
     private static List<SolverEngine.Layer> copyLayers(List<SolverEngine.Layer> src) {
         List<SolverEngine.Layer> out = new ArrayList<>();
@@ -321,15 +323,16 @@ public final class AppState {
                         + " traffic=" + SolverEngine.formatLayersPlain(traffic) + " → трафик");
             }
             int trafTotal = sumCount(traffic);
+            if (scanTotal != trafTotal) lastApplyCalib.add("#" + cid + " scan=" + scanTotal + " traffic=" + trafTotal);
             if (scanTotal > trafTotal && warnedCount.add(cid)) {
-                lastApplyWarns.add("SVERKA scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=" + trafTotal);
+                lastApplyWarns.add("ADOPT scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=" + trafTotal);
             }
             cs.layers.addAll(traffic);
             lastApplyTraffic++;
             return "";
         }
         if (scanTotal > 6 && warnedCount.add(cid)) {
-            lastApplyWarns.add("SVERKA scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=0");
+            lastApplyWarns.add("ADOPT scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=0");
         }
         for (SolverEngine.Layer l : d.gameLayers) cs.layers.add(l.copy());
         lastApplyApprox++;
@@ -345,6 +348,7 @@ public final class AppState {
         lastApplyTraffic = 0;
         lastApplyApprox = 0;
         lastApplyWarns.clear();
+        lastApplyCalib.clear();
         java.util.Set<Integer> warnedCount = new java.util.HashSet<>();
         java.util.Set<Integer> warnedColour = new java.util.HashSet<>();
         ensureInitialized(ctx);

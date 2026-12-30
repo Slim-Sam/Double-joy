@@ -3083,7 +3083,20 @@ public final class CaptureOverlayService extends Service {
                                 }
                             }
                             // G5-4: SVERKA — что применено и что защищено (F10 серверные / G3 геометрия)
-                            for (String w : st.lastApplyWarns) st.enqueueLogEvent("save", "СВЕРКА", w, null, false);
+                            // 1.0.65: adopt-лог (момент, когда скан становится доской) — тег ТРАФИК
+                            for (String w : st.lastApplyWarns) st.enqueueLogEvent("save", "ТРАФИК", w, null, false);
+                            if (hadPending && (st.lastApplyTraffic > 0 || st.lastApplyApprox > 0)) {
+                                st.enqueueLogEvent("save", "ТРАФИК", "ADOPT counts: traffic=" + st.lastApplyTraffic
+                                        + " scanOnly=" + st.lastApplyApprox, null, false);
+                                if (!st.lastApplyCalib.isEmpty()) {
+                                    StringBuilder cb = new StringBuilder("ADOPT calib: ");
+                                    for (int ci = 0; ci < st.lastApplyCalib.size(); ci++) {
+                                        if (ci > 0) cb.append("; ");
+                                        cb.append(st.lastApplyCalib.get(ci));
+                                    }
+                                    st.enqueueLogEvent("save", "ТРАФИК", cb.toString(), null, false);
+                                }
+                            }
                             st.enqueueLogEvent("save", "СВЕРКА", "SVERKA apply=" + n
                                     + " traffic=" + st.lastApplyTraffic + " approx=" + st.lastApplyApprox
                                     + " skipServer=" + st.lastApplySkipServer
@@ -3422,7 +3435,7 @@ public final class CaptureOverlayService extends Service {
                         String pairDetail = "укладка=" + placedPlain + "; src после кладки=" + afterSrc
                                 + "; src до пары=" + mp.srcBefore + "; dst до пары=" + mp.dstBefore
                                 + "; srcPre=" + srcPre + diagTail;
-                        if ("srcEmpty".equals(mp.reason) || "srcMismatch".equals(mp.reason)) {
+                        if ("srcEmpty".equals(mp.reason)) {
                             logMergePairSkipOnce(pr.seq, pairKey, mp.reason, pairDetail);
                         } else {
                             logServerMergeOnce(st, pr.seq, null, pairKey, false, mp.reason + "; " + pairDetail);
