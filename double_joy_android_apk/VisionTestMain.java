@@ -832,6 +832,45 @@ public class VisionTestMain {
             System.out.println("S13_ERROR: " + t);
         }
 
+        // SECTION S14 (1.0.57 F8-F10): кадры боевой сессии 103508 — измерение панели бустеров,
+        // слотов руки и занятости поля. Без ассертов: печатает значения для приёмки.
+        String[] s14files = {
+                "double_joy_android_apk/fixtures/s103508/f008-010.jpg",
+                "double_joy_android_apk/fixtures/s103508/f076-077.jpg",
+                "double_joy_android_apk/fixtures/s103508/f081-082.jpg"
+        };
+        for (String f14 : s14files) {
+            try {
+                int[] wh14 = new int[2];
+                int[] px14 = loadArgb(f14, wh14);
+                SolverEngine.VisionOutput h14 = SolverEngine.analyzeHeaderAndHandArgb(px14, wh14[0], wh14[1], null, stages);
+                int stg14 = h14.detectedStageNo >= 1 ? h14.detectedStageNo : 3;
+                SolverEngine.VisionOutput v14 = SolverEngine.analyzeScreenshotArgb(px14, wh14[0], wh14[1],
+                        stages.get(stg14), Math.max(0, h14.detectedScore), 0, null, null, stages);
+                String nm14 = new java.io.File(f14).getName();
+                System.out.printf("S14 %s %dx%d: stage=%d score=%d target=%d%n", nm14, wh14[0], wh14[1],
+                        h14.detectedStageNo, h14.detectedScore, h14.detectedTargetScore);
+                System.out.printf("S14 %s BOOSTERS hammer=%d move=%d refresh=%d%n", nm14,
+                        v14.boostHammer, v14.boostMove, v14.boostRefresh);
+                for (int i = 1; i <= 3; i++) {
+                    List<SolverEngine.Layer> sl = h14.waits.get(i);
+                    System.out.println("S14 " + nm14 + " SLOT" + i + ": [" + (sl == null ? "empty" : fmtCell(sl)) + "]");
+                }
+                StringBuilder occ14 = new StringBuilder();
+                if (v14.cells != null) {
+                    for (int cid = 1; cid < v14.cells.length; cid++) {
+                        SolverEngine.CellState cs = v14.cells[cid];
+                        if (cs != null && cs.exist == 1 && !cs.isEmptyPlaceable()) {
+                            occ14.append(' ').append(cid).append('=').append(fmtCell(cs.layers));
+                        }
+                    }
+                }
+                System.out.println("S14 " + nm14 + " OCCUPIED:" + occ14);
+            } catch (Throwable t) {
+                System.out.println("S14_ERROR: " + t);
+            }
+        }
+
         java.util.List<String> fails = new java.util.ArrayList<>();
         if (hh17 == null || hh17.detectedStageNo != 2 || hh17.detectedScore != 22 || hh17.detectedTargetScore != 180) {
             fails.add("header 017 expected stage=2 score=22 target=180, got stage="
