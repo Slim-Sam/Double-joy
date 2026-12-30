@@ -2281,7 +2281,12 @@ public final class CaptureOverlayService extends Service {
     private void populateThreeStackStrip(LinearLayout host, int targetWidthPx, boolean attachDragToHeader) {
         host.removeAllViews();
         AppState st = AppState.get();
-        SolverEngine.SolvePlan plan = st.lastPlan;
+        // 1.0.67 (D67-2б): шаги, бейджи и подсказки целей панели — только при активной сессии,
+        // калиброванной с экрана геометрии и наличии lastSolveWaits; карточки руки без них остаются
+        SolverEngine.ScreenBoardGeometry panelGeo = st.screenGeo;
+        boolean panelStepsOk = st.sessionActive && st.lastSolveWaits != null
+                && panelGeo != null && panelGeo.calibratedFromScreen;
+        SolverEngine.SolvePlan plan = panelStepsOk ? st.lastPlan : null;
 
         // Micro header bar above the 3 cards: brief status on left + [А ⇄ Б] order toggle on right
         LinearLayout topBar = new LinearLayout(this);
