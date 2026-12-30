@@ -3207,7 +3207,65 @@ public final class SolverEngine {
         return out;
     }
 
-    /** F8: склейка ранов [a,b], между которыми зазор <= maxGap. */
+    /**
+     * F10: клетки, известные серверу — куда сервер уже положил стопку (placeLog: клетка кладки и
+     * обе стороны слияний) или где лежит рука из placedHands. Для них вижн-срез не затирает слои.
+     */
+    public static java.util.Set<Integer> serverCoveredCells() {
+        java.util.Set<Integer> out = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {
+            if (pe == null) continue;
+            if (pe.cellId >= 1 && pe.cellId <= MAX_POS_COUNT) out.add(pe.cellId);
+            addMergeStrCells(out, pe.mergeStr);
+        }
+        java.util.Map<Integer, TrafficState.HandEntry> ph = TrafficState.placedHands;
+        if (ph != null) {
+            for (TrafficState.HandEntry he : ph.values()) {
+                if (he != null && he.cellId >= 1 && he.cellId <= MAX_POS_COUNT) out.add(he.cellId);
+            }
+        }
+        return out;
+    }
+
+    private static void addMergeStrCells(java.util.Set<Integer> out, String mergeStr) {
+        if (mergeStr == null || mergeStr.trim().isEmpty()) return;
+        for (String part : mergeStr.trim().split("\\|")) {
+            String[] ab = part.trim().split("_");
+            if (ab.length != 2) continue;
+            try {
+                int a = Integer.parseInt(ab[0].trim()), b = Integer.parseInt(ab[1].trim());
+                if (a >= 1 && a <= MAX_POS_COUNT) out.add(a);
+                if (b >= 1 && b <= MAX_POS_COUNT) out.add(b);
+            } catch (NumberFormatException ignored) { }
+        }
+    }
+
+    /**
+     * F10: слои клетки, известной серверу, при утверждении сверки.
+     *  - вижн пуст, сервер занят — занятость и слои сервера сохраняются;
+     *  - сервер пуст, вижн занят — берём вижн целиком (сервер ничего не знает о клетке);
+     *  - оба заняты — слои сервера сохраняются, меняется только цвет верхнего слоя (счётчик сервера).
+     */
+    public static List<Layer> mergeVisionIntoServerCell(List<Layer> server, List<Layer> vision) {
+        boolean sEmpty = server == null || server.isEmpty();
+        boolean vEmpty = vision == null || vision.isEmpty();
+        List<Layer> out = new ArrayList<>();
+        if (vEmpty) {
+            if (!sEmpty) for (Layer l : server) out.add(l.copy());
+            return out;
+        }
+        if (sEmpty) {
+            for (Layer l : vision) out.add(l.copy());
+            return out;
+        }
+        for (Layer l : server) out.add(l.copy());
+        Layer vTop = vision.get(vision.size() - 1);
+        Layer sTop = out.get(out.size() - 1);
+        if (vTop != null && vTop.colour >= 1) sTop.colour = vTop.colour;
+        return out;
+    }
+
+    /** F8: склейка ranов [a,b], между которыми зазор <= maxGap. */
     private static List<int[]> mergeRunsByGap(List<int[]> runs, int maxGap) {
         List<int[]> sorted = new ArrayList<>(runs);
         sorted.sort((x, y) -> Integer.compare(x[0], y[0]));

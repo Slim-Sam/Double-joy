@@ -256,13 +256,21 @@ public final class AppState {
 
         int applied = 0;
         List<String> subLines = new ArrayList<>();
+        // F10: клетки, известные серверу (placeLog/placedHands), вижн не затирает — см. mergeVisionIntoServerCell
+        java.util.Set<Integer> serverCovered = SolverEngine.serverCoveredCells();
         for (SolverEngine.CellDiff d : pendingDiffResult.diffs) {
             if (!d.selected) continue;
             if (d.cellId >= 1 && d.cellId <= SolverEngine.MAX_POS_COUNT && cells[d.cellId] != null && cells[d.cellId].exist == 1) {
                 String beforeStr = SolverEngine.formatLayersPlain(cells[d.cellId].layers);
-                cells[d.cellId].layers.clear();
-                for (SolverEngine.Layer l : d.gameLayers) {
-                    cells[d.cellId].layers.add(l.copy());
+                if (serverCovered.contains(d.cellId)) {
+                    List<SolverEngine.Layer> merged = SolverEngine.mergeVisionIntoServerCell(cells[d.cellId].layers, d.gameLayers);
+                    cells[d.cellId].layers.clear();
+                    cells[d.cellId].layers.addAll(merged);
+                } else {
+                    cells[d.cellId].layers.clear();
+                    for (SolverEngine.Layer l : d.gameLayers) {
+                        cells[d.cellId].layers.add(l.copy());
+                    }
                 }
                 cells[d.cellId].normalize();
                 String afterStr = SolverEngine.formatLayersPlain(cells[d.cellId].layers);

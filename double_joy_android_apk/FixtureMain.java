@@ -336,6 +336,32 @@ public class FixtureMain {
         check(cPlan.steps.isEmpty(), "F3: plan must be empty after all 3 step-downs");
         System.out.println("STEPDOWN_COMPRESSED: window [7,8,9]->[7,9]->[9]->[] slots by map 2,1,3 -> plan emptied, stepNum kept -> OK");
 
+        // === F10: слияние вижн-среза в клетку, известную серверу ===
+        java.util.List<SolverEngine.Layer> srvA = new java.util.ArrayList<>();
+        srvA.add(new SolverEngine.Layer(1, 3)); srvA.add(new SolverEngine.Layer(4, 1));
+        java.util.List<SolverEngine.Layer> visEmpty = new java.util.ArrayList<>();
+        java.util.List<SolverEngine.Layer> mA = SolverEngine.mergeVisionIntoServerCell(srvA, visEmpty);
+        check(mA.size() == 2 && mA.get(0).colour == 1 && mA.get(0).count == 3 && mA.get(1).colour == 4,
+                "F10: vision empty + server occupied must keep server layers");
+        java.util.List<SolverEngine.Layer> srvEmpty = new java.util.ArrayList<>();
+        java.util.List<SolverEngine.Layer> visOne = new java.util.ArrayList<>();
+        visOne.add(new SolverEngine.Layer(2, 8));
+        java.util.List<SolverEngine.Layer> mB = SolverEngine.mergeVisionIntoServerCell(srvEmpty, visOne);
+        check(mB.size() == 1 && mB.get(0).colour == 2 && mB.get(0).count == 8,
+                "F10: server empty + vision occupied must take vision layers");
+        java.util.List<SolverEngine.Layer> visTop = new java.util.ArrayList<>();
+        visTop.add(new SolverEngine.Layer(1, 3)); visTop.add(new SolverEngine.Layer(5, 1));
+        java.util.List<SolverEngine.Layer> mC = SolverEngine.mergeVisionIntoServerCell(srvA, visTop);
+        check(mC.size() == 2 && mC.get(0).colour == 1 && mC.get(0).count == 3 && mC.get(1).colour == 5 && mC.get(1).count == 1,
+                "F10: both occupied must keep server layers and take only vision top colour");
+        // покрытие серверу: клетка кладки, обе стороны слияния, клетка руки
+        TrafficState.reset();
+        TrafficState.recordPlaceReq(40, 10, "10_2", 1L);
+        java.util.Set<Integer> cov = SolverEngine.serverCoveredCells();
+        check(cov.contains(10) && cov.contains(2) && !cov.contains(11),
+                "F10: server coverage must include place cell and both merge cells, not unrelated cells");
+        System.out.println("F10_MERGE: vision-empty keeps server layers; server-empty takes vision; both -> top colour only; coverage {10,2} -> OK");
+
         System.out.println("FIXTURE_PASS=1");
     }
 }

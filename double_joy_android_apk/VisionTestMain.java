@@ -850,8 +850,9 @@ public class VisionTestMain {
                 String nm14 = new java.io.File(f14).getName();
                 System.out.printf("S14 %s %dx%d: stage=%d score=%d target=%d%n", nm14, wh14[0], wh14[1],
                         h14.detectedStageNo, h14.detectedScore, h14.detectedTargetScore);
+                // бустеры считает analyzeHeaderAndHandArgb (не analyzeScreenshotArgb)
                 System.out.printf("S14 %s BOOSTERS hammer=%d move=%d refresh=%d%n", nm14,
-                        v14.boostHammer, v14.boostMove, v14.boostRefresh);
+                        h14.boostHammer, h14.boostMove, h14.boostRefresh);
                 for (int i = 1; i <= 3; i++) {
                     List<SolverEngine.Layer> sl = h14.waits.get(i);
                     System.out.println("S14 " + nm14 + " SLOT" + i + ": [" + (sl == null ? "empty" : fmtCell(sl)) + "]");
