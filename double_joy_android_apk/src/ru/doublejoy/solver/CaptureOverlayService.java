@@ -3599,9 +3599,31 @@ public final class CaptureOverlayService extends Service {
         // Аудит v2.1 (Ф1): watermark двигается ТОЛЬКО при коммите хвоста (счёт сошёлся) —
         // при рассинхрон он не трогается, ходы перепроверяются следующим пакетом.
         int committedSeq = serverReplaySeq;
+        // 1.0.59: хвост replay строго по возрастанию seq (PlaceReq приходят не по порядку)
+        List<TrafficState.PlaceLogEntry> tailBySeq = new ArrayList<>();
+        java.util.Set<Integer> presentInSnap = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry pe : placeLogSnap) {
+            if (pe != null) {
+                tailBySeq.add(pe);
+                presentInSnap.add(pe.seq);
+            }
+        }
+        tailBySeq.sort((x, y) -> Integer.compare(x.seq, y.seq));
         List<Integer> tailOrderLog = new ArrayList<>(); // G5-2
-        for (TrafficState.PlaceLogEntry pr : placeLogSnap) {
+        for (TrafficState.PlaceLogEntry pr : tailBySeq) {
             if (pr == null || pr.seq <= serverReplaySeq) continue;
+            // 1.0.59 (gap-wait): при wm > 0 не коммитим хвост через дырку в seq,
+            // пока пропущенный seq отсутствует и в placeLogSnap, и в replayHandledSeqs.
+            if (committedSeq > 0 && pr.seq > committedSeq + 1) {
+                boolean hasGap = false;
+                for (int s = committedSeq + 1; s < pr.seq; s++) {
+                    if (!presentInSnap.contains(s) && !replayHandledSeqs.contains(s)) {
+                        hasGap = true;
+                        break;
+                    }
+                }
+                if (hasGap) break;
+            }
             List<SolverEngine.Layer> layers = (pr.layers != null && !pr.layers.isEmpty()) ? pr.layers : null;
             if (layers == null) {
                 TrafficState.HandEntry he = placedHandsSnap.get(pr.seq);
