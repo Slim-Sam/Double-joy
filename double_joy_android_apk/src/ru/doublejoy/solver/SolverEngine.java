@@ -739,6 +739,46 @@ public final class SolverEngine {
         public List<Integer> unlockedCells = new ArrayList<>();
     }
 
+    /**
+     * G2(б): кладка при непустом mergeStr. Счёт и исключения — из той же симуляции кладки
+     * (simulatePlaceCard на клоне), но доска возвращается ЧИСТОЙ: только карта на целевой клетке,
+     * без цепочки pickPerfectIter, которая вычищала клетку-источник до applyMergePairs.
+     * Без mergeStr не вызывается (поведение simulatePlaceCard не меняется).
+     */
+    public static SimResult simulatePlaceCardClean(CellState[] board, List<Layer> cardLayers, int targetCid, int curScore) {
+        SimResult full = simulatePlaceCard(board, cardLayers, targetCid, curScore);
+        SimResult res = new SimResult();
+        CellState[] cells = cloneBoard(board);
+        for (int i = 1; i <= MAX_POS_COUNT; i++) {
+            CellState c = cells[i];
+            if (c.exist != 1) continue;
+            if (c.lockScore > 0 && curScore >= c.lockScore) c.lockScore = 0;
+            if (c.lockCardScore > 0 && curScore >= c.lockCardScore) c.lockCardScore = 0;
+        }
+        if (!full.valid || targetCid < 1 || targetCid > MAX_POS_COUNT || cardLayers == null || cardLayers.isEmpty()) {
+            res.newCells = cells;
+            res.finalScore = curScore;
+            return res;
+        }
+        CellState target = cells[targetCid];
+        if (!target.isEmptyPlaceable()) {
+            res.newCells = cells;
+            res.finalScore = curScore;
+            return res;
+        }
+        for (Layer l : cardLayers) target.layers.add(l.copy());
+        target.normalize();
+        res.valid = true;
+        res.newCells = cells;
+        res.finalScore = full.finalScore;
+        res.gainedScore = full.gainedScore;
+        res.comboBonusScore = full.comboBonusScore;
+        res.totalEliminations = full.totalEliminations;
+        res.blocksEliminated = full.blocksEliminated;
+        res.unlockedCells = full.unlockedCells;
+        return res;
+    }
+
     public static SimResult simulatePlaceCard(CellState[] board, List<Layer> cardLayers, int targetCid, int curScore) {
         SimResult res = new SimResult();
         CellState[] cells = cloneBoard(board);

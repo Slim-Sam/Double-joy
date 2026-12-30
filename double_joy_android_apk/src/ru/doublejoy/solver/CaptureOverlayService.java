@@ -3291,6 +3291,8 @@ public final class CaptureOverlayService extends Service {
     private int handledPlaceCount = 0;
     // F7(а): seq'ы, уже учтённые в плане (step-down или свежий solve); дубль seq не снимает второй шаг
     private final java.util.Set<Integer> consumedSeqs = new java.util.HashSet<>();
+    // G2(а): seq записей placeLog, которые уже обработаны replay (применены или отвергнуты как невалидные)
+    private final java.util.Set<Integer> replayHandledSeqs = new java.util.HashSet<>();
     private String lastBoardSource = "screen";
     private int lastFreshResetStageNo = -1;
     // аудит: источник руки для ПЛАН-лога (waits=screen|traffic-window) и баннера неполного экрана
@@ -3324,7 +3326,11 @@ public final class CaptureOverlayService extends Service {
     private SolverEngine.SimResult applyServerMergeAndPlace(
             AppState st, SolverEngine.CellState[] board, TrafficState.PlaceLogEntry pr,
             List<SolverEngine.Layer> layers, int simScore) {
-        SolverEngine.SimResult place = SolverEngine.simulatePlaceCard(board, layers, pr.cellId, simScore);
+        boolean hasMerge = pr.mergeStr != null && !pr.mergeStr.trim().isEmpty();
+        // G2(б): при mergeStr кладка чистая (без цепочки, съедающей источник слияния)
+        SolverEngine.SimResult place = hasMerge
+                ? SolverEngine.simulatePlaceCardClean(board, layers, pr.cellId, simScore)
+                : SolverEngine.simulatePlaceCard(board, layers, pr.cellId, simScore);
         if (place == null || !place.valid || place.newCells == null) {
             if (pr.mergeStr != null && !pr.mergeStr.trim().isEmpty()) {
                 logServerMergeOnce(st, pr.seq, pr.mergeStr, null, false, "кладка карты на клетку " + pr.cellId + " не удалась");
@@ -3399,6 +3405,11 @@ public final class CaptureOverlayService extends Service {
         }
         serverReplaySeq = maxSeq;
         handledPlaceCount = snap.size();
+        replayHandledSeqs.clear();
+        consumedSeqs.clear();
+        for (TrafficState.PlaceLogEntry e : snap) {
+            if (e != null) { replayHandledSeqs.add(e.seq); consumedSeqs.add(e.seq); }
+        }
         serverMergeLogged.clear();
         if (TrafficState.windowSize() == 3) {
             lastSolvedWindowSig = TrafficState.windowSignature();
@@ -3408,7 +3419,8 @@ public final class CaptureOverlayService extends Service {
     /** Аудит v2.1 (Ф1): одна строка лога на пару/ход слияния, без повторов на тиках replay. */
     private void logServerMergeOnce(AppState st, int seq, String mergeStr, String pair,
                                     boolean applied, String detail) {
-        String key = seq + ":" + (pair != null ? pair : String.valueOf(mergeStr)) + ":" + (applied ? "ok" : "fail:" + detail);
+        // G2(в): ключ без detail — одна пара не логируется ни провалом, ни успехом с разных проходов
+        String key = seq + ":" + (pair != null ? pair : String.valueOf(mergeStr));
         if (!serverMergeLogged.add(key)) return;
         if (applied) {
             st.enqueueLogEvent("save", "ТРАФИК",
@@ -3445,6 +3457,7 @@ public final class CaptureOverlayService extends Service {
                 serverFirstPassId = TrafficState.passId;
                 AppState.get().lastPlan = null; // G4(а): новый pass — прежний план невалиден
                 serverReplaySeq = 0;
+                replayHandledSeqs.clear();
                 serverBaseAdopted = false;
                 serverMergeLogged.clear();
                 lastSolvedWindowSig = null; // M1: рестарт/свежий этап — рука прежнего pass невалидна
@@ -3463,6 +3476,7 @@ public final class CaptureOverlayService extends Service {
             serverFirstPassId = TrafficState.passId;
             st.lastPlan = null; // G4(а): смена passId на том же этапе — старые кольца не живут
             serverReplaySeq = 0;
+            replayHandledSeqs.clear();
             serverBaseAdopted = false;
             serverMergeLogged.clear();
             lastSolvedWindowSig = null; // M1: новый pass — прежняя рука невалидна
@@ -3476,7 +3490,12 @@ public final class CaptureOverlayService extends Service {
         int applied = 0;
         int lastSeq = 0;
         java.util.Set<Integer> seenSeq = new java.util.HashSet<>();
-        for (TrafficState.PlaceLogEntry pr : placeLogSnap) {
+        // G2(а): replay строго по возрастанию seq (PlaceReq приходят не по порядку)
+        List<TrafficState.PlaceLogEntry> placeBySeq = new ArrayList<>();
+        for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null) placeBySeq.add(pe);
+        placeBySeq.sort((x, y) -> Integer.compare(x.seq, y.seq));
+        java.util.Set<Integer> handledNow = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry pr : placeBySeq) {
             if (pr == null || !seenSeq.add(pr.seq)) continue;
             List<SolverEngine.Layer> layers = (pr.layers != null && !pr.layers.isEmpty()) ? pr.layers : null;
             if (layers == null) {
@@ -3486,6 +3505,7 @@ public final class CaptureOverlayService extends Service {
                 }
             }
             if (layers == null) continue;
+            handledNow.add(pr.seq);
             SolverEngine.SimResult sr = applyServerMergeAndPlace(st, board, pr, layers, simScore);
             if (sr != null && sr.valid && sr.newCells != null) {
                 board = sr.newCells;
@@ -3499,14 +3519,33 @@ public final class CaptureOverlayService extends Service {
         boolean moveGate = (applied == TrafficState.moveCounter);
         if (applied > 0 && scoreGate && moveGate) {
             st.cells = board;
+            st.curScore = Math.max(0, simScore); // G2(г): счёт — из принятого replay
             serverReplaySeq = lastSeq; // F5: watermark — все ходы полного replay учтены
+            replayHandledSeqs.clear();
+            replayHandledSeqs.addAll(handledNow);
             TrafficState.incomplete = false;
             return true;
+        }
+        // G2(а): поздний seq (<= watermark, но не обработан replay) — хвост не применяем поверх
+        // устаревшей доски; полный replay уже выполнен выше на этом тике и будет повторён на следующем.
+        boolean lateSeq = false;
+        for (TrafficState.PlaceLogEntry pe : placeLogSnap) {
+            if (pe == null || pe.seq > serverReplaySeq) continue;
+            boolean hasLayers = (pe.layers != null && !pe.layers.isEmpty())
+                    || (placedHandsSnap.get(pe.seq) != null && placedHandsSnap.get(pe.seq).layers != null
+                        && !placedHandsSnap.get(pe.seq).layers.isEmpty());
+            if (hasLayers && !replayHandledSeqs.contains(pe.seq)) { lateSeq = true; break; }
+        }
+        if (lateSeq && serverBaseAdopted) {
+            st.enqueueLogEvent("save", "ТРАФИК", "поздний seq в placeLog — полный replay не сошёлся, хвост пропущен до пересборки", null, false);
+            return false;
         }
         // СЕРЕДИНА ЭТАПА: replay с нуля не сходится — экранная доска принимается как база ОДИН раз
         if (!serverBaseAdopted) {
             serverBaseAdopted = true;
             serverReplaySeq = lastSeq;
+            replayHandledSeqs.clear();
+            for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null) replayHandledSeqs.add(pe.seq);
             TrafficState.incomplete = false;
             st.enqueueLogEvent("save", "СВЕРКА",
                     "доска принята с экрана (середина этапа: серверных ходов " + TrafficState.moveCounter
@@ -3727,9 +3766,12 @@ public final class CaptureOverlayService extends Service {
                             } else {
                                 // сжатие окна внутри руки: снимаем с текущего плана сделанные шаги
                                 boolean stepped = false;
-                                int startIdx = Math.min(handledPlaceCount, placeSnap.size());
-                                for (int pi = startIdx; pi < placeSnap.size(); pi++) {
-                                    TrafficState.PlaceLogEntry pr = placeSnap.get(pi);
+                                // G2(а): фильтр по consumedSeqs (seq), не по индексу — поздняя вставка не выпадает
+                                List<TrafficState.PlaceLogEntry> stepOrder = new ArrayList<>();
+                                for (TrafficState.PlaceLogEntry pe : placeSnap) if (pe != null) stepOrder.add(pe);
+                                stepOrder.sort((x, y) -> Integer.compare(x.seq, y.seq));
+                                for (int pi = 0; pi < stepOrder.size(); pi++) {
+                                    TrafficState.PlaceLogEntry pr = stepOrder.get(pi);
                                     if (pr == null || st.lastPlan == null) continue;
                                     if (!consumedSeqs.add(pr.seq)) continue; // F7(а): дубль seq — шаг уже снят
                                     boolean removedHere = SolverEngine.applyPlacedStepDown(st.lastPlan, pr.slotId, pr.layers);
