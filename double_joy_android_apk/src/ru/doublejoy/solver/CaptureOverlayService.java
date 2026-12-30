@@ -1155,8 +1155,9 @@ public final class CaptureOverlayService extends Service {
                 // F6: геометрия переиспользуется при тех же stage/rotation (как M2 в пути Руки);
                 // detect — только при отсутствии/несовпадении. «↻ Обн.» детектит в своём пути (калибровка).
                 final SolverEngine.ScreenBoardGeometry prevGeo = st.screenGeo;
-                final boolean geoReused = prevGeo != null && prevGeo.stageNo == st.stageNo
-                        && prevGeo.rotationDeg == st.rotationDeg;
+                // G1: переиспользуем только калиброванную (detect с экрана); дефолт ensureDefaultGeometry — нет
+                final boolean geoReused = prevGeo != null && prevGeo.calibratedFromScreen
+                        && prevGeo.stageNo == st.stageNo && prevGeo.rotationDeg == st.rotationDeg;
                 final SolverEngine.ScreenBoardGeometry geo = geoReused ? prevGeo : SolverEngine.detectScreenBoardGeometry(
                         finalBmp, st.stageNo, st.rotationDeg, st.userCalibration, st.customPalette, stages
                 );
@@ -1306,7 +1307,8 @@ public final class CaptureOverlayService extends Service {
                 // detect — только при отсутствии/несовпадении. Кнопки «Начать», «Сверка», «↻ Обн.»
                 // детектят как раньше (их пути не тронуты).
                 SolverEngine.ScreenBoardGeometry geo = st.screenGeo;
-                if (geo == null || geo.stageNo != targetGeoStage || geo.rotationDeg != st.rotationDeg) {
+                // G1: дефолтная (не калиброванная с экрана) геометрия не переиспользуется
+                if (geo == null || !geo.calibratedFromScreen || geo.stageNo != targetGeoStage || geo.rotationDeg != st.rotationDeg) {
                     geo = SolverEngine.detectScreenBoardGeometry(
                             finalBmp, targetGeoStage, st.rotationDeg, st.userCalibration, st.customPalette, stages
                     );
