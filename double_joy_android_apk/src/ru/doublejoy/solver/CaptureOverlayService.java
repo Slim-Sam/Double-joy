@@ -3064,7 +3064,7 @@ public final class CaptureOverlayService extends Service {
                     final int n;
                     synchronized (st) {
                         boolean hadPending = st.pendingDiffResult != null;
-                        int wmSv = serverReplaySeq, hSv = replayHandledSeqs.size();
+                        int wmSv = replayBaseMoveCount, hSv = replayHandledSeqs.size();
                         n = st.applySelectedPendingDiffs(getApplicationContext(), serverCoveredFromTraffic());
                         // F2: доска принята со скана — старые ходы трафика не переигрываются поверх неё
                         if (hadPending) resyncReplayAfterDiffApply();
@@ -3084,7 +3084,7 @@ public final class CaptureOverlayService extends Service {
                             st.enqueueLogEvent("save", "СВЕРКА", "SVERKA apply=" + n
                                     + " skipServer=" + st.lastApplySkipServer
                                     + " skipGeo=" + st.lastApplySkipGeo
-                                    + " wm=" + wmSv + "->" + serverReplaySeq
+                                    + " base=" + wmSv + "->" + replayBaseMoveCount
                                     + " handled=" + hSv + "->" + replayHandledSeqs.size(), null, false);
                         }
                     }
@@ -3336,11 +3336,8 @@ public final class CaptureOverlayService extends Service {
 
     // аудит v2 (server-first): состояние replay'а доски из трафика
     private int serverFirstPassId = 0;
-    private int serverReplaySeq = 0;
-    // 1.0.60 F3: база экрана при adopt покрывает серверные ходы до serverBaseSeq = max(moveCounter, minSeq-1)
-    private int serverBaseSeq = 0;
-    // 1.0.60 F4: время первого отсутствия seq в хвосте (для эскейпа потерянного seq)
-    private final java.util.Map<Integer, Long> gapFirstMissingMs = new java.util.HashMap<>();
+    // 1.0.62 (2/4): модель базы — сколько серверных ходов отражено в st.cells (не номер seq!)
+    private int replayBaseMoveCount = 0;
     private boolean serverBaseAdopted = false;
 
     /**
@@ -3458,28 +3455,53 @@ public final class CaptureOverlayService extends Service {
 
     private void resyncReplayAfterDiffApply() {
         List<TrafficState.PlaceLogEntry> snap = TrafficState.snapshotPlaceLog();
-        int maxSeq = 0;
-        for (TrafficState.PlaceLogEntry e : snap) {
-            if (e != null && e.seq > maxSeq) maxSeq = e.seq;
-        }
-        serverReplaySeq = maxSeq;
-        serverBaseSeq = 0;
+        replayBaseMoveCount = TrafficState.moveCounter;
         handledPlaceCount = snap.size();
         replayHandledSeqs.clear();
         consumedSeqs.clear();
         for (TrafficState.PlaceLogEntry e : snap) {
             if (e != null) { replayHandledSeqs.add(e.seq); consumedSeqs.add(e.seq); }
         }
-        serverMergeLogged.clear(); gapFirstMissingMs.clear();
+        serverMergeLogged.clear();
         if (TrafficState.windowSize() == 3) {
             lastSolvedWindowSig = TrafficState.windowSignature();
         }
     }
 
-    /** 1.0.60 F2: одна строка на непримёненную запись replay (seq + причина), без спама на тиках. */
-    private void logReplaySkip(AppState st, int seq, String reason) {
-        if (!serverMergeLogged.add("skip:" + seq)) return;
-        st.enqueueLogEvent("save", "ТРАФИК", "REPLAY seq=" + seq + " не применён: " + reason, null, false);
+    /** 1.0.62: reject записи replay — всегда, с seq-ID, причиной и счётчиками. */
+    private void logReplayReject(AppState st, TrafficState.PlaceLogEntry pr, String reason, int applied, int base, int moveCounter) {
+        st.enqueueLogEvent("save", "ТРАФИК", "REPLAY reject seq=" + pr.seq + " reason=" + reason
+                + " applied=" + applied + " base=" + base + " moveCounter=" + moveCounter, null, false);
+    }
+
+    private static String replayRejectReason(TrafficState.PlaceLogEntry pr) {
+        return (pr.mergeStr != null && !pr.mergeStr.trim().isEmpty()) ? "mergeFail" : "invalidPlace";
+    }
+
+    private static List<SolverEngine.Layer> resolveReplayLayers(TrafficState.PlaceLogEntry pr,
+                                                                Map<Integer, TrafficState.HandEntry> placedHandsSnap) {
+        List<SolverEngine.Layer> layers = (pr.layers != null && !pr.layers.isEmpty()) ? pr.layers : null;
+        if (layers == null) {
+            TrafficState.HandEntry he = placedHandsSnap.get(pr.seq);
+            if (he != null && he.layers != null && !he.layers.isEmpty()) layers = he.layers;
+        }
+        return layers;
+    }
+
+    /** 1.0.62: сброс модели базы (новый pass / свежий этап / рестарт). */
+    private void resetReplayState() {
+        replayBaseMoveCount = 0;
+        replayHandledSeqs.clear();
+        serverBaseAdopted = false;
+        serverMergeLogged.clear();
+        lastSolvedWindowSig = null;
+        handledPlaceCount = 0;
+        consumedSeqs.clear();
+    }
+
+    /** 1.0.62: после успешного commit/adopt план пересчитывается целиком (по st.cells и актуальному окну). */
+    private void markBaseChanged(int prevBase, java.util.Set<Integer> prevHandled) {
+        lastSolvedWindowSig = null;
     }
 
     /** G5-2: одна строка на исход replay (mode=full|tail|adopt). */
@@ -3532,12 +3554,10 @@ public final class CaptureOverlayService extends Service {
         if (scfg == null || placedHandsSnap == null) {
             return false;
         }
-        final int wmBeforeLog = serverReplaySeq; // G5-2: watermark на входе
         if (placedHandsSnap.isEmpty() && placeLogSnap.isEmpty()) {
             if (TrafficState.moveCounter == 0) {
                 // аудит: свежий бой в трафике (placedHands/placeLog пусты, ходов 0) —
-                // доска сбрасывается в начальную, чтобы фантомные стопки прошлого боя
-                // не приписывались новой доске. moveCounter>0 — как раньше (return false).
+                // доска сбрасывается в начальную, чтобы фантомные стопки прошлого боя не приписывались новой доске.
                 SolverEngine.CellState[] fresh = SolverEngine.createStageBoard(scfg, 0);
                 if (fresh == null) return false;
                 int occupiedBefore = 0;
@@ -3550,13 +3570,7 @@ public final class CaptureOverlayService extends Service {
                 TrafficState.incomplete = false;
                 serverFirstPassId = TrafficState.passId;
                 AppState.get().lastPlan = null; // G4(а): новый pass — прежний план невалиден
-                serverReplaySeq = 0; serverBaseSeq = 0;
-                replayHandledSeqs.clear();
-                serverBaseAdopted = false;
-                serverMergeLogged.clear(); gapFirstMissingMs.clear();
-                lastSolvedWindowSig = null; // M1: рестарт/свежий этап — рука прежнего pass невалидна
-                handledPlaceCount = 0;
-                consumedSeqs.clear();
+                resetReplayState();
                 if (occupiedBefore > 0 || lastFreshResetStageNo != st.stageNo) {
                     lastFreshResetStageNo = st.stageNo;
                     st.enqueueLogEvent("save", "ТРАФИК", "этап начат (ходов 0) — доска сброшена в начальную", null, false);
@@ -3569,240 +3583,134 @@ public final class CaptureOverlayService extends Service {
         if (TrafficState.passId != serverFirstPassId) {
             serverFirstPassId = TrafficState.passId;
             st.lastPlan = null; // G4(а): смена passId на том же этапе — старые кольца не живут
-            serverReplaySeq = 0; serverBaseSeq = 0;
-            replayHandledSeqs.clear();
-            serverBaseAdopted = false;
-            serverMergeLogged.clear(); gapFirstMissingMs.clear();
-            lastSolvedWindowSig = null; // M1: новый pass — прежняя рука невалидна
-            handledPlaceCount = 0;
-            consumedSeqs.clear();
+            resetReplayState();
         }
-        // 1.0.61 (3/3): остатки буферов прошлого (не закоммиченного) прохода — отбрасываем
         dropPendingMerges(st, pendingFull);
         dropPendingMerges(st, pendingTail);
         pendingMerge = pendingFull;
-        // ПОЛНЫЙ replay с нуля: mergeStr из PlaceReq (сервер сам говорит о слиянии), fallback — simulatePlaceCard
+
+        // 1.0.62: seq — ID стопки в окне руки, НЕ номер хода. Порядок = порядок прибытия в placeLog;
+        // дедуп по ID с сохранением первого появления; числовых сортировок и watermark'ов нет.
+        List<TrafficState.PlaceLogEntry> arrival = new ArrayList<>();
+        java.util.Set<Integer> seenIds = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry pe : placeLogSnap) {
+            if (pe != null && seenIds.add(pe.seq)) arrival.add(pe);
+        }
+        final int moveCounter = TrafficState.moveCounter;
+        final int prevBase = replayBaseMoveCount;
+        final java.util.Set<Integer> prevHandled = new java.util.HashSet<>(replayHandledSeqs);
+
+        // ПОЛНЫЙ replay с нуля (каждый тик): коммит только если все записи снимка применились
         SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
         if (board == null) return false;
         int simScore = 0;
         int applied = 0;
-        int lastSeq = 0;
-        java.util.Set<Integer> seenSeq = new java.util.HashSet<>();
-        // G2(а): replay строго по возрастанию seq (PlaceReq приходят не по порядку)
-        List<TrafficState.PlaceLogEntry> placeBySeq = new ArrayList<>();
-        for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null) placeBySeq.add(pe);
-        placeBySeq.sort((x, y) -> Integer.compare(x.seq, y.seq));
-        // 1.0.59: отключаем merge-логи полного replay при частичном placeLog или после adopt,
-        // чтобы нулевая доска не шумела srcPre=пусто и не маскировала хвост в serverMergeLogged
-        int minFullSeq = placeBySeq.isEmpty() ? 0 : placeBySeq.get(0).seq;
-        boolean fullLogMerges = !serverBaseAdopted && minFullSeq == 1
-                && placeBySeq.size() == TrafficState.moveCounter;
-        java.util.Set<Integer> handledNow = new java.util.HashSet<>();
-        List<Integer> appliedOrderLog = new ArrayList<>(); // G5-2: порядок применённых seq
-        for (TrafficState.PlaceLogEntry pr : placeBySeq) {
-            if (pr == null || !seenSeq.add(pr.seq)) continue;
-            List<SolverEngine.Layer> layers = (pr.layers != null && !pr.layers.isEmpty()) ? pr.layers : null;
+        boolean fullReject = false;
+        List<Integer> appliedOrder = new ArrayList<>(); // REPLAY order = фактический порядок применения
+        boolean fullLogMerges = !serverBaseAdopted && arrival.size() == moveCounter;
+        for (TrafficState.PlaceLogEntry pr : arrival) {
+            List<SolverEngine.Layer> layers = resolveReplayLayers(pr, placedHandsSnap);
             if (layers == null) {
-                TrafficState.HandEntry he = placedHandsSnap.get(pr.seq);
-                if (he != null && he.layers != null && !he.layers.isEmpty()) {
-                    layers = he.layers;
-                }
+                logReplayReject(st, pr, "noLayers", applied, prevBase, moveCounter);
+                fullReject = true;
+                break;
             }
-            if (layers == null) { logReplaySkip(st, pr.seq, "нет слоёв"); continue; }
-            handledNow.add(pr.seq);
             SolverEngine.SimResult sr = applyServerMergeAndPlace(st, board, pr, layers, simScore, fullLogMerges);
-            if (sr != null && sr.valid && sr.newCells != null) {
-                board = sr.newCells;
-                simScore = sr.finalScore;
-                applied++;
-                lastSeq = Math.max(lastSeq, pr.seq);
-                appliedOrderLog.add(pr.seq);
-            } else {
-                boolean mergeFail = pr.mergeStr != null && !pr.mergeStr.trim().isEmpty();
-                logReplaySkip(st, pr.seq, mergeFail ? "слияние не удалось" : "кладка невалидна");
+            if (sr == null || !sr.valid || sr.newCells == null) {
+                logReplayReject(st, pr, replayRejectReason(pr), applied, prevBase, moveCounter);
+                fullReject = true;
+                break;
             }
+            board = sr.newCells;
+            simScore = sr.finalScore;
+            applied++;
+            appliedOrder.add(pr.seq);
         }
-        // 1.0.61 (2/3): watermark полного replay — конец НЕПРЕРЫВНОГО префикса применённых seq от minFullSeq.
-        // Дыра в снимке или запись без слоёв/невалидная останавливают префикс; wm выше дыры не ставится.
-        java.util.Set<Integer> appliedSet = new java.util.HashSet<>(appliedOrderLog);
-        int wmPrefix = 0;
-        int expectFull = minFullSeq;
-        for (TrafficState.PlaceLogEntry pe : placeBySeq) {
-            if (pe.seq < expectFull) continue;
-            if (pe.seq > expectFull) break;
-            if (!appliedSet.contains(pe.seq)) break;
-            wmPrefix = pe.seq;
-            expectFull++;
-        }
-        int maxApplied = 0;
-        for (int s : appliedOrderLog) maxApplied = Math.max(maxApplied, s);
-        // коммит только если префикс покрывает ВСЕ применённые записи подряд
-        boolean prefixCovers = applied > 0 && wmPrefix > 0 && maxApplied <= wmPrefix;
         boolean scoreGate = (TrafficState.score < 0 || simScore == TrafficState.score);
-        // F5: полный replay принимается только если применено ровно moveCounter ходов (и во время боя, и вне его)
-        // 1.0.60 F2: строгий гейт (applied == moveCounter) — для полного захвата; до adopt допускаем
-        // частичный placeLog: коммит при applied == числу записей с layers (score-гейт остаётся)
-        int attemptedFull = handledNow.size();
-        boolean partialGate = !serverBaseAdopted && applied > 0 && applied == attemptedFull;
-        boolean moveGate = prefixCovers && ((applied == TrafficState.moveCounter) || partialGate);
-        if (prefixCovers && scoreGate && moveGate) {
+        if (!fullReject && applied > 0 && applied == moveCounter && scoreGate) {
+            flushPendingMerges(st, pendingFull); // merge-события полного прохода — только после коммита
             st.cells = board;
             st.curScore = Math.max(0, simScore); // G2(г): счёт — из принятого replay
-            flushPendingMerges(st, pendingFull); // 1.0.61: merge-события полного прохода — только после коммита
-            logReplay(st, "full", applied, TrafficState.moveCounter, wmBeforeLog, wmPrefix, simScore, true, appliedOrderLog);
-            serverReplaySeq = wmPrefix; // 1.0.61: watermark = конец непрерывного префикса
-            serverBaseSeq = 0;
+            logReplay(st, "full", applied, moveCounter, prevBase, moveCounter, simScore, true, appliedOrder);
+            replayBaseMoveCount = moveCounter;
             replayHandledSeqs.clear();
-            replayHandledSeqs.addAll(appliedSet); // handled = ровно применённые (все ≤ wm)
+            replayHandledSeqs.addAll(appliedOrder);
+            markBaseChanged(prevBase, prevHandled);
             TrafficState.incomplete = false;
             return true;
         }
-        // G2(а): поздний seq (<= watermark, но не обработан replay) — хвост не применяем поверх
-        // устаревшей доски; полный replay уже выполнен выше на этом тике и будет повторён на следующем.
-        boolean lateSeq = false;
-        for (TrafficState.PlaceLogEntry pe : placeLogSnap) {
-            if (pe == null || pe.seq > serverReplaySeq) continue;
-            boolean hasLayers = (pe.layers != null && !pe.layers.isEmpty())
-                    || (placedHandsSnap.get(pe.seq) != null && placedHandsSnap.get(pe.seq).layers != null
-                        && !placedHandsSnap.get(pe.seq).layers.isEmpty());
-            if (hasLayers && !replayHandledSeqs.contains(pe.seq)) { lateSeq = true; break; }
-        }
-        if (lateSeq && serverBaseAdopted) {
-            st.enqueueLogEvent("save", "ТРАФИК", "поздний seq в placeLog — полный replay не сошёлся, хвост пропущен до пересборки", null, false);
-            logReplay(st, "full", applied, TrafficState.moveCounter, wmBeforeLog, serverReplaySeq, simScore, false, appliedOrderLog);
-            return false;
-        }
-        // СЕРЕДИНА ЭТАПА: replay с нуля не сходится — экранная доска принимается как база ОДИН раз
+        dropPendingMerges(st, pendingFull); // полный проход не закоммичен
+
+        // СЕРЕДИНА ЭТАПА: полный replay с нуля неприменим — экранная доска принимается базой ОДИН раз
         if (!serverBaseAdopted) {
             serverBaseAdopted = true;
-            // 1.0.60 F3: база экрана покрывает ходы до serverBaseSeq; тики после adopt — хвост с этой точки
-            serverBaseSeq = Math.max(TrafficState.moveCounter, minFullSeq - 1);
-            serverReplaySeq = Math.max(wmPrefix, serverBaseSeq);
-            lastSolvedWindowSig = null; // 1.0.60 F3: доска сменилась — план пересчитать на ближайшем трио
+            replayBaseMoveCount = moveCounter;
             replayHandledSeqs.clear();
-            for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null) replayHandledSeqs.add(pe.seq);
-            logReplay(st, "adopt", applied, TrafficState.moveCounter, wmBeforeLog, wmPrefix, simScore, false, appliedOrderLog);
+            for (TrafficState.PlaceLogEntry pe : arrival) replayHandledSeqs.add(pe.seq);
+            markBaseChanged(prevBase, prevHandled);
+            logReplay(st, "adopt", applied, moveCounter, prevBase, moveCounter, simScore, false, appliedOrder);
             TrafficState.incomplete = false;
-            st.enqueueLogEvent("save", "СВЕРКА",
-                    "доска принята с экрана (середина этапа: серверных ходов " + TrafficState.moveCounter
-                            + ", replay с нуля: applied=" + applied + ", calc=" + simScore
-                            + " vs traffic=" + TrafficState.score + ", base=" + serverBaseSeq + ") — далее ходы только от сервера", null, false);
+            st.enqueueLogEvent("save", "ТРАФИК", "adopt: доска принята с экрана (база=" + moveCounter
+                    + ", replay с нуля applied=" + applied + "/" + moveCounter + ", calc=" + simScore
+                    + " vs traffic=" + TrafficState.score + ") — далее ходы только от сервера", null, false);
             return false;
         }
-        // Хвост: только НОВЫЕ серверные ходы (seq > serverReplaySeq) поверх базы/последней валидной доски
+
+        // ХВОСТ: кандидаты = записи снимка минус уже учтённые ID, в порядке прибытия; первый reject = стоп
         SolverEngine.CellState[] tail = st.cells != null ? SolverEngine.cloneBoard(st.cells) : null;
         if (tail == null) return false;
-        dropPendingMerges(st, pendingFull); // полный проход не закоммичен
         pendingMerge = pendingTail;
         int tailScore = st.curScore;
-        int tailApplied = 0;
-        // 1.0.61 (1/3): строгий непрерывный префикс хвоста — обрабатываем ТОЛЬКО ожидаемый seq.
-        // Запись без слоёв или с невалидной кладкой = стоп хвоста (к более новым seq не идём).
-        // Watermark двигается только по непрерывному префиксу; seq < ожидаемого не применяются повторно.
-        int nextExpected = Math.max(serverReplaySeq, serverBaseSeq) + 1;
-        List<TrafficState.PlaceLogEntry> tailBySeq = new ArrayList<>();
-        java.util.Set<Integer> presentInSnap = new java.util.HashSet<>();
-        for (TrafficState.PlaceLogEntry pe : placeLogSnap) {
-            if (pe != null) {
-                tailBySeq.add(pe);
-                presentInSnap.add(pe.seq);
-            }
-        }
-        tailBySeq.sort((x, y) -> Integer.compare(x.seq, y.seq));
-        List<Integer> tailOrderLog = new ArrayList<>(); // G5-2
-        List<Integer> tailAttempted = new ArrayList<>(); // F1: seq хвоста, применённые в этом проходе
-        boolean lostSkipped = false; // 1.0.60 F4: был пропущен ОТСУТСТВУЮЩИЙ seq
-        for (TrafficState.PlaceLogEntry pr : tailBySeq) {
-            if (pr.seq < nextExpected) continue; // уже учтён: база, дубль или применён
-            if (pr.seq > nextExpected) {
-                // gap-wait (1.0.59) + F4: эскейпятся только ОТСУТСТВУЮЩИЕ seq; присутствующий seq не скипаем
-                List<Integer> missing = new ArrayList<>();
-                for (int s = nextExpected; s < pr.seq; s++) {
-                    if (!presentInSnap.contains(s) && !replayHandledSeqs.contains(s)) missing.add(s);
-                }
-                if (!missing.isEmpty()) {
-                    // потерянный seq не ждём вечно — ≥5 с отсутствия или ≥3 более новых уже пришли
-                    long nowGap = System.currentTimeMillis();
-                    boolean allLost = true;
-                    for (int s : missing) {
-                        Long since = gapFirstMissingMs.get(s);
-                        if (since == null) {
-                            since = nowGap;
-                            gapFirstMissingMs.put(s, since);
-                        }
-                        int newer = 0;
-                        for (TrafficState.PlaceLogEntry ne : tailBySeq) if (ne.seq > s) newer++;
-                        if (nowGap - since < 5000L && newer < 3) {
-                            allLost = false;
-                            break;
-                        }
-                    }
-                    if (!allLost) break;
-                    for (int s : missing) {
-                        replayHandledSeqs.add(s);
-                        gapFirstMissingMs.remove(s);
-                        lostSkipped = true;
-                        st.enqueueLogEvent("save", "ТРАФИК", "gap seq=" + s + " lost, skipped", null, false);
-                    }
-                }
-                nextExpected = pr.seq;
-            }
-            if (replayHandledSeqs.contains(pr.seq)) { // уже в доске (полный replay / adopt / прошлый хвост)
-                nextExpected = pr.seq + 1;
-                continue;
-            }
-            List<SolverEngine.Layer> layers = (pr.layers != null && !pr.layers.isEmpty()) ? pr.layers : null;
+        int candidates = 0;
+        for (TrafficState.PlaceLogEntry pe : arrival) if (!replayHandledSeqs.contains(pe.seq)) candidates++;
+        List<Integer> tailOrder = new ArrayList<>();
+        boolean tailReject = false;
+        for (TrafficState.PlaceLogEntry pr : arrival) {
+            if (replayHandledSeqs.contains(pr.seq)) continue;
+            List<SolverEngine.Layer> layers = resolveReplayLayers(pr, placedHandsSnap);
             if (layers == null) {
-                TrafficState.HandEntry he = placedHandsSnap.get(pr.seq);
-                if (he != null && he.layers != null && !he.layers.isEmpty()) {
-                    layers = he.layers;
-                }
-            }
-            if (layers == null) {
-                st.enqueueLogEvent("save", "ТРАФИК", "REPLAY seq=" + pr.seq + " blocked: noLayers", null, false);
+                logReplayReject(st, pr, "noLayers", tailOrder.size(), replayBaseMoveCount, moveCounter);
+                tailReject = true;
                 break;
             }
-            tailAttempted.add(pr.seq);
             SolverEngine.SimResult sr = applyServerMergeAndPlace(st, tail, pr, layers, tailScore, true);
             if (sr == null || !sr.valid || sr.newCells == null) {
-                st.enqueueLogEvent("save", "ТРАФИК", "REPLAY seq=" + pr.seq + " blocked: invalidPlace", null, false);
+                logReplayReject(st, pr, replayRejectReason(pr), tailOrder.size(), replayBaseMoveCount, moveCounter);
+                tailReject = true;
                 break;
             }
             tail = sr.newCells;
             tailScore = sr.finalScore;
-            tailApplied++;
-            tailOrderLog.add(pr.seq);
-            nextExpected = pr.seq + 1;
+            tailOrder.add(pr.seq);
         }
-        int committedSeq = nextExpected - 1; // непрерывный префикс: всё до первого стопа включительно
-        if (tailApplied > 0 && (TrafficState.score < 0 || tailScore == TrafficState.score)) {
+        int tailApplied = tailOrder.size();
+        boolean tailScoreOk = (TrafficState.score < 0 || tailScore == TrafficState.score);
+        if (!tailReject && tailApplied > 0 && replayBaseMoveCount + tailApplied == moveCounter && tailScoreOk) {
+            flushPendingMerges(st, pendingTail); // merge-события хвоста — только после коммита
             st.cells = tail;
             st.curScore = Math.max(0, tailScore);
-            flushPendingMerges(st, pendingTail); // 1.0.61: merge-события хвоста — только после коммита
-            serverReplaySeq = committedSeq;
-            // F1: закоммиченные seq хвоста учтены в replayHandledSeqs — иначе ложный lateSeq на следующем тике
-            for (int s : tailAttempted) if (s <= committedSeq) replayHandledSeqs.add(s);
-            logReplay(st, "tail", tailApplied, TrafficState.moveCounter, wmBeforeLog, committedSeq, tailScore, true, tailOrderLog);
+            logReplay(st, "tail", tailApplied, moveCounter, prevBase, moveCounter, tailScore, true, tailOrder);
+            replayBaseMoveCount = moveCounter;
+            replayHandledSeqs.addAll(tailOrder);
+            markBaseChanged(prevBase, prevHandled);
             TrafficState.incomplete = false;
             return true;
         }
-        boolean refreshed = false;
-        if (lostSkipped) {
-            // F4: после пропуска потерянного seq гейт не сошёлся — база с экрана переякоривается на текущий хвост
-            int maxPresent = 0;
-            for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null && pe.seq > maxPresent) maxPresent = pe.seq;
-            serverBaseSeq = maxPresent;
-            serverReplaySeq = maxPresent;
+        if (replayBaseMoveCount + candidates < moveCounter) {
+            // coverage deficit: снимок не покрывает ходы сервера — база с экрана переякоривается (без skip по seq)
+            st.enqueueLogEvent("save", "ТРАФИК", "coverage deficit: base=" + replayBaseMoveCount
+                    + " candidates=" + candidates + " moveCounter=" + moveCounter, null, false);
+            replayBaseMoveCount = moveCounter;
             replayHandledSeqs.clear();
-            for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null) replayHandledSeqs.add(pe.seq);
-            lastSolvedWindowSig = null;
+            for (TrafficState.PlaceLogEntry pe : arrival) replayHandledSeqs.add(pe.seq);
+            markBaseChanged(prevBase, prevHandled);
+            dropPendingMerges(st, pendingTail);
             TrafficState.incomplete = false;
-            refreshed = true; // 1.0.61: успешный refresh не помечается incomplete старой веткой
-            st.enqueueLogEvent("save", "СВЕРКА", "adopt-refresh: база с экрана переякорена на seq=" + maxPresent
-                    + " (потерянный seq пропущен; calc=" + tailScore + " vs traffic=" + TrafficState.score + ")", null, false);
+            st.enqueueLogEvent("save", "ТРАФИК", "adopt-refresh: база с экрана переякорена (база=" + moveCounter + ")", null, false);
+            return false;
         }
-        logReplay(st, "tail", tailApplied, TrafficState.moveCounter, wmBeforeLog, wmBeforeLog, tailScore, false, tailOrderLog);
-        if (tailApplied > 0 && !refreshed) {
+        logReplay(st, "tail", tailApplied, moveCounter, prevBase, prevBase, tailScore, false, tailOrder);
+        if (tailApplied > 0 && !tailReject && !tailScoreOk) {
             // рассинхрон: последнюю валидную серверную доску не трогаем
             TrafficState.incomplete = true;
             st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: score calc=" + tailScore + " vs traffic=" + TrafficState.score, null, false);
