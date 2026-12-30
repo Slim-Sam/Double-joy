@@ -7354,9 +7354,13 @@ public final class SolverEngine {
         }
         double aspect = (realH > 0 && realW > 0) ? ((double) realW / realH) : 0.56;
         g.centerXNorm = 0.50;
-        g.centerYNorm = 0.461; // аудит v2.1 (Ф4b): вровень с деградировавшим fallback fitBoardCamera и трендом сетки
-        g.scaleXNorm = 0.1368;
-        g.scaleYNorm = g.scaleXNorm * aspect * 1.012;
+        // 1.0.71 (D71-5): калибровка по 8 геометриям логов. cy по аспекту: 0.443 при aspect≥0.5625,
+        // 0.4535 при aspect≈0.4615, линейно между ними (за пределами — зажато).
+        double cyT = (aspect - 0.4615) / (0.5625 - 0.4615);
+        cyT = Math.max(0.0, Math.min(1.0, cyT));
+        g.centerYNorm = 0.4535 + cyT * (0.443 - 0.4535);
+        g.scaleXNorm = 0.1577;
+        g.scaleYNorm = g.scaleXNorm * aspect * 0.869; // 1.0.71 (D71-5): было ×1.012
         if (minY < maxY) {
             g.boardTopNormY = g.centerYNorm + ((minY - g.midWorldY) / 100.0) * g.scaleYNorm - 0.50 * g.scaleXNorm * aspect;
             g.boardBotNormY = g.centerYNorm + ((maxY - g.midWorldY) / 100.0) * g.scaleYNorm + 0.46 * g.scaleXNorm * aspect;
