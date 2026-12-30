@@ -1207,6 +1207,7 @@ public final class CaptureOverlayService extends Service {
                     diffRes.lastScreenId = screenId != null ? screenId : "";
                     diffRes.uiScreenId = uiScreenId != null ? uiScreenId : "";
                     syncRotationFromDiff(st, diffRes); // 1.0.68 (D68-1): детектируемая ротация — авторитетна
+                    applyScanStabilityGuard(st, diffRes); // 1.0.68 (D68-2): страж от флип-флопа скана
                     if (st.screenGeo != null) st.screenGeo.rotationDeg = st.rotationDeg;
 
                     if (diffRes.invalidFrame && prevRes != null) {
@@ -2287,6 +2288,71 @@ public final class CaptureOverlayService extends Service {
      * Renders the 3-card horizontal strip with FULL stack layer contents (icons + ×counts + text▲)
      * and the 1-tap [А ⇄ Б] card ordering switch!
      */
+    /** 1.0.68 (D68-2/3): клетки, которых касается трафик (placeLog + placedHands). */
+    private static java.util.Set<Integer> trafficKnownCellIds() {
+        java.util.Set<Integer> known = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {
+            if (pe != null && pe.cellId >= 1) known.add(pe.cellId);
+        }
+        for (TrafficState.HandEntry he : TrafficState.placedHands.values()) {
+            if (he != null && he.cellId >= 1) known.add(he.cellId);
+        }
+        return known;
+    }
+
+    private static int sumScanLayers(List<SolverEngine.Layer> ls) {
+        int s = 0;
+        if (ls != null) for (SolverEngine.Layer l : ls) s += l.count;
+        return s;
+    }
+
+    /** 1.0.68 (D68-2): скан-значение клетки на момент предыдущего скана (стабильность). */
+    private static final class ScanSnap {
+        final long tMs;
+        final int move;
+        final List<SolverEngine.Layer> layers;
+        ScanSnap(long tMs, int move, List<SolverEngine.Layer> layers) {
+            this.tMs = tMs; this.move = move; this.layers = layers;
+        }
+    }
+    private final Map<Integer, ScanSnap> scanSnaps = new HashMap<>();
+    private int scanSnapStage = -1;
+
+    /**
+     * 1.0.68 (D68-2): страж от флип-флопа скана. Для клеток, которых не касался трафик:
+     * изменение занятости или |Δсумма count| > 2 за < 10 с без хода трафика → клетка не применяется
+     * (selected=false) и одна WARN-строка. Трафик-клетки не трогаем.
+     */
+    private void applyScanStabilityGuard(AppState st, SolverEngine.BoardDiffResult d) {
+        if (d == null || d.invalidFrame || st.cells == null) return;
+        if (scanSnapStage != st.stageNo) { scanSnaps.clear(); scanSnapStage = st.stageNo; }
+        long now = System.currentTimeMillis();
+        int move = TrafficState.moveCounter;
+        java.util.Set<Integer> traffic = trafficKnownCellIds();
+        Map<Integer, SolverEngine.CellDiff> diffByCid = new HashMap<>();
+        if (d.diffs != null) for (SolverEngine.CellDiff cd : d.diffs) diffByCid.put(cd.cellId, cd);
+        for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT && cid < st.cells.length; cid++) {
+            SolverEngine.CellState cs = st.cells[cid];
+            if (cs == null || cs.exist != 1 || traffic.contains(cid)) continue;
+            SolverEngine.CellDiff cd = diffByCid.get(cid);
+            List<SolverEngine.Layer> nowL = (cd != null && cd.gameLayers != null) ? cd.gameLayers : cs.layers;
+            ScanSnap prev = scanSnaps.get(cid);
+            if (prev != null && now - prev.tMs < 10000 && prev.move == move) {
+                boolean occChanged = prev.layers.isEmpty() != nowL.isEmpty();
+                int ps = sumScanLayers(prev.layers), ns = sumScanLayers(nowL);
+                if (occChanged || Math.abs(ps - ns) > 2) {
+                    st.enqueueLogEvent("cv", "СВЕРКА", "⚠ scan нестабилен cell=" + cid
+                            + " prev=" + SolverEngine.formatLayersPlain(prev.layers)
+                            + " now=" + SolverEngine.formatLayersPlain(nowL)
+                            + (cd != null ? " → не применять" : ""), null, false);
+                    if (cd != null) cd.selected = false;
+                    continue; // снимок не обновляем: сравниваем с последним стабильным
+                }
+            }
+            scanSnaps.put(cid, new ScanSnap(now, move, new ArrayList<>(nowL)));
+        }
+    }
+
     /**
      * 1.0.68 (D68-1): ротация, которую детектировал дифф (6-угловой pre-scan), авторитетна.
      * Расхождение с st.rotationDeg → st.rotationDeg = детект, геометрия инвалидируется (detect в новой ротации),
@@ -2300,6 +2366,7 @@ public final class CaptureOverlayService extends Service {
         st.rotationDeg = det;
         st.screenGeo = null;
         st.lastPlan = null;
+        scanSnaps.clear(); // снимки другой ротации несравнимы
         st.enqueueLogEvent("cv", "СВЕРКА", "rotation changed: " + old + "->" + det, null, false);
     }
 
