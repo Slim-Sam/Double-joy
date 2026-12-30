@@ -170,7 +170,7 @@ final class CalibStackReader {
         return (double) nInt / n;
     }
 
-    static Read read(int[] px, int W, int H, double cx, double cy, double sc, double sy) {
+    static Read read(int[] px, int W, int H, double cx, double cy, double sc, double sy, int aboveBottomColour) {
         Read out = new Read();
         final double rowPitch = sy;              // rowPitch эталона (sy уже = scaleY*H)
         final double scPx = sc;                  // scPx эталона (sc уже = scaleX*W)
@@ -256,6 +256,7 @@ final class CalibStackReader {
         boolean[] cfDone = new boolean[nP];
 
         // Срез стыка снизу: провал доли с обменом цвета
+        boolean dipDown = false;
         int yy = (int) (cy + 0.35 * hexPx);
         while (yy < segBot) {
             if (cfAt(px, W, cxi, yy, y0, nP, cfFr, cfMode, cfDone) < 0.35) {
@@ -268,6 +269,7 @@ final class CalibStackReader {
                     if (isInt(ca) && isInt(cb) && ca != cb && (d0 - 1 - segTop + 1) >= 0.7 * hexPx) {
                         lastGoodHi = d0 - 1 - y0;
                         segBot = d0 - 1;
+                        dipDown = true;
                     }
                     break;
                 }
@@ -303,6 +305,8 @@ final class CalibStackReader {
             out.occluded = true;
             return out;
         }
+
+        int segBotRaw = segBot;
 
         // Обрезка переросшего низа
         double limY = cy + 0.5 * hexPx + 1.5 * pitchPx;
@@ -377,6 +381,31 @@ final class CalibStackReader {
         }
         merged = mm;
 
+        // 1.0.72 (правка): верхний ран клетки-соседки сверху (цвет aboveBottomColour) — чужой, режем.
+        boolean bottomOccluded = dipDown;
+        if (aboveBottomColour != 0 && merged.size() > 1) {
+            int[] r0 = merged.get(0);
+            double aboveBaseY = cy - rowPitch + 0.5 * hexPx;
+            if (r0[0] == aboveBottomColour && r0[2] <= aboveBaseY + 2
+                    && (r0[2] - r0[1] + 1) <= 1.9 * hexPx) {
+                segTop = merged.get(1)[1];
+                merged.remove(0);
+            }
+        }
+        // 1.0.72 (правка): низ, уходящий далеко под центр, — перекрыт фронтом: срезаем последний ран
+        if (segBotRaw > cy + 0.5 * hexPx + 0.6 * hexPx) {
+            bottomOccluded = true;
+            if (merged.size() > 1) {
+                int[] rl = merged.get(merged.size() - 1);
+                int[] rp = merged.get(merged.size() - 2);
+                if (rl[1] >= cy - 0.35 * hexPx
+                        && (rp[2] - merged.get(0)[1] + 1) >= 0.6 * hexPx) {
+                    merged.remove(merged.size() - 1);
+                    segBot = merged.get(merged.size() - 1)[2];
+                }
+            }
+        }
+
         // Срез короткого верхнего run чужого цвета (тени над верхом стопки)
         while (merged.size() > 1 && isInt(centreColour) && merged.get(0)[0] != centreColour
                 && (merged.get(0)[2] - merged.get(0)[1] + 1) < 0.6 * hexPx) {
@@ -426,16 +455,39 @@ final class CalibStackReader {
         merged = mg;
 
         // Слои: верхний run = 1 + round(max(0, h - hex)/pitch); остальные = max(1, round(h/pitch))
-        for (int idx = 0; idx < merged.size(); idx++) {
-            int[] r = merged.get(idx);
-            int rh = r[2] - r[1] + 1;
-            int k;
-            if (idx == 0) {
-                k = 1 + (int) Math.rint(Math.max(0.0, rh - hexPx) / pitchPx);
+        if (bottomOccluded) {
+            // 1.0.72 (правка): стопка обрезана снизу фронтом — общий счёт по верхнему краю
+            int nTop = 1 + (int) Math.rint(Math.max(0.0, (cy - segTop - 0.5 * hexPx) / pitchPx));
+            if (merged.size() == 1) {
+                out.layersTopFirst.add(new int[]{merged.get(0)[0], Math.max(1, nTop)});
             } else {
-                k = Math.max(1, (int) Math.rint(rh / pitchPx));
+                int sumUpper = 0;
+                for (int idx = 0; idx < merged.size() - 1; idx++) {
+                    int[] r = merged.get(idx);
+                    int rh = r[2] - r[1] + 1;
+                    int k = (idx == 0) ? 1 + (int) Math.rint(Math.max(0.0, rh - hexPx) / pitchPx)
+                            : Math.max(1, (int) Math.rint(rh / pitchPx));
+                    out.layersTopFirst.add(new int[]{r[0], k});
+                    sumUpper += k;
+                }
+                int[] rl = merged.get(merged.size() - 1);
+                int kVis = Math.max(1, (int) Math.rint((rl[2] - rl[1] + 1) / pitchPx));
+                int rem = nTop - sumUpper;
+                int kLast = (rem <= kVis + 2) ? Math.max(rem, Math.max(kVis, 1)) : kVis;
+                out.layersTopFirst.add(new int[]{rl[0], kLast});
             }
-            out.layersTopFirst.add(new int[]{r[0], k});
+        } else {
+            for (int idx = 0; idx < merged.size(); idx++) {
+                int[] r = merged.get(idx);
+                int rh = r[2] - r[1] + 1;
+                int k;
+                if (idx == 0) {
+                    k = 1 + (int) Math.rint(Math.max(0.0, rh - hexPx) / pitchPx);
+                } else {
+                    k = Math.max(1, (int) Math.rint(rh / pitchPx));
+                }
+                out.layersTopFirst.add(new int[]{r[0], k});
+            }
         }
         out.top = merged.get(0)[0];
         out.segH = segBot - segTop + 1;

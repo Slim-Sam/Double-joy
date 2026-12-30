@@ -4824,6 +4824,7 @@ public final class SolverEngine {
         Collections.sort(sortedCells, (a, b) -> Double.compare(centered.get(b.cellId)[1], centered.get(a.cellId)[1]));
 
         Map<Integer, double[]> samplePts = new HashMap<>();
+        Map<Integer, Integer> calibBottomByCell = new HashMap<>(); // 1.0.72: низ стопки клетки (цвет верх-рана→нижнего)
 
         for (StageCellCfg scItem : sortedCells) {
             int cid = scItem.cellId;
@@ -5223,7 +5224,13 @@ public final class SolverEngine {
             // 1.0.71 (D71-1): подсчёт стопки по эталону calib2.py (CalibStackReader — построчный порт).
             // Перекрытую фронтом клетку не трогаем (остаётся прежняя логика popupCovered);
             // замок и пустая клетка берутся из порта. Слои порта — сверху вниз, cs.layers — снизу вверх.
-            CalibStackReader.Read calibRead = CalibStackReader.read(px, W, H, bx, cy0 + (cp[1] / 100.0) * sy, sc, sy);
+            int aboveBot = 0;
+            int calibRow = (cid - 1) % MAX_ROW + 1;
+            if (calibRow > 1 && calibBottomByCell.containsKey(cid - 1)) aboveBot = calibBottomByCell.get(cid - 1);
+            CalibStackReader.Read calibRead = CalibStackReader.read(px, W, H, bx, cy0 + (cp[1] / 100.0) * sy, sc, sy, aboveBot);
+            if (!calibRead.occluded && !calibRead.locked && !calibRead.layersTopFirst.isEmpty()) {
+                calibBottomByCell.put(cid, calibRead.layersTopFirst.get(calibRead.layersTopFirst.size() - 1)[0]);
+            }
             if (!calibRead.occluded) {
                 cs.layers.clear();
                 if (!calibRead.locked) {
