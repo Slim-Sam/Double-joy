@@ -840,18 +840,59 @@ public final class CaptureOverlayService extends Service {
         }, 38);
     }
 
+    /** 1.0.69 (D69-1): дедлайн ожидания кадра, снятого ПОСЛЕ скрытия оверлея. */
+    private static final long CLEAN_FRAME_DEADLINE_MS = 1000L;
+
     private void proceedToCleanGrab(final Bitmap uiBmp, final int cleanDelayMs, final DualFrameCallback cb) {
         setAllOverlaysCaptureHidden(true);
-        mainHandler.postDelayed(() -> grabCleanStep(uiBmp, 0, cb), cleanDelayMs);
+        // 1.0.69 (D69-1): дренаж очереди ImageReader сразу после скрытия — кадры, поставленные раньше, с видимым оверлеем не берём
+        final int drained = drainImageReader();
+        final long drainT = android.os.SystemClock.uptimeMillis();
+        // cleanDelayMs — только нижняя граница перед первой попыткой; гарантию даёт кадр, поставленный после дренажа
+        mainHandler.postDelayed(() -> pollCleanFrame(uiBmp, cb, drained, drainT), cleanDelayMs);
     }
 
-    private void grabCleanStep(final Bitmap uiBmp, final int attempt, final DualFrameCallback cb) {
-        Bitmap cleanBmp = acquireCurrentScreenBitmap();
-        if (cleanBmp == null && attempt < 2) {
-            mainHandler.postDelayed(() -> grabCleanStep(uiBmp, attempt + 1, cb), 85);
+    /** 1.0.69 (D69-1): закрыть все кадры в очереди ImageReader; вернуть их число. */
+    private int drainImageReader() {
+        int n = 0;
+        if (imageReader == null) return 0;
+        try {
+            while (n < 16) {
+                Image im = imageReader.acquireNextImage();
+                if (im == null) break;
+                im.close();
+                n++;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return n;
+    }
+
+    /** 1.0.69 (D69-1): ждём кадр, поставленный после дренажа; таймаут — fallback на текущий кадр (как раньше). */
+    private void pollCleanFrame(final Bitmap uiBmp, final DualFrameCallback cb, final int drained, final long drainT) {
+        Bitmap clean = acquireCurrentScreenBitmap();
+        long waited = android.os.SystemClock.uptimeMillis() - drainT;
+        if (clean != null) {
+            finishCleanGrab(uiBmp, clean, cb, drained, waited, 0);
             return;
         }
+        if (waited >= CLEAN_FRAME_DEADLINE_MS) {
+            Bitmap fb = acquireCurrentScreenBitmap();
+            finishCleanGrab(uiBmp, fb, cb, drained, waited, 1);
+            return;
+        }
+        mainHandler.postDelayed(() -> pollCleanFrame(uiBmp, cb, drained, drainT), 20);
+    }
+
+    private void finishCleanGrab(final Bitmap uiBmp, final Bitmap cleanBmp, final DualFrameCallback cb,
+                                 final int drained, final long waited, final int fallback) {
         setAllOverlaysCaptureHidden(false);
+        AppState st = AppState.get();
+        if (st != null) {
+            st.enqueueLogEvent("cv", "ЧИСТЫЙ КАДР", "clean frame: drained=" + drained + " waitMs=" + waited
+                    + " fallback=" + fallback, null, false);
+        }
         cb.onDualCaptured(uiBmp, cleanBmp);
     }
 
@@ -1108,8 +1149,9 @@ public final class CaptureOverlayService extends Service {
 
     private Bitmap acquireCurrentScreenBitmap() {
         Bitmap captured = null;
+        Image image = null; // 1.0.69 (D69-1): Image закрывается при любом исходе
         try {
-            Image image = imageReader != null ? imageReader.acquireLatestImage() : null;
+            image = imageReader != null ? imageReader.acquireLatestImage() : null;
             if (image != null) {
                 int width = image.getWidth();
                 int height = image.getHeight();
@@ -1126,6 +1168,7 @@ public final class CaptureOverlayService extends Service {
                 );
                 padded.copyPixelsFromBuffer(buffer);
                 image.close();
+                image = null;
 
                 if (padded.getWidth() == width) {
                     captured = padded;
@@ -1136,6 +1179,10 @@ public final class CaptureOverlayService extends Service {
             }
         } catch (Exception e) {
             e.printStackTrace();
+        } finally {
+            if (image != null) {
+                try { image.close(); } catch (Exception ignored) {}
+            }
         }
         return captured;
     }
