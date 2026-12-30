@@ -132,9 +132,13 @@ final class CalibStackReader {
     private static double stripLabFrac(int[] px, int W, double cx, double half, int y, int[] labOut) {
         int a = Math.max(0, (int) (cx - half));
         int b = Math.min(W, (int) (cx + half) + 1);
+        // 1.0.71 (правка Arena): при широкой полосе (half>6) исключаем центр |x-cx| < half·0.14/0.32 — иконка/блик
+        final boolean skipCentre = half > 6.0;
+        final double centreZone = half * (0.14 / 0.32);
         LinkedHashMap<Integer, Integer> cnt = new LinkedHashMap<>();
         int n = 0, nInt = 0;
         for (int x = a; x < b; x++) {
+            if (skipCentre && Math.abs(x - cx) < centreZone) continue;
             int l = nearest(px[y * W + x]);
             inc(cnt, l);
             n++;
@@ -199,12 +203,16 @@ final class CalibStackReader {
         // Метка центра: мода 5x5-медиан по полосе ±0.30·hexPx (включая empty/bg)
         int b0 = Math.max(0, (int) (cy - 0.30 * hexPx));
         int b1 = Math.min(H - 1, (int) (cy + 0.30 * hexPx));
+        // 1.0.71 (правка Arena): голоса 5x5-медиан с боковых плеч cx±0.22·scPx вместо центральной колонки
         LinkedHashMap<Integer, Integer> cyCnt = new LinkedHashMap<>();
         boolean cyIntAny = false;
+        final int shL = (int) Math.rint(cx - 0.22 * scPx), shR = (int) Math.rint(cx + 0.22 * scPx);
         for (int y = b0; y <= b1; y++) {
-            int l = nearest(medRgb(px, W, H, cxi, y));
-            inc(cyCnt, l);
-            if (isInt(l)) cyIntAny = true;
+            int lL = nearest(medRgb(px, W, H, shL, y));
+            int lR = nearest(medRgb(px, W, H, shR, y));
+            inc(cyCnt, lL);
+            inc(cyCnt, lR);
+            if (isInt(lL) || isInt(lR)) cyIntAny = true;
         }
         int centreMode = cyCnt.isEmpty() ? EMPTY : mostCommon(cyCnt);
         int centreColour = isInt(centreMode) ? centreMode : NONE; // centreColour эталона (None если не int)
