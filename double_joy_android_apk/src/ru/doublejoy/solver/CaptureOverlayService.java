@@ -1169,14 +1169,20 @@ public final class CaptureOverlayService extends Service {
                 // detect — только при отсутствии/несовпадении. «↻ Обн.» детектит в своём пути (калибровка).
                 final SolverEngine.ScreenBoardGeometry prevGeo = st.screenGeo;
                 // G1: переиспользуем только калиброванную (detect с экрана); дефолт ensureDefaultGeometry — нет
+                // 1.0.68 (D68-1): reuse — и тот же W×H кадра, на котором калибровали (смена разрешения → detect)
                 final boolean geoReused = prevGeo != null && prevGeo.calibratedFromScreen
-                        && prevGeo.stageNo == st.stageNo && prevGeo.rotationDeg == st.rotationDeg;
+                        && prevGeo.stageNo == st.stageNo && prevGeo.rotationDeg == st.rotationDeg
+                        && st.geoScreenW == finalBmp.getWidth() && st.geoScreenH == finalBmp.getHeight();
                 final SolverEngine.ScreenBoardGeometry geo = geoReused ? prevGeo : SolverEngine.detectScreenBoardGeometry(
                         finalBmp, st.stageNo, st.rotationDeg, st.userCalibration, st.customPalette, stages
                 );
 
                 synchronized (st) {
                     st.screenGeo = geo;
+                    if (geo != null && geo.calibratedFromScreen && !geoReused) {
+                        st.geoScreenW = finalBmp.getWidth(); // 1.0.68 D68-1: W×H калибровки
+                        st.geoScreenH = finalBmp.getHeight();
+                    }
                     if (geo != null) {
                         // F6: cal-строка скана — видно по логу, что за геометрия легла в сверку
                         st.enqueueLogEvent("cv", baseTag, String.format(java.util.Locale.US,
@@ -1186,11 +1192,11 @@ public final class CaptureOverlayService extends Service {
                                 geo.calibratedFromScreen), null, false);
                         // G5-5: GEO-строка — источник геометрии (reused/detect/default) и параметры
                         st.enqueueLogEvent("cv", baseTag, String.format(java.util.Locale.US,
-                                "GEO src=%s cal=%s cx=%.4f cy=%.4f sx=%.4f sy=%.4f rot=%d",
+                                "GEO src=%s cal=%s cx=%.4f cy=%.4f sx=%.4f sy=%.4f rot=%d screen=%dx%d",
                                 geoReused ? "reused" : (geo.calibratedFromScreen ? "detect" : "default"),
                                 geo.calibratedFromScreen,
                                 geo.centerXNorm, geo.centerYNorm, geo.scaleXNorm, geo.scaleYNorm,
-                                st.rotationDeg), null, false);
+                                st.rotationDeg, finalBmp.getWidth(), finalBmp.getHeight()), null, false);
                     }
                     SolverEngine.BoardDiffResult prevRes = mergeWithPrevAngle ? st.pendingDiffResult : null;
                     SolverEngine.BoardDiffResult diffRes = SolverEngine.computeOrMergeBoardDiffFromBitmap(
@@ -1200,6 +1206,7 @@ public final class CaptureOverlayService extends Service {
                     );
                     diffRes.lastScreenId = screenId != null ? screenId : "";
                     diffRes.uiScreenId = uiScreenId != null ? uiScreenId : "";
+                    syncRotationFromDiff(st, diffRes); // 1.0.68 (D68-1): детектируемая ротация — авторитетна
                     if (st.screenGeo != null) st.screenGeo.rotationDeg = st.rotationDeg;
 
                     if (diffRes.invalidFrame && prevRes != null) {
@@ -1484,6 +1491,7 @@ public final class CaptureOverlayService extends Service {
                                     st.userCalibration, st.customPalette, stages, null,
                                     st.waits, st.lastPlan, st.causalHistory
                             );
+                            syncRotationFromDiff(st, initDiff); // 1.0.68 (D68-1)
                             int autoLoaded = 0;
                             if (initDiff != null && initDiff.diffs != null) {
                                 for (SolverEngine.CellDiff d : initDiff.diffs) {
@@ -1973,6 +1981,7 @@ public final class CaptureOverlayService extends Service {
                 st.userCalibration, st.customPalette, stages, null,
                 st.waits, st.lastPlan, st.causalHistory
         );
+        syncRotationFromDiff(st, hDiff); // 1.0.68 (D68-1)
         if (hDiff == null || hDiff.diffs == null || hDiff.diffs.size() != 1) return false;
         SolverEngine.CellDiff d = hDiff.diffs.get(0);
         if (d.cellId != newlyEmptyCid || (d.gameLayers != null && !d.gameLayers.isEmpty())) return false;
@@ -2278,6 +2287,22 @@ public final class CaptureOverlayService extends Service {
      * Renders the 3-card horizontal strip with FULL stack layer contents (icons + ×counts + text▲)
      * and the 1-tap [А ⇄ Б] card ordering switch!
      */
+    /**
+     * 1.0.68 (D68-1): ротация, которую детектировал дифф (6-угловой pre-scan), авторитетна.
+     * Расхождение с st.rotationDeg → st.rotationDeg = детект, геометрия инвалидируется (detect в новой ротации),
+     * lastPlan сбрасывается, одна строка лога. Невалидный кадр не трогаем.
+     */
+    private void syncRotationFromDiff(AppState st, SolverEngine.BoardDiffResult d) {
+        if (d == null || d.invalidFrame) return;
+        int det = ((d.rotationDeg % 360) + 360) % 360;
+        if (det == st.rotationDeg) return;
+        int old = st.rotationDeg;
+        st.rotationDeg = det;
+        st.screenGeo = null;
+        st.lastPlan = null;
+        st.enqueueLogEvent("cv", "СВЕРКА", "rotation changed: " + old + "->" + det, null, false);
+    }
+
     private void populateThreeStackStrip(LinearLayout host, int targetWidthPx, boolean attachDragToHeader) {
         host.removeAllViews();
         AppState st = AppState.get();
@@ -2285,7 +2310,7 @@ public final class CaptureOverlayService extends Service {
         // калиброванной с экрана геометрии и наличии lastSolveWaits; карточки руки без них остаются
         SolverEngine.ScreenBoardGeometry panelGeo = st.screenGeo;
         boolean panelStepsOk = st.sessionActive && st.lastSolveWaits != null
-                && panelGeo != null && panelGeo.calibratedFromScreen;
+                && panelGeo != null && panelGeo.calibratedFromScreen && panelGeo.rotationDeg == st.rotationDeg; // 1.0.68 D68-1
         SolverEngine.SolvePlan plan = panelStepsOk ? st.lastPlan : null;
 
         // Micro header bar above the 3 cards: brief status on left + [А ⇄ Б] order toggle on right
@@ -3198,7 +3223,7 @@ public final class CaptureOverlayService extends Service {
             // 1. Draw AR Target Circles 1-2-3 when AR is active (Combo mode 0 or AR-Only mode 1)
             // 1.0.66 (п.2): маркеры — только по калиброванной с экрана геометрии (default рисует смещённые центры)
             boolean drawSteps = (st.overlayDisplayMode == 0 || st.overlayDisplayMode == 1) && st.sessionActive
-                    && geo.calibratedFromScreen;
+                    && geo.calibratedFromScreen && geo.rotationDeg == st.rotationDeg; // 1.0.68 D68-1
             SolverEngine.SolvePlan plan = st.lastPlan;
             Map<Integer, String> cellStepLbl = new LinkedHashMap<>();
             if (drawSteps && plan != null && plan.steps != null && !plan.steps.isEmpty()) {

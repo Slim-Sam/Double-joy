@@ -28,6 +28,8 @@ public final class AppState {
     public int stageNo = 7;
     public int curScore = 0;
     public int rotationDeg = 0;
+    /** 1.0.68 (D68-1): реальные W×H кадра, на котором откалибрована screenGeo (смена разрешения → detect). */
+    public int geoScreenW = -1, geoScreenH = -1;
     public String mode = "balanced";
     public SolverEngine.CellState[] cells;
     public Map<Integer, List<SolverEngine.Layer>> waits = new HashMap<>();
@@ -357,6 +359,12 @@ public final class AppState {
         java.util.Set<Integer> warnedColour = new java.util.HashSet<>();
         ensureInitialized(ctx);
         if (pendingDiffResult == null) return 0;
+        // 1.0.68 (D68-1): cellId диффа — в системе ротации скана; применять только при совпадении с текущей ротацией
+        if (pendingDiffResult.rotationDeg != rotationDeg) {
+            enqueueLogEvent("cv", "СВЕРКА", "применение отменено: ротация диффа " + pendingDiffResult.rotationDeg
+                    + " ≠ текущая " + rotationDeg + " — пересканируйте", null, false);
+            return 0;
+        }
         Map<Integer, SolverEngine.StageCfg> map = SolverEngine.getStages(ctx);
         SolverEngine.StageCfg stg = map.containsKey(stageNo) ? map.get(stageNo) : map.get(1);
 
