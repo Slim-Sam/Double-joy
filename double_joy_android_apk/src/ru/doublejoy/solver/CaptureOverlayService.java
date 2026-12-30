@@ -3338,6 +3338,8 @@ public final class CaptureOverlayService extends Service {
     private int serverFirstPassId = 0;
     // 1.0.62 (2/4): модель базы — сколько серверных ходов отражено в st.cells (не номер seq!)
     private int replayBaseMoveCount = 0;
+    // 1.0.62 (3/4): исход последнего прохода buildBoardFromTraffic: commit | adopt | none
+    private volatile String lastReplayOutcome = "none";
     private boolean serverBaseAdopted = false;
 
     /**
@@ -3571,6 +3573,7 @@ public final class CaptureOverlayService extends Service {
                 serverFirstPassId = TrafficState.passId;
                 AppState.get().lastPlan = null; // G4(а): новый pass — прежний план невалиден
                 resetReplayState();
+                lastReplayOutcome = "adopt";
                 if (occupiedBefore > 0 || lastFreshResetStageNo != st.stageNo) {
                     lastFreshResetStageNo = st.stageNo;
                     st.enqueueLogEvent("save", "ТРАФИК", "этап начат (ходов 0) — доска сброшена в начальную", null, false);
@@ -3584,6 +3587,7 @@ public final class CaptureOverlayService extends Service {
             serverFirstPassId = TrafficState.passId;
             st.lastPlan = null; // G4(а): смена passId на том же этапе — старые кольца не живут
             resetReplayState();
+            lastReplayOutcome = "none";
         }
         dropPendingMerges(st, pendingFull);
         dropPendingMerges(st, pendingTail);
@@ -3637,6 +3641,7 @@ public final class CaptureOverlayService extends Service {
             replayHandledSeqs.addAll(appliedOrder);
             markBaseChanged(prevBase, prevHandled);
             TrafficState.incomplete = false;
+            lastReplayOutcome = "commit";
             return true;
         }
         dropPendingMerges(st, pendingFull); // полный проход не закоммичен
@@ -3650,6 +3655,7 @@ public final class CaptureOverlayService extends Service {
             markBaseChanged(prevBase, prevHandled);
             logReplay(st, "adopt", applied, moveCounter, prevBase, moveCounter, simScore, false, appliedOrder);
             TrafficState.incomplete = false;
+            lastReplayOutcome = "adopt";
             st.enqueueLogEvent("save", "ТРАФИК", "adopt: доска принята с экрана (база=" + moveCounter
                     + ", replay с нуля applied=" + applied + "/" + moveCounter + ", calc=" + simScore
                     + " vs traffic=" + TrafficState.score + ") — далее ходы только от сервера", null, false);
@@ -3694,8 +3700,10 @@ public final class CaptureOverlayService extends Service {
             replayHandledSeqs.addAll(tailOrder);
             markBaseChanged(prevBase, prevHandled);
             TrafficState.incomplete = false;
+            lastReplayOutcome = "commit";
             return true;
         }
+        lastReplayOutcome = "none";
         if (replayBaseMoveCount + candidates < moveCounter) {
             // coverage deficit: снимок не покрывает ходы сервера — база с экрана переякоривается (без skip по seq)
             st.enqueueLogEvent("save", "ТРАФИК", "coverage deficit: base=" + replayBaseMoveCount
@@ -3706,6 +3714,7 @@ public final class CaptureOverlayService extends Service {
             markBaseChanged(prevBase, prevHandled);
             dropPendingMerges(st, pendingTail);
             TrafficState.incomplete = false;
+            lastReplayOutcome = "adopt";
             st.enqueueLogEvent("save", "ТРАФИК", "adopt-refresh: база с экрана переякорена (база=" + moveCounter + ")", null, false);
             return false;
         }
@@ -3867,12 +3876,16 @@ public final class CaptureOverlayService extends Service {
                             boolean windowEmpty = sigSeqs.isEmpty();
                             boolean trioNew = (windowSizeSnap == 3 && !windowEmpty
                                     && !windowSigSnap.equals(lastSolvedWindowSig));
+                            // 1.0.62 (3/4): после успешного COMMIT или ADOPT — план пересчитывается целиком по st.cells и окну;
+                            // STEPDOWN в этом тике не выполняется (доска уже включает ходы replay).
+                            String replayOutcome = lastReplayOutcome;
+                            boolean replanAfterReplay = !windowEmpty && ("commit".equals(replayOutcome) || "adopt".equals(replayOutcome));
                             List<TrafficState.PlaceLogEntry> placeSnap = TrafficState.snapshotPlaceLog();
                             if (windowEmpty) {
                                 handledPlaceCount = placeSnap.size(); // руки нет — шаги нечему снимать
                                 return;
                             }
-                            if (trioNew) {
+                            if (trioNew || replanAfterReplay) {
                                 int tgt = (scfg != null) ? scfg.targetScore : 0;
                                 long t0 = System.nanoTime();
                                 st.lastPlan = SolverEngine.solveBestPlan(
@@ -3884,16 +3897,14 @@ public final class CaptureOverlayService extends Service {
                                 lastSolvedWindowSig = windowSigSnap;
                                 handledPlaceCount = placeSnap.size(); // шаги этой руки уже учтены свежим планом
                                 consumedSeqs.clear();
-                                for (TrafficState.PlaceLogEntry pe : placeSnap) {
-                                    if (pe != null) consumedSeqs.add(pe.seq);
-                                }
+                                consumedSeqs.addAll(replayHandledSeqs); // только реально применённые replay ID
                             } else {
                                 // сжатие окна внутри руки: снимаем с текущего плана сделанные шаги
                                 boolean stepped = false;
                                 // G2(а): фильтр по consumedSeqs (seq), не по индексу — поздняя вставка не выпадает
                                 List<TrafficState.PlaceLogEntry> stepOrder = new ArrayList<>();
-                                for (TrafficState.PlaceLogEntry pe : placeSnap) if (pe != null) stepOrder.add(pe);
-                                stepOrder.sort((x, y) -> Integer.compare(x.seq, y.seq));
+                                for (TrafficState.PlaceLogEntry pe : placeSnap) if (pe != null && replayHandledSeqs.contains(pe.seq)) stepOrder.add(pe); // 1.0.62: step-down только по применённым replay записям
+                                // 1.0.62: порядок step-down = порядок прибытия (без сортировки по seq)
                                 for (int pi = 0; pi < stepOrder.size(); pi++) {
                                     TrafficState.PlaceLogEntry pr = stepOrder.get(pi);
                                     if (pr == null || st.lastPlan == null) continue;
