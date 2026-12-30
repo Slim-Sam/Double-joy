@@ -3341,43 +3341,45 @@ public final class CaptureOverlayService extends Service {
 
     private SolverEngine.SimResult applyServerMergeAndPlace(
             AppState st, SolverEngine.CellState[] board, TrafficState.PlaceLogEntry pr,
-            List<SolverEngine.Layer> layers, int simScore) {
+            List<SolverEngine.Layer> layers, int simScore, boolean logMerges) {
         boolean hasMerge = pr.mergeStr != null && !pr.mergeStr.trim().isEmpty();
         // G2(б): при mergeStr кладка чистая (без цепочки, съедающей источник слияния)
         SolverEngine.SimResult place = hasMerge
                 ? SolverEngine.simulatePlaceCardClean(board, layers, pr.cellId, simScore)
                 : SolverEngine.simulatePlaceCard(board, layers, pr.cellId, simScore);
         if (place == null || !place.valid || place.newCells == null) {
-            if (pr.mergeStr != null && !pr.mergeStr.trim().isEmpty()) {
+            if (logMerges && hasMerge) {
                 logServerMergeOnce(st, pr.seq, pr.mergeStr, null, false, "кладка карты на клетку " + pr.cellId + " не удалась");
             }
             return place;
         }
-        if (pr.mergeStr != null && !pr.mergeStr.trim().isEmpty()) {
+        if (hasMerge) {
             // F4: снимок ПОСЛЕ кладки и ДО пар — чтобы в логе отличить «src опустошён кладкой» от «src пуст при паре»
-            SolverEngine.CellState[] afterPlace = SolverEngine.cloneBoard(place.newCells);
+            SolverEngine.CellState[] afterPlace = logMerges ? SolverEngine.cloneBoard(place.newCells) : null;
             List<SolverEngine.MergePairResult> mrs = SolverEngine.applyMergePairs(place.newCells, pr.mergeStr);
-            StringBuilder appliedList = new StringBuilder();
-            // G5-3: src до кладки (из входной доски), счёт до→после, режим (auto = полная симуляция)
-            String diagTail = " score=" + simScore + "->" + place.finalScore + " auto=" + !hasMerge;
-            for (SolverEngine.MergePairResult mp : mrs) {
-                String srcPre = (board != null && mp.from >= 1 && mp.from < board.length && board[mp.from] != null)
-                        ? SolverEngine.formatLayersPlain(board[mp.from].layers) : "нет клетки";
-                if (mp.applied) {
-                    if (appliedList.length() > 0) appliedList.append(", ");
-                    appliedList.append(mp.from).append("→").append(mp.to).append(" srcPre=").append(srcPre).append(diagTail);
-                } else {
-                    String afterSrc = (afterPlace != null && mp.from >= 1 && mp.from < afterPlace.length && afterPlace[mp.from] != null)
-                            ? SolverEngine.formatLayersPlain(afterPlace[mp.from].layers) : "нет клетки";
-                    String placedPlain = SolverEngine.formatLayersPlain(layers);
-                    logServerMergeOnce(st, pr.seq, null, mp.from + "_" + mp.to, false,
-                            mp.reason + "; укладка=" + placedPlain + "; src после кладки=" + afterSrc
-                                    + "; src до пары=" + mp.srcBefore + "; dst до пары=" + mp.dstBefore
-                                    + "; srcPre=" + srcPre + diagTail);
+            if (logMerges) {
+                StringBuilder appliedList = new StringBuilder();
+                // G5-3: src до кладки (из входной доски), счёт до→после, режим (auto = полная симуляция)
+                String diagTail = " score=" + simScore + "->" + place.finalScore + " auto=" + !hasMerge;
+                for (SolverEngine.MergePairResult mp : mrs) {
+                    String srcPre = (board != null && mp.from >= 1 && mp.from < board.length && board[mp.from] != null)
+                            ? SolverEngine.formatLayersPlain(board[mp.from].layers) : "нет клетки";
+                    if (mp.applied) {
+                        if (appliedList.length() > 0) appliedList.append(", ");
+                        appliedList.append(mp.from).append("→").append(mp.to).append(" srcPre=").append(srcPre).append(diagTail);
+                    } else {
+                        String afterSrc = (afterPlace != null && mp.from >= 1 && mp.from < afterPlace.length && afterPlace[mp.from] != null)
+                                ? SolverEngine.formatLayersPlain(afterPlace[mp.from].layers) : "нет клетки";
+                        String placedPlain = SolverEngine.formatLayersPlain(layers);
+                        logServerMergeOnce(st, pr.seq, null, mp.from + "_" + mp.to, false,
+                                mp.reason + "; укладка=" + placedPlain + "; src после кладки=" + afterSrc
+                                        + "; src до пары=" + mp.srcBefore + "; dst до пары=" + mp.dstBefore
+                                        + "; srcPre=" + srcPre + diagTail);
+                    }
                 }
-            }
-            if (appliedList.length() > 0) {
-                logServerMergeOnce(st, pr.seq, pr.mergeStr, null, true, appliedList.toString());
+                if (appliedList.length() > 0) {
+                    logServerMergeOnce(st, pr.seq, pr.mergeStr, null, true, appliedList.toString());
+                }
             }
         }
         return place;
@@ -3527,6 +3529,11 @@ public final class CaptureOverlayService extends Service {
         List<TrafficState.PlaceLogEntry> placeBySeq = new ArrayList<>();
         for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null) placeBySeq.add(pe);
         placeBySeq.sort((x, y) -> Integer.compare(x.seq, y.seq));
+        // 1.0.59: отключаем merge-логи полного replay при частичном placeLog или после adopt,
+        // чтобы нулевая доска не шумела srcPre=пусто и не маскировала хвост в serverMergeLogged
+        int minFullSeq = placeBySeq.isEmpty() ? 0 : placeBySeq.get(0).seq;
+        boolean fullLogMerges = !serverBaseAdopted && minFullSeq == 1
+                && placeBySeq.size() == TrafficState.moveCounter;
         java.util.Set<Integer> handledNow = new java.util.HashSet<>();
         List<Integer> appliedOrderLog = new ArrayList<>(); // G5-2: порядок применённых seq
         for (TrafficState.PlaceLogEntry pr : placeBySeq) {
@@ -3540,7 +3547,7 @@ public final class CaptureOverlayService extends Service {
             }
             if (layers == null) continue;
             handledNow.add(pr.seq);
-            SolverEngine.SimResult sr = applyServerMergeAndPlace(st, board, pr, layers, simScore);
+            SolverEngine.SimResult sr = applyServerMergeAndPlace(st, board, pr, layers, simScore, fullLogMerges);
             if (sr != null && sr.valid && sr.newCells != null) {
                 board = sr.newCells;
                 simScore = sr.finalScore;
@@ -3632,7 +3639,7 @@ public final class CaptureOverlayService extends Service {
                 }
             }
             if (layers == null) continue;
-            SolverEngine.SimResult sr = applyServerMergeAndPlace(st, tail, pr, layers, tailScore);
+            SolverEngine.SimResult sr = applyServerMergeAndPlace(st, tail, pr, layers, tailScore, true);
             if (sr != null && sr.valid && sr.newCells != null) {
                 tail = sr.newCells;
                 tailScore = sr.finalScore;
