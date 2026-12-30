@@ -3069,6 +3069,17 @@ public final class CaptureOverlayService extends Service {
                         // F2: доска принята со скана — старые ходы трафика не переигрываются поверх неё
                         if (hadPending) resyncReplayAfterDiffApply();
                         if (hadPending) {
+                            // 1.0.60 F5(а): диагностика — клетка, куда ход положен < 2 с назад, пуста после сверки
+                            long nowSv = System.currentTimeMillis();
+                            for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {
+                                if (pe == null || st.cells == null || pe.cellId < 1 || pe.cellId > SolverEngine.MAX_POS_COUNT) continue;
+                                if (nowSv - pe.tsMs >= 2000) continue;
+                                SolverEngine.CellState cs = st.cells[pe.cellId];
+                                if (cs != null && cs.isEmptyPlaceable()) {
+                                    st.enqueueLogEvent("save", "СВЕРКА", "WARN: клетка " + pe.cellId
+                                            + " пуста после сверки, ход seq=" + pe.seq + " положен <2с назад", null, false);
+                                }
+                            }
                             // G5-4: SVERKA — что применено и что защищено (F10 серверные / G3 геометрия)
                             st.enqueueLogEvent("save", "СВЕРКА", "SVERKA apply=" + n
                                     + " skipServer=" + st.lastApplySkipServer
@@ -3450,6 +3461,12 @@ public final class CaptureOverlayService extends Service {
         }
     }
 
+    /** 1.0.60 F2: одна строка на непримёненную запись replay (seq + причина), без спама на тиках. */
+    private void logReplaySkip(AppState st, int seq, String reason) {
+        if (!serverMergeLogged.add("skip:" + seq)) return;
+        st.enqueueLogEvent("save", "ТРАФИК", "REPLAY seq=" + seq + " не применён: " + reason, null, false);
+    }
+
     /** G5-2: одна строка на исход replay (mode=full|tail|adopt). */
     private void logReplay(AppState st, String mode, int applied, int moveCounter, int wmBefore, int wmAfter,
                            int calc, boolean commit, List<Integer> order) {
@@ -3556,7 +3573,7 @@ public final class CaptureOverlayService extends Service {
                     layers = he.layers;
                 }
             }
-            if (layers == null) continue;
+            if (layers == null) { logReplaySkip(st, pr.seq, "нет слоёв"); continue; }
             handledNow.add(pr.seq);
             SolverEngine.SimResult sr = applyServerMergeAndPlace(st, board, pr, layers, simScore, fullLogMerges);
             if (sr != null && sr.valid && sr.newCells != null) {
@@ -3565,11 +3582,18 @@ public final class CaptureOverlayService extends Service {
                 applied++;
                 lastSeq = Math.max(lastSeq, pr.seq);
                 appliedOrderLog.add(pr.seq);
+            } else {
+                boolean mergeFail = pr.mergeStr != null && !pr.mergeStr.trim().isEmpty();
+                logReplaySkip(st, pr.seq, mergeFail ? "слияние не удалось" : "кладка невалидна");
             }
         }
         boolean scoreGate = (TrafficState.score < 0 || simScore == TrafficState.score);
         // F5: полный replay принимается только если применено ровно moveCounter ходов (и во время боя, и вне его)
-        boolean moveGate = (applied == TrafficState.moveCounter);
+        // 1.0.60 F2: строгий гейт (applied == moveCounter) — для полного захвата; до adopt допускаем
+        // частичный placeLog: коммит при applied == числу записей с layers (score-гейт остаётся)
+        int attemptedFull = handledNow.size();
+        boolean partialGate = !serverBaseAdopted && applied > 0 && applied == attemptedFull;
+        boolean moveGate = (applied == TrafficState.moveCounter) || partialGate;
         if (applied > 0 && scoreGate && moveGate) {
             st.cells = board;
             st.curScore = Math.max(0, simScore); // G2(г): счёт — из принятого replay
