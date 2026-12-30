@@ -843,7 +843,6 @@ public class VisionTestMain {
             try {
                 int[] wh14 = new int[2];
                 int[] px14 = loadArgb(f14, wh14);
-                SolverEngine.TRAY_DEBUG = f14.endsWith("f008-010.jpg");
                 SolverEngine.VisionOutput h14 = SolverEngine.analyzeHeaderAndHandArgb(px14, wh14[0], wh14[1], null, stages);
                 SolverEngine.TRAY_DEBUG = false;
                 int stg14 = h14.detectedStageNo >= 1 ? h14.detectedStageNo : 3;
