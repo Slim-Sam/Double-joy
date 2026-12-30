@@ -60,6 +60,10 @@ public final class TrafficState {
     public static volatile List<HandEntry> window = new ArrayList<>();
     public static volatile List<List<HandEntry>> futureGroups = new ArrayList<>();
     public static final List<PlaceLogEntry> placeLog = new ArrayList<>();
+    // F3: исходная позиция руки (seq -> слот 1..3) — запоминается, пока окно полное (3 стопки).
+    // Окно сжимается внутри руки ([B,C] — B стоит на слоте 2), поэтому индекс в сжатом окне
+    // позицию руки не даёт. Чистится там же, где чистится placeLog.
+    private static final Map<Integer, Integer> handSlotBySeq = new java.util.HashMap<>();
 
     private TrafficState() {}
 
@@ -72,11 +76,20 @@ public final class TrafficState {
     ) {
         if (newPassId > 0 && newPassId != passId) {
             placeLog.clear();
+            handSlotBySeq.clear();
             incomplete = (newMoveCounter > 0);
         } else if (newPassId == passId && newMoveCounter == 0 && moveCounter > 0) {
             // аудит: рестарт того же этапа (moveCounter сброшен на 0) — placeLog тоже чистим
             placeLog.clear();
+            handSlotBySeq.clear();
             incomplete = (newMoveCounter > 0);
+        }
+        if (newWindow != null && newWindow.size() == 3) {
+            // F3: полное трио — фиксируем исходные позиции слотов его рук
+            for (int i = 0; i < 3; i++) {
+                HandEntry he = newWindow.get(i);
+                if (he != null) handSlotBySeq.put(he.seq, i + 1);
+            }
         }
         passId = newPassId;
         moveCounter = newMoveCounter;
@@ -90,7 +103,9 @@ public final class TrafficState {
 
     public static synchronized void recordPlaceReq(int seq, int cellId, String mergeStr, long nowMs) {
         List<SolverEngine.Layer> capturedLayers = null;
-        int slotId = 0; // M1.1: позиция руки в окне в момент PlaceReq (1..3), для step-down плана
+        // F3: позиция руки — из карты исходных слотов трио; fallback — индекс в текущем окне
+        Integer mappedSlot = handSlotBySeq.get(seq);
+        int slotId = (mappedSlot != null) ? mappedSlot : 0;
         if (window != null) {
             for (int i = 0; i < window.size(); i++) {
                 HandEntry he = window.get(i);
@@ -135,6 +150,7 @@ public final class TrafficState {
         window = new ArrayList<>();
         futureGroups = new ArrayList<>();
         placeLog.clear();
+        handSlotBySeq.clear();
     }
 
     /** M1: сигнатура окна руки (passId + seq'и окна, напр. "1003:4,5,6") под замком класса; пустое окно — без seq ("1003:"). */

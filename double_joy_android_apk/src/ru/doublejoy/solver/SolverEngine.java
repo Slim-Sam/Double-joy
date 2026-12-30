@@ -688,30 +688,30 @@ public final class SolverEngine {
     }
 
     /**
-     * M1.1: снимает с плана ПЕРВЫЙ шаг, сделанный укладкой руки: по slotId (позиция руки
-     * в окне в момент PlaceReq, slotId > 0), иначе — первый шаг с ТОЧНЫМ cardLayers.
-     * Оставшиеся шаги перенумеровываются stepNum 1..n. Возвращает true, если шаг снят.
-     * План (метки) после этого отражает доску после шага — solve не нужен.
+     * M1.1 / F1 / F3: снимает с плана ПЕРВЫЙ шаг, сделанный укладкой руки.
+     * Сначала поиск по slotId (slotId > 0 — исходная позиция руки в трио, см. TrafficState.handSlotBySeq);
+     * если шага с таким slotId нет — fallback: первый шаг с ТОЧНЫМ совпадением cardLayers.
+     * F1: stepNum оставшихся шагов НЕ перенумеровываются (бейдж = исходный номер слота руки);
+     * порядок/цвет в отрисовке считается по индексу в оставшемся списке.
+     * Возвращает true, если шаг снят. План после этого отражает доску после шага — solve не нужен.
      */
     public static boolean applyPlacedStepDown(SolvePlan plan, int slotId, List<Layer> cardLayers) {
         if (plan == null || plan.steps == null || plan.steps.isEmpty()) return false;
         int removeIdx = -1;
-        for (int i = 0; i < plan.steps.size(); i++) {
-            StepMove sm = plan.steps.get(i);
-            if (sm == null) continue;
-            if (slotId > 0) {
-                if (sm.slotId == slotId) { removeIdx = i; break; }
-            } else if (cardLayers != null && layersExactMatch(sm.cardLayers, cardLayers)) {
-                removeIdx = i;
-                break;
+        if (slotId > 0) {
+            for (int i = 0; i < plan.steps.size(); i++) {
+                StepMove sm = plan.steps.get(i);
+                if (sm != null && sm.slotId == slotId) { removeIdx = i; break; }
+            }
+        }
+        if (removeIdx < 0 && cardLayers != null) {
+            for (int i = 0; i < plan.steps.size(); i++) {
+                StepMove sm = plan.steps.get(i);
+                if (sm != null && layersExactMatch(sm.cardLayers, cardLayers)) { removeIdx = i; break; }
             }
         }
         if (removeIdx < 0) return false;
         plan.steps.remove(removeIdx);
-        for (int i = 0; i < plan.steps.size(); i++) {
-            StepMove sm = plan.steps.get(i);
-            if (sm != null) sm.stepNum = i + 1;
-        }
         return true;
     }
 

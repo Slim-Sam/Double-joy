@@ -259,7 +259,7 @@ public class FixtureMain {
         System.out.println("WINDOW_SIG: base=\"" + sigBase + "\" shifted=\"" + sigShift
                 + "\" empty=\"" + sigEmpty + "\" -> OK");
 
-        // === M1.1 (б): юнит step-down на сфабрикованном плане (слоты 1,2,3 — разные слои) ===
+        // === M1.1 (б) + F1/F3: юнит step-down на сфабрикованном плане (слоты 1,2,3 — разные слои) ===
         SolverEngine.SolvePlan sdPlan = new SolverEngine.SolvePlan();
         sdPlan.steps = new java.util.ArrayList<>();
         int[] sdSlots = {1, 2, 3};
@@ -276,17 +276,65 @@ public class FixtureMain {
         }
         check(SolverEngine.applyPlacedStepDown(sdPlan, 2, null), "step-down by slotId=2 failed");
         check(sdPlan.steps.size() == 2, "step-down: plan size=" + sdPlan.steps.size() + ", want 2");
+        // F1: stepNum НЕ перенумеровываются — остались исходные номера слотов
         check(sdPlan.steps.get(0).slotId == 1 && sdPlan.steps.get(0).stepNum == 1,
-                "step-down: first step must stay slot1, stepNum renumbered to 1");
-        check(sdPlan.steps.get(1).slotId == 3 && sdPlan.steps.get(1).stepNum == 2,
-                "step-down: second step must be slot3, stepNum renumbered to 2");
+                "step-down: first step must stay slot1 stepNum1 (no renumber)");
+        check(sdPlan.steps.get(1).slotId == 3 && sdPlan.steps.get(1).stepNum == 3,
+                "step-down: second step must stay slot3 stepNum3 (no renumber)");
         java.util.List<SolverEngine.Layer> sdMatch = new java.util.ArrayList<>();
         sdMatch.add(new SolverEngine.Layer(1, 1));
+        // F3(б): slotId не найден (0) -> fallback по точным слоям
         check(SolverEngine.applyPlacedStepDown(sdPlan, 0, sdMatch), "step-down by exact layers (1,1) failed");
-        check(sdPlan.steps.size() == 1 && sdPlan.steps.get(0).slotId == 3 && sdPlan.steps.get(0).stepNum == 1,
-                "step-down by layers: remaining step must be slot3 renumbered to 1");
+        check(sdPlan.steps.size() == 1 && sdPlan.steps.get(0).slotId == 3 && sdPlan.steps.get(0).stepNum == 3,
+                "step-down by layers: remaining step must be slot3 stepNum3");
         check(!SolverEngine.applyPlacedStepDown(sdPlan, 2, null), "step-down of absent slot must return false");
-        System.out.println("STEPDOWN: slot2 removed -> slots [1,3] stepNum [1,2]; by-layers (1,1) -> [slot3]; absent=false -> OK");
+        // F3(б): slotId задан, но такого шага нет -> fallback по слоям (не else-if)
+        java.util.List<SolverEngine.Layer> sdMatch3 = new java.util.ArrayList<>();
+        sdMatch3.add(new SolverEngine.Layer(3, 3));
+        check(SolverEngine.applyPlacedStepDown(sdPlan, 2, sdMatch3), "step-down: slotId miss must fall back to layers");
+        check(sdPlan.steps.isEmpty(), "step-down: plan must be empty after layer fallback");
+        System.out.println("STEPDOWN: slot2 removed -> slots [1,3] stepNum [1,3] kept; by-layers (1,1) -> [slot3 stepNum3]; slotId miss -> layers OK; absent=false -> OK");
+
+        // === F3(а)+(б): сжатие руки [7,8,9] -> [7,9] -> [9] -> [] — слоты 2,1,3 снимаются по карте исходных слотов ===
+        TrafficState.reset();
+        java.util.List<TrafficState.HandEntry> hT = new java.util.ArrayList<>();
+        hT.add(new TrafficState.HandEntry(7, 0, java.util.Arrays.asList(new SolverEngine.Layer(1, 1))));
+        hT.add(new TrafficState.HandEntry(8, 0, java.util.Arrays.asList(new SolverEngine.Layer(2, 2))));
+        hT.add(new TrafficState.HandEntry(9, 0, java.util.Arrays.asList(new SolverEngine.Layer(3, 3))));
+        TrafficState.updateBattle(1002, 0, 0, null, hT, null, 1L);
+        java.util.List<TrafficState.HandEntry> w1 = new java.util.ArrayList<>();
+        w1.add(hT.get(0)); w1.add(hT.get(2));
+        TrafficState.updateBattle(1002, 1, 0, null, w1, null, 2L);
+        TrafficState.recordPlaceReq(8, 10, null, 3L);            // seq8 — исходный слот 2 (окно уже [7,9])
+        java.util.List<TrafficState.HandEntry> w2 = new java.util.ArrayList<>();
+        w2.add(hT.get(2));
+        TrafficState.updateBattle(1002, 2, 0, null, w2, null, 4L);
+        TrafficState.recordPlaceReq(7, 11, null, 5L);            // seq7 — исходный слот 1 (окно [9])
+        TrafficState.updateBattle(1002, 3, 0, null, new java.util.ArrayList<>(), null, 6L);
+        TrafficState.recordPlaceReq(9, 12, null, 7L);            // seq9 — исходный слот 3 (окно пусто)
+        java.util.List<TrafficState.PlaceLogEntry> pl = TrafficState.snapshotPlaceLog();
+        check(pl.size() == 3 && pl.get(0).slotId == 2 && pl.get(1).slotId == 1 && pl.get(2).slotId == 3,
+                "F3: slotId by seq must be 8->2, 7->1, 9->3 (got "
+                        + (pl.size() > 0 ? pl.get(0).slotId : -1) + "," + (pl.size() > 1 ? pl.get(1).slotId : -1) + ","
+                        + (pl.size() > 2 ? pl.get(2).slotId : -1) + ")");
+        SolverEngine.SolvePlan cPlan = new SolverEngine.SolvePlan();
+        cPlan.steps = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            SolverEngine.StepMove sm = new SolverEngine.StepMove();
+            sm.stepNum = i + 1; sm.slotId = i + 1; sm.targetCellId = 5 + i;
+            sm.cardLayers = new java.util.ArrayList<>();
+            sm.cardLayers.add(new SolverEngine.Layer(i + 1, i + 1));
+            cPlan.steps.add(sm);
+        }
+        check(SolverEngine.applyPlacedStepDown(cPlan, pl.get(0).slotId, pl.get(0).layers), "F3: seq8 step-down failed");
+        check(cPlan.steps.size() == 2 && cPlan.steps.get(1).slotId == 3 && cPlan.steps.get(1).stepNum == 3,
+                "F3: after seq8 step-down slots must be [1,3] stepNum [1,3]");
+        check(SolverEngine.applyPlacedStepDown(cPlan, pl.get(1).slotId, pl.get(1).layers), "F3: seq7 step-down failed");
+        check(cPlan.steps.size() == 1 && cPlan.steps.get(0).slotId == 3 && cPlan.steps.get(0).stepNum == 3,
+                "F3: after seq7 step-down only slot3 stepNum3 must remain");
+        check(SolverEngine.applyPlacedStepDown(cPlan, pl.get(2).slotId, pl.get(2).layers), "F3: seq9 step-down failed");
+        check(cPlan.steps.isEmpty(), "F3: plan must be empty after all 3 step-downs");
+        System.out.println("STEPDOWN_COMPRESSED: window [7,8,9]->[7,9]->[9]->[] slots by map 2,1,3 -> plan emptied, stepNum kept -> OK");
 
         System.out.println("FIXTURE_PASS=1");
     }

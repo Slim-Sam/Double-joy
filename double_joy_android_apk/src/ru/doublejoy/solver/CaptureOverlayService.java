@@ -2401,17 +2401,23 @@ public final class CaptureOverlayService extends Service {
                 continue;
             }
 
-            int stepNo = (sm != null) ? sm.stepNum : 0;
+            int stepNo = (sm != null) ? sm.stepNum : 0; // бейдж: исходный номер слота руки (F1)
+            // F1: цвет/жирность карты — по индексу в ОСТАВШЕМСЯ списке шагов плана (не по stepNum)
+            int colorOrd = 0;
+            if (sm != null && plan != null && plan.steps != null) {
+                int k = plan.steps.indexOf(sm);
+                colorOrd = k >= 0 ? k + 1 : 0;
+            }
             boolean holdForBooster = hasCardChips && sm == null && plan != null
                     && (plan.deadlockStopAll || plan.partialBeforeReroll);
             int cardBg, cardBd, badgeBg;
             if (holdForBooster || (fatalDeadlock && stepNo > 0)) {
                 cardBg = 0xEE450A0A; cardBd = 0xFFF87171; badgeBg = 0xFFB91C1C;
-            } else if (stepNo == 1) {
+            } else if (colorOrd == 1) {
                 cardBg = 0xEE063E2E; cardBd = 0xFF34D399; badgeBg = 0xFF059669;
-            } else if (stepNo == 2) {
+            } else if (colorOrd == 2) {
                 cardBg = 0xEE0C2E47; cardBd = 0xFF38BDF8; badgeBg = 0xFF0284C7;
-            } else if (stepNo == 3) {
+            } else if (colorOrd == 3) {
                 cardBg = 0xEE3B2506; cardBd = 0xFFF59E0B; badgeBg = 0xFFB45309;
             } else {
                 cardBg = 0xEE1E293B; cardBd = 0xFF475569; badgeBg = 0xFF334155;
@@ -2420,7 +2426,7 @@ public final class CaptureOverlayService extends Service {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(sdp(4), sdp(3), sdp(4), sdp(3));
-            card.setBackground(roundedBg(cardBg, cardBd, (stepNo == 1 || holdForBooster) ? 1.8f : 1.2f, 8f));
+            card.setBackground(roundedBg(cardBg, cardBd, (colorOrd == 1 || holdForBooster) ? 1.8f : 1.2f, 8f));
             LinearLayout.LayoutParams cLp = centerCompactTray
                     ? new LinearLayout.LayoutParams(oneThirdCardW, LinearLayout.LayoutParams.WRAP_CONTENT)
                     : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
@@ -3106,11 +3112,14 @@ public final class CaptureOverlayService extends Service {
                 // Group steps by targetCellId in case two moves land on the same cell
                 Map<Integer, Integer> cellFirstStep = new HashMap<>();
                 Map<Integer, Integer> cellGain = new HashMap<>();
+                int ordIdx = 0;
                 for (SolverEngine.StepMove sm : plan.steps) {
                     int cid = sm.targetCellId;
+                    ordIdx++;
                     String prev = cellStepLbl.get(cid);
                     cellStepLbl.put(cid, prev == null ? String.valueOf(sm.stepNum) : (prev + "·" + sm.stepNum));
-                    if (!cellFirstStep.containsKey(cid)) cellFirstStep.put(cid, sm.stepNum);
+                    // F1: цвет кольца — по порядку в оставшемся списке; подпись — исходный stepNum
+                    if (!cellFirstStep.containsKey(cid)) cellFirstStep.put(cid, ordIdx);
                     cellGain.put(cid, (cellGain.containsKey(cid) ? cellGain.get(cid) : 0) + sm.gainedScore);
                 }
 
