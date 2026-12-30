@@ -3339,6 +3339,8 @@ public final class CaptureOverlayService extends Service {
     private int serverReplaySeq = 0;
     // 1.0.60 F3: база экрана при adopt покрывает серверные ходы до serverBaseSeq = max(moveCounter, minSeq-1)
     private int serverBaseSeq = 0;
+    // 1.0.60 F4: время первого отсутствия seq в хвосте (для эскейпа потерянного seq)
+    private final java.util.Map<Integer, Long> gapFirstMissingMs = new java.util.HashMap<>();
     private boolean serverBaseAdopted = false;
 
     /**
@@ -3458,7 +3460,7 @@ public final class CaptureOverlayService extends Service {
         for (TrafficState.PlaceLogEntry e : snap) {
             if (e != null) { replayHandledSeqs.add(e.seq); consumedSeqs.add(e.seq); }
         }
-        serverMergeLogged.clear();
+        serverMergeLogged.clear(); gapFirstMissingMs.clear();
         if (TrafficState.windowSize() == 3) {
             lastSolvedWindowSig = TrafficState.windowSignature();
         }
@@ -3525,7 +3527,7 @@ public final class CaptureOverlayService extends Service {
                 serverReplaySeq = 0; serverBaseSeq = 0;
                 replayHandledSeqs.clear();
                 serverBaseAdopted = false;
-                serverMergeLogged.clear();
+                serverMergeLogged.clear(); gapFirstMissingMs.clear();
                 lastSolvedWindowSig = null; // M1: рестарт/свежий этап — рука прежнего pass невалидна
                 handledPlaceCount = 0;
                 consumedSeqs.clear();
@@ -3544,7 +3546,7 @@ public final class CaptureOverlayService extends Service {
             serverReplaySeq = 0; serverBaseSeq = 0;
             replayHandledSeqs.clear();
             serverBaseAdopted = false;
-            serverMergeLogged.clear();
+            serverMergeLogged.clear(); gapFirstMissingMs.clear();
             lastSolvedWindowSig = null; // M1: новый pass — прежняя рука невалидна
             handledPlaceCount = 0;
             consumedSeqs.clear();
@@ -3660,19 +3662,41 @@ public final class CaptureOverlayService extends Service {
         tailBySeq.sort((x, y) -> Integer.compare(x.seq, y.seq));
         List<Integer> tailOrderLog = new ArrayList<>(); // G5-2
         List<Integer> tailAttempted = new ArrayList<>(); // 1.0.60 F1: все seq хвоста с layers (applied или нет)
+        boolean lostSkipped = false; // 1.0.60 F4: был пропущен потерянный seq
         for (TrafficState.PlaceLogEntry pr : tailBySeq) {
             if (pr == null || pr.seq <= Math.max(serverReplaySeq, serverBaseSeq)) continue;
             // 1.0.59 (gap-wait): при wm > 0 не коммитим хвост через дырку в seq,
             // пока пропущенный seq отсутствует и в placeLogSnap, и в replayHandledSeqs.
             if (pr.seq > committedSeq + 1) {
-                boolean hasGap = false;
+                List<Integer> missing = new ArrayList<>();
                 for (int s = committedSeq + 1; s < pr.seq; s++) {
-                    if (!presentInSnap.contains(s) && !replayHandledSeqs.contains(s)) {
-                        hasGap = true;
-                        break;
+                    if (!presentInSnap.contains(s) && !replayHandledSeqs.contains(s)) missing.add(s);
+                }
+                if (!missing.isEmpty()) {
+                    // 1.0.60 F4: потерянный seq не ждём вечно — ≥5 с отсутствия или ≥3 более новых уже пришли
+                    long nowGap = System.currentTimeMillis();
+                    boolean allLost = true;
+                    for (int s : missing) {
+                        Long since = gapFirstMissingMs.get(s);
+                        if (since == null) {
+                            since = nowGap;
+                            gapFirstMissingMs.put(s, since);
+                        }
+                        int newer = 0;
+                        for (TrafficState.PlaceLogEntry ne : tailBySeq) if (ne.seq > s) newer++;
+                        if (nowGap - since < 5000L && newer < 3) {
+                            allLost = false;
+                            break;
+                        }
+                    }
+                    if (!allLost) break;
+                    for (int s : missing) {
+                        replayHandledSeqs.add(s);
+                        gapFirstMissingMs.remove(s);
+                        lostSkipped = true;
+                        st.enqueueLogEvent("save", "ТРАФИК", "gap seq=" + s + " lost, skipped", null, false);
                     }
                 }
-                if (hasGap) break;
             }
             List<SolverEngine.Layer> layers = (pr.layers != null && !pr.layers.isEmpty()) ? pr.layers : null;
             if (layers == null) {
@@ -3701,6 +3725,19 @@ public final class CaptureOverlayService extends Service {
             logReplay(st, "tail", tailApplied, TrafficState.moveCounter, wmBeforeLog, committedSeq, tailScore, true, tailOrderLog);
             TrafficState.incomplete = false;
             return true;
+        }
+        if (lostSkipped) {
+            // 1.0.60 F4: после пропуска потерянного seq гейт не сошёлся — база с экрана переякоривается на текущий хвост
+            int maxPresent = 0;
+            for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null && pe.seq > maxPresent) maxPresent = pe.seq;
+            serverBaseSeq = maxPresent;
+            serverReplaySeq = maxPresent;
+            replayHandledSeqs.clear();
+            for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null) replayHandledSeqs.add(pe.seq);
+            lastSolvedWindowSig = null;
+            TrafficState.incomplete = false;
+            st.enqueueLogEvent("save", "СВЕРКА", "adopt-refresh: база с экрана переякорена на seq=" + maxPresent
+                    + " (потерянный seq пропущен; calc=" + tailScore + " vs traffic=" + TrafficState.score + ")", null, false);
         }
         logReplay(st, "tail", tailApplied, TrafficState.moveCounter, wmBeforeLog, wmBeforeLog, tailScore, false, tailOrderLog);
         if (tailApplied > 0) {
