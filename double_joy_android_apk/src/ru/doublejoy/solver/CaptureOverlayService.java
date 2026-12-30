@@ -3353,6 +3353,16 @@ public final class CaptureOverlayService extends Service {
      * дедуплицированы по seq+парe+исходу, т.к. replay пересчитывается на каждом тике трафика).
      */
     private final java.util.Set<String> serverMergeLogged = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    // 1.0.61 (3/3): merge-события прохода буферизуются и пишутся/сжигают ключи ТОЛЬКО после коммита прохода
+    private static final class PendingMerge {
+        final String key;
+        final String text;
+        PendingMerge(String key, String text) { this.key = key; this.text = text; }
+    }
+    private final List<PendingMerge> pendingFull = new ArrayList<>();
+    private final List<PendingMerge> pendingTail = new ArrayList<>();
+    private List<PendingMerge> pendingMerge = pendingFull; // куда пишет logServerMergeOnce текущий проход
+    private String lastDiscardSig = "";
 
     private SolverEngine.SimResult applyServerMergeAndPlace(
             AppState st, SolverEngine.CellState[] board, TrafficState.PlaceLogEntry pr,
@@ -3488,15 +3498,31 @@ public final class CaptureOverlayService extends Service {
                                     boolean applied, String detail) {
         // G2(в): ключ без detail — одна пара не логируется ни провалом, ни успехом с разных проходов
         String key = seq + ":" + (pair != null ? pair : String.valueOf(mergeStr));
-        if (!serverMergeLogged.add(key)) return;
-        if (applied) {
-            st.enqueueLogEvent("save", "ТРАФИК",
-                    "СЛИЯНИЕ seq" + seq + " применено (сервер): " + detail, null, false);
-        } else {
-            st.enqueueLogEvent("save", "ТРАФИК",
-                    "СЛИЯНИЕ seq" + seq + (pair != null ? " " + pair : " \"" + mergeStr + "\"")
-                            + " не применено: " + detail, null, false);
+        if (serverMergeLogged.contains(key)) return; // уже закоммичено прошлым проходом
+        String text = applied
+                ? "СЛИЯНИЕ seq" + seq + " применено (сервер): " + detail
+                : "СЛИЯНИЕ seq" + seq + (pair != null ? " " + pair : " \"" + mergeStr + "\"") + " не применено: " + detail;
+        pendingMerge.add(new PendingMerge(key, text));
+    }
+
+    /** 1.0.61: коммит прохода — пишем буфер и сжигаем ключи (без повторов уже закоммиченных). */
+    private void flushPendingMerges(AppState st, List<PendingMerge> buf) {
+        for (PendingMerge pm : buf) {
+            if (serverMergeLogged.add(pm.key)) st.enqueueLogEvent("save", "ТРАФИК", pm.text, null, false);
         }
+        buf.clear();
+    }
+
+    /** 1.0.61: буфер симуляции без коммита — отбрасываем; одна diag-строка, ключи не сжигаются. */
+    private void dropPendingMerges(AppState st, List<PendingMerge> buf) {
+        if (buf.isEmpty()) return;
+        StringBuilder sig = new StringBuilder();
+        for (PendingMerge pm : buf) sig.append(pm.key).append(';');
+        if (!sig.toString().equals(lastDiscardSig)) {
+            lastDiscardSig = sig.toString();
+            st.enqueueLogEvent("save", "ТРАФИК", "merge simulation discarded (commit=no): " + buf.size() + " событ.", null, false);
+        }
+        buf.clear();
     }
 
     private boolean buildBoardFromTraffic(AppState st, SolverEngine.StageCfg scfg, boolean isBattle) {
@@ -3551,6 +3577,10 @@ public final class CaptureOverlayService extends Service {
             handledPlaceCount = 0;
             consumedSeqs.clear();
         }
+        // 1.0.61 (3/3): остатки буферов прошлого (не закоммиченного) прохода — отбрасываем
+        dropPendingMerges(st, pendingFull);
+        dropPendingMerges(st, pendingTail);
+        pendingMerge = pendingFull;
         // ПОЛНЫЙ replay с нуля: mergeStr из PlaceReq (сервер сам говорит о слиянии), fallback — simulatePlaceCard
         SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
         if (board == null) return false;
@@ -3618,6 +3648,7 @@ public final class CaptureOverlayService extends Service {
         if (prefixCovers && scoreGate && moveGate) {
             st.cells = board;
             st.curScore = Math.max(0, simScore); // G2(г): счёт — из принятого replay
+            flushPendingMerges(st, pendingFull); // 1.0.61: merge-события полного прохода — только после коммита
             logReplay(st, "full", applied, TrafficState.moveCounter, wmBeforeLog, wmPrefix, simScore, true, appliedOrderLog);
             serverReplaySeq = wmPrefix; // 1.0.61: watermark = конец непрерывного префикса
             serverBaseSeq = 0;
@@ -3661,6 +3692,8 @@ public final class CaptureOverlayService extends Service {
         // Хвост: только НОВЫЕ серверные ходы (seq > serverReplaySeq) поверх базы/последней валидной доски
         SolverEngine.CellState[] tail = st.cells != null ? SolverEngine.cloneBoard(st.cells) : null;
         if (tail == null) return false;
+        dropPendingMerges(st, pendingFull); // полный проход не закоммичен
+        pendingMerge = pendingTail;
         int tailScore = st.curScore;
         int tailApplied = 0;
         // 1.0.61 (1/3): строгий непрерывный префикс хвоста — обрабатываем ТОЛЬКО ожидаемый seq.
@@ -3745,6 +3778,7 @@ public final class CaptureOverlayService extends Service {
         if (tailApplied > 0 && (TrafficState.score < 0 || tailScore == TrafficState.score)) {
             st.cells = tail;
             st.curScore = Math.max(0, tailScore);
+            flushPendingMerges(st, pendingTail); // 1.0.61: merge-события хвоста — только после коммита
             serverReplaySeq = committedSeq;
             // F1: закоммиченные seq хвоста учтены в replayHandledSeqs — иначе ложный lateSeq на следующем тике
             for (int s : tailAttempted) if (s <= committedSeq) replayHandledSeqs.add(s);
@@ -3752,6 +3786,7 @@ public final class CaptureOverlayService extends Service {
             TrafficState.incomplete = false;
             return true;
         }
+        boolean refreshed = false;
         if (lostSkipped) {
             // F4: после пропуска потерянного seq гейт не сошёлся — база с экрана переякоривается на текущий хвост
             int maxPresent = 0;
@@ -3762,11 +3797,12 @@ public final class CaptureOverlayService extends Service {
             for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null) replayHandledSeqs.add(pe.seq);
             lastSolvedWindowSig = null;
             TrafficState.incomplete = false;
+            refreshed = true; // 1.0.61: успешный refresh не помечается incomplete старой веткой
             st.enqueueLogEvent("save", "СВЕРКА", "adopt-refresh: база с экрана переякорена на seq=" + maxPresent
                     + " (потерянный seq пропущен; calc=" + tailScore + " vs traffic=" + TrafficState.score + ")", null, false);
         }
         logReplay(st, "tail", tailApplied, TrafficState.moveCounter, wmBeforeLog, wmBeforeLog, tailScore, false, tailOrderLog);
-        if (tailApplied > 0) {
+        if (tailApplied > 0 && !refreshed) {
             // рассинхрон: последнюю валидную серверную доску не трогаем
             TrafficState.incomplete = true;
             st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: score calc=" + tailScore + " vs traffic=" + TrafficState.score, null, false);
