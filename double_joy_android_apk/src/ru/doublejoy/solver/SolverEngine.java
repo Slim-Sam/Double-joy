@@ -681,13 +681,9 @@ public final class SolverEngine {
             CellState dst = work[r.to];
             r.srcBefore = (src != null) ? formatLayersPlain(src.layers) : "нет клетки";
             r.dstBefore = (dst != null) ? formatLayersPlain(dst.layers) : "нет клетки";
-            // 1.0.64 (п.1): пара с пустым или не совпадающим по цвету источником — no-op (пропуск), не reject кладки
+            // 1.0.64 (п.1): пара с пустым источником — no-op (пропуск), не reject кладки
             if (src == null || src.layers.isEmpty()) { r.reason = "srcEmpty"; continue; }
             if (dst == null || dst.exist != 1) { r.reason = "цель не существует"; continue; }
-            if (!dst.layers.isEmpty()
-                    && src.layers.get(src.layers.size() - 1).colour != dst.layers.get(dst.layers.size() - 1).colour) {
-                r.reason = "srcMismatch"; continue;
-            }
             dst.layers.addAll(src.layers);
             src.layers.clear();
             dst.normalize();
