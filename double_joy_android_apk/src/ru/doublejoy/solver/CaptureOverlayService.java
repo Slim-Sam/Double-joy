@@ -3357,6 +3357,32 @@ public final class CaptureOverlayService extends Service {
         private final Path hexPath = new Path();
         private final RectF pillRect = new RectF();
         private final int[] winLoc = new int[2];
+        // 1.0.72 (маркеры): снимок шагов руки — рисуется вместо плана, пока рука не разобрана целиком
+        List<int[]> markerSnap = null;          // {targetCellId, stepNum, gainedScore} в порядке плана
+        int markerSnapHammer = 0, markerSnapFinalEmpty = 0;
+        boolean markerSnapFatal = false, markerSnapHammerShow = false;
+        String markerSnapSig = null;            // windowSignature на момент снимка
+
+        /** 1.0.72: есть ли общие seq у двух сигнатур окна ("passId:seq,seq"). */
+        private boolean markerSeqsIntersect(String a, String b) {
+            java.util.Set<String> sa = new java.util.HashSet<>();
+            for (String x : a.substring(a.indexOf(':') + 1).split(",")) if (!x.isEmpty()) sa.add(x);
+            for (String y : b.substring(b.indexOf(':') + 1).split(",")) if (!y.isEmpty() && sa.contains(y)) return true;
+            return false;
+        }
+
+        /** 1.0.72: снимок шагов и флагов руки из плана (вызывается только при пустом снимке и непустом плане). */
+        private void takeMarkerSnap(SolverEngine.SolvePlan p, String sig) {
+            List<int[]> snap = new ArrayList<>();
+            for (SolverEngine.StepMove sm : p.steps) snap.add(new int[]{sm.targetCellId, sm.stepNum, sm.gainedScore});
+            markerSnap = snap;
+            markerSnapHammer = p.hammerCellId;
+            markerSnapFinalEmpty = p.finalEmptyCells;
+            markerSnapFatal = !p.partialBeforeReroll && p.recommendReroll && p.finalEmptyCells == 0;
+            markerSnapHammerShow = p.hammerCellId > 0
+                    && (p.deadlockStopAll || p.finalEmptyCells <= 1 || p.recommendReroll);
+            markerSnapSig = sig;
+        }
 
         ArTargetsCanvasView(Context ctx) {
             super(ctx);
@@ -3385,23 +3411,52 @@ public final class CaptureOverlayService extends Service {
                     && geo.calibratedFromScreen && geo.rotationDeg == st.rotationDeg; // 1.0.68 D68-1
             SolverEngine.SolvePlan plan = st.lastPlan;
             Map<Integer, String> cellStepLbl = new LinkedHashMap<>();
-            if (drawSteps && plan != null && plan.steps != null && !plan.steps.isEmpty()) {
-                boolean fatal = !plan.partialBeforeReroll && plan.recommendReroll && plan.finalEmptyCells == 0;
+            // 1.0.72 (маркеры): окно руки пусто (рука разобрана / экран-only) — снимка нет, маркеры по плану;
+            // окно есть, seq-ы пересекаются со снимком — снимок держит кружки; иначе — новая рука, снимок заново.
+            String winSig;
+            synchronized (TrafficState.class) { winSig = TrafficState.windowSignature(); }
+            boolean winEmpty = (winSig == null) || winSig.endsWith(":");
+            if (winEmpty) {
+                markerSnap = null;
+            } else if (markerSnap != null && markerSnapSig != null && !markerSnapSig.equals(winSig)
+                    && !markerSeqsIntersect(markerSnapSig, winSig)) {
+                markerSnap = null;
+            }
+            if (drawSteps && markerSnap == null && !winEmpty && plan != null && plan.steps != null
+                    && !plan.steps.isEmpty()) {
+                takeMarkerSnap(plan, winSig);
+            }
+            boolean fromSnap = drawSteps && markerSnap != null;
+            List<int[]> srcSteps = new ArrayList<>();
+            int mHam = 0, mEmpty = 0;
+            boolean mFatal = false, mHamShow = false;
+            if (fromSnap) {
+                srcSteps.addAll(markerSnap);
+                mHam = markerSnapHammer; mEmpty = markerSnapFinalEmpty;
+                mFatal = markerSnapFatal; mHamShow = markerSnapHammerShow;
+            } else if (drawSteps && plan != null && plan.steps != null) {
+                for (SolverEngine.StepMove sm : plan.steps) srcSteps.add(new int[]{sm.targetCellId, sm.stepNum, sm.gainedScore});
+                mHam = plan.hammerCellId; mEmpty = plan.finalEmptyCells;
+                mFatal = !plan.partialBeforeReroll && plan.recommendReroll && plan.finalEmptyCells == 0;
+                mHamShow = mHam > 0 && (plan.deadlockStopAll || plan.finalEmptyCells <= 1 || plan.recommendReroll);
+            }
+            if (!srcSteps.isEmpty()) {
+                boolean fatal = mFatal;
                 // Group steps by targetCellId in case two moves land on the same cell
                 Map<Integer, Integer> cellFirstStep = new HashMap<>();
                 Map<Integer, Integer> cellGain = new HashMap<>();
                 // 1.0.64 (п.4): все шаги по клетке — свой круг и своя подпись
                 Map<Integer, List<int[]>> cellStepList = new LinkedHashMap<>();
                 int ordIdx = 0;
-                for (SolverEngine.StepMove sm : plan.steps) {
-                    int cid = sm.targetCellId;
+                for (int[] se : srcSteps) {
+                    int cid = se[0];
                     ordIdx++;
                     String prev = cellStepLbl.get(cid);
-                    cellStepLbl.put(cid, prev == null ? String.valueOf(sm.stepNum) : (prev + "·" + sm.stepNum));
+                    cellStepLbl.put(cid, prev == null ? String.valueOf(se[1]) : (prev + "·" + se[1]));
                     // F1: цвет кольца — по порядку в оставшемся списке; подпись — исходный stepNum
                     if (!cellFirstStep.containsKey(cid)) cellFirstStep.put(cid, ordIdx);
-                    cellGain.put(cid, (cellGain.containsKey(cid) ? cellGain.get(cid) : 0) + sm.gainedScore);
-                    cellStepList.computeIfAbsent(cid, k -> new ArrayList<>()).add(new int[]{sm.stepNum, ordIdx});
+                    cellGain.put(cid, (cellGain.containsKey(cid) ? cellGain.get(cid) : 0) + se[2]);
+                    cellStepList.computeIfAbsent(cid, k -> new ArrayList<>()).add(new int[]{se[1], ordIdx});
                 }
 
                 for (Map.Entry<Integer, String> e : cellStepLbl.entrySet()) {
@@ -3445,7 +3500,7 @@ public final class CaptureOverlayService extends Service {
                     boolean currentlyOccupiedOrLocked = st.cells != null && cid >= 1 && cid < st.cells.length
                             && st.cells[cid] != null && !st.cells[cid].isEmptyPlaceable();
                     String afterHint = (firstStep > 1 && currentlyOccupiedOrLocked) ? ("·после Ш" + (firstStep - 1)) : "";
-                    boolean alsoHammerTarget = (plan.hammerCellId == cid) && (plan.finalEmptyCells <= 2);
+                    boolean alsoHammerTarget = (mHam == cid) && (mEmpty <= 2);
                     String tag = "#" + cid + afterHint + (totGain > 0 ? (" +" + totGain) : "") + (alsoHammerTarget ? " 🔨?" : "");
                     textPaint.setTextSize(Math.max(dp(9.2f), outerR * 0.44f));
                     float tw = textPaint.measureText(tag) + dp(9);
@@ -3463,10 +3518,8 @@ public final class CaptureOverlayService extends Service {
             }
 
             // 1b. Draw Violet-Gold Hammer Target Badge (🔨#cid) when board is critical / deadlocked (even when steps is empty!)
-            if (drawSteps && plan != null && plan.hammerCellId > 0
-                    && (plan.deadlockStopAll || plan.finalEmptyCells <= 1 || plan.recommendReroll)
-                    && !cellStepLbl.containsKey(plan.hammerCellId)) {
-                int hCid = plan.hammerCellId;
+            if (drawSteps && mHam > 0 && mHamShow && !cellStepLbl.containsKey(mHam)) {
+                int hCid = mHam;
                 float[] pt = geo.getCellScreenCenter(hCid, realScreenW, realScreenH);
                 float cx = pt[0] - offX;
                 float cy = pt[1] - offY;
