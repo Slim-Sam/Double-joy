@@ -1820,7 +1820,7 @@ APK_PHONE_RUNTIME_JS = r"""
         <div class="apk-sheet-handle"></div>
       </div>
       <div class="apk-modal-hdr" style="padding-top:2px;">
-        <div class="apk-modal-title">💾 Сейвы и настройки (v1.0.69)</div>
+        <div class="apk-modal-title">💾 Сейвы и настройки (v1.0.70)</div>
         <button type="button" data-close-sheet="1" style="padding:4px 10px; font-size:12px;">✕ Закрыть</button>
       </div>
       <div class="apk-modal-body" id="apkMenuModalBody">
@@ -3873,8 +3873,8 @@ def main() -> None:
     old_init_end = """      appendLog({
         cat: "save",
         tag: "СТАРТ",
-        html: `Сессия запущена (Этап ${state.stageNo}, Счёт ${state.curScore}). Версия (v1.0.69). Автосохранение включено.`,
-        plain: `Сессия запущена (Этап ${state.stageNo}, Счёт ${state.curScore}). Версия (v1.0.69). Автосохранение включено.`,
+        html: `Сессия запущена (Этап ${state.stageNo}, Счёт ${state.curScore}). Версия (v1.0.70). Автосохранение включено.`,
+        plain: `Сессия запущена (Этап ${state.stageNo}, Счёт ${state.curScore}). Версия (v1.0.70). Автосохранение включено.`,
       });
     }
   }"""
