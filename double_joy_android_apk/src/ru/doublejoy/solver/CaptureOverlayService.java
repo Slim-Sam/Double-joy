@@ -3185,15 +3185,134 @@ public final class CaptureOverlayService extends Service {
             try {
                 worker.execute(() -> {
                     final int n;
+                    final boolean rejectSv;
+                    final int vfSv;
                     synchronized (st) {
                         boolean hadPending = st.pendingDiffResult != null;
                         int wmSv = replayBaseMoveCount, hSv = replayHandledSeqs.size();
                         java.util.Set<Integer> covSv = serverCoveredFromTraffic();
                         Map<Integer, List<SolverEngine.Layer>> trSv = trafficLayersByCell();
-                        n = st.applySelectedPendingDiffs(getApplicationContext(), covSv, true, trSv);
+                        // 1.0.69 (D69-2б): reject ДО apply — пустой/перекрытый кадр или нет данных
+                        SolverEngine.BoardDiffResult pendSv = st.pendingDiffResult;
+                        btnRescan.setOnClickListener(v -> triggerBoardDiffScan(false));
+
+            LinearLayout.LayoutParams d1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams d2 = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            d2.leftMargin = sdp(4);
+            okBtns.addView(btnDone, d1);
+            okBtns.addView(btnRescan, d2);
+            box.addView(okBtns);
+            return box;
+        }
+
+        int selCount = 0;
+        for (SolverEngine.CellDiff cd : pdr.diffs) if (cd.selected) selCount++;
+
+        final int maxScrollDp = compactSideBySide ? 92 : 108;
+        ScrollView diffScroll = new ScrollView(this) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                int maxH = sdp(maxScrollDp);
+                int hMode = MeasureSpec.getMode(heightMeasureSpec);
+                int hSize = MeasureSpec.getSize(heightMeasureSpec);
+                int capped = (hMode == MeasureSpec.UNSPECIFIED)
+                        ? MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST)
+                        : MeasureSpec.makeMeasureSpec(Math.min(hSize, maxH), hMode);
+                super.onMeasure(widthMeasureSpec, capped);
+            }
+        };
+        LinearLayout.LayoutParams scLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        scLp.topMargin = sdp(4);
+        diffScroll.setLayoutParams(scLp);
+
+        LinearLayout listInner = new LinearLayout(this);
+        listInner.setOrientation(LinearLayout.VERTICAL);
+
+        for (final SolverEngine.CellDiff d : pdr.diffs) {
+            TextView rowTv = new TextView(this);
+            rowTv.setTextColor(d.selected ? 0xFFFEF3C7 : 0xFF94A3B8);
+            setScaledTextDp(rowTv, compactSideBySide ? 8.9f : 9.5f);
+            rowTv.setTypeface(d.selected ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+            rowTv.setPadding(sdp(5), sdp(3), sdp(5), sdp(3));
+            rowTv.setBackground(roundedBg(
+                    d.selected ? 0xFF451A03 : 0xFF171F30,
+                    d.selected ? 0xFFF59E0B : 0xFF475569,
+                    1.0f, 5f));
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rlp.bottomMargin = sdp(3);
+            rowTv.setLayoutParams(rlp);
+
+            String chk = d.selected ? "☑ " : "☐ ";
+            String line = chk + "#" + d.cellId + ": "
+                    + SolverEngine.formatLayersPlain(d.appLayers)
+                    + " → " + SolverEngine.formatLayersPlain(d.gameLayers);
+            rowTv.setText(line);
+            rowTv.setOnClickListener(v -> {
+                d.selected = !d.selected;
+                st.inspectedOverlayCellId = d.cellId;
+                refreshOverlayUi();
+            });
+            listInner.addView(rowTv);
+        }
+        diffScroll.addView(listInner);
+        box.addView(diffScroll);
+
+        LinearLayout confirmRow = new LinearLayout(this);
+        confirmRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams crLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        crLp.topMargin = sdp(4);
+        confirmRow.setLayoutParams(crLp);
+
+        String applyLbl = compactSideBySide
+                ? ("✓ Прим.(" + selCount + ")")
+                : ("✓ Привести к игре (" + selCount + ")");
+        Button btnApply = makeSmallBtn(applyLbl, 0xFF059669, 0xFF6EE7B7, compactSideBySide ? 8.9f : 9.5f, 6, 4);
+        Button btnRescan = makeSmallBtn("↻", 0xFF0F2A44, 0xFF38BDF8, 9.5f, 6, 4);
+        Button btnEditInApp = makeSmallBtn("↗", 0xFF1D4ED8, 0xFF93C5FD, 9.5f, 6, 4);
+        Button btnCancel = makeSmallBtn("✕", 0xFF7F1D1D, 0xFFFCA5A5, 9.5f, 6, 4);
+
+        LinearLayout.LayoutParams apLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+        LinearLayout.LayoutParams rsLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rsLp.leftMargin = sdp(3);
+        LinearLayout.LayoutParams edLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        edLp.leftMargin = sdp(3);
+        LinearLayout.LayoutParams cnLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cnLp.leftMargin = sdp(3);
+
+        btnApply.setOnClickListener(v -> {
+            // Аудит: applySelectedPendingDiffs (состояние + solveBestPlan, UI-вызовов внутри нет) — на worker, не на UI-потоке.
+            try {
+                worker.execute(() -> {
+                    final int n;
+                    final boolean rejectSv;
+                    final int vfSv;
+                    synchronized (st) {
+                        boolean hadPending = st.pendingDiffResult != null;
+                        int wmSv = replayBaseMoveCount, hSv = replayHandledSeqs.size();
+                        java.util.Set<Integer> covSv = serverCoveredFromTraffic();
+                        Map<Integer, List<SolverEngine.Layer>> trSv = trafficLayersByCell();
+                        // 1.0.69 (D69-2б): reject ДО apply — пустой/перекрытый кадр или нет данных
+                        SolverEngine.BoardDiffResult pendSv = st.pendingDiffResult;
+                        boolean rej = pendSv == null || pendSv.invalidFrame || pendSv.hasPopupObstruction || pendSv.diffs == null;
+                        if (rej) {
+                            st.enqueueLogEvent("save", "СВЕРКА", "SVERKA apply rejected: кадр пустой, перекрыт окном или данные отсутствуют", null, false);
+                            n = 0;
+                        } else {
+                            n = st.applySelectedPendingDiffs(getApplicationContext(), covSv, true, trSv);
+                        }
+                        rejectSv = rej;
+                        vfSv = rej ? 0 : st.lastApplyVerifyFailed; // 1.0.69 (D69-2а)
                         // F2: доска принята со скана — старые ходы трафика не переигрываются поверх неё (1.0.62: baseline-adopt)
-                        if (hadPending) baselineAdoptAfterDiff();
-                        if (hadPending) {
+                        // 1.0.69 (D69-2а): baseline только при verify без расхождений
+                        if (hadPending && !rej && vfSv == 0) baselineAdoptAfterDiff();
+                        if (hadPending && !rej && vfSv > 0) {
+                            st.enqueueLogEvent("save", "СВЕРКА", "SVERKA verify failed: " + vfSv
+                                    + " — replay-база не переключена", null, false);
+                        }
+                        if (hadPending && !rej) {
                             // 1.0.60 F5(а): диагностика — клетка, куда ход положен < 2 с назад, пуста после сверки
                             long nowSv = System.currentTimeMillis();
                             for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {
@@ -3225,12 +3344,19 @@ public final class CaptureOverlayService extends Service {
                                     + " skipServer=" + st.lastApplySkipServer
                                     + " skipGeo=" + st.lastApplySkipGeo
                                     + " selected=" + st.lastApplySelected + " changed=" + st.lastApplyChanged + " forceExact=1"
+                                    + " verifyFailed=" + vfSv"
                                     + " base=" + wmSv + "->" + replayBaseMoveCount
                                     + " handled=" + hSv + "->" + replayHandledSeqs.size(), null, false);
                         }
                     }
                     mainHandler.post(() -> {
+                        if (rejectSv) {
+                            Toast.makeText(this, "Сверка не применена: кадр пустой или поле перекрыто — повторите скан", Toast.LENGTH_LONG).show();
+                            refreshOverlayUi();
+                            return;
+                        }
                         Toast.makeText(this, "✓ Поле приведено к игре (" + n + " кл.)", Toast.LENGTH_SHORT).show();
+                        if (vfSv > 0) Toast.makeText(this, "Не все клетки совпали с ожидаемым — replay-база не переключена", Toast.LENGTH_LONG).show();
                         refreshOverlayUi();
                         MainActivity.notifyNativeStateUpdated();
                     });

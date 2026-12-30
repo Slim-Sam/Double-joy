@@ -282,6 +282,10 @@ public final class AppState {
 
     /** 1.0.63: счётчики и WARN-строки forceExact (count берём из трафика, скан подтверждает занятость). */
     public int lastApplyTraffic = 0, lastApplyApprox = 0;
+    /** 1.0.69 (D69-2а): клетки forceExact, записанные не так, как намеревалась ветка applyForceExactCell. */
+    public int lastApplyVerifyFailed = 0;
+    /** 1.0.69 (D69-2а): намеренный результат последней forceExact-клетки (фиксируется до перезаписи). */
+    private List<SolverEngine.Layer> forceIntended = null;
     public final List<String> lastApplyWarns = new ArrayList<>();
     /** 1.0.65: калибровочные пары traffic-клеток «#N scan=X traffic=Y» (одна строка лога на adopt). */
     public final List<String> lastApplyCalib = new ArrayList<>();
@@ -322,6 +326,7 @@ public final class AppState {
         boolean trafficOk = traffic != null && !traffic.isEmpty();
         cs.layers.clear();
         if (d.gameLayers == null || d.gameLayers.isEmpty()) {
+            forceIntended = new ArrayList<>(); // 1.0.69 D69-2а: скан пуст → намерено пусто
             approxCells.remove(cid); // 1.0.68 D68-3
             // скан: клетка пуста — занятость подтверждает скан
             return trafficOk ? " (скан пусто, трафик не применён)" : "";
@@ -339,6 +344,7 @@ public final class AppState {
                 lastApplyWarns.add("ADOPT scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=" + trafTotal);
             }
             cs.layers.addAll(traffic);
+            forceIntended = copyLayers(traffic); // 1.0.69 D69-2а: намерено — трафик
             approxCells.remove(cid); // 1.0.68 D68-3: трафик перезаписал approx
             lastApplyTraffic++;
             return "";
@@ -347,6 +353,7 @@ public final class AppState {
             lastApplyWarns.add("ADOPT scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=0");
         }
         for (SolverEngine.Layer l : d.gameLayers) cs.layers.add(l.copy());
+        forceIntended = copyLayers(d.gameLayers); // 1.0.69 D69-2а: намерено — скан (approx)
         approxCells.add(cid); // 1.0.68 D68-3: approx-ветка — клетка со скана без трафика
         lastApplyApprox++;
         return " (approx: скан-count без трафика)";
@@ -360,6 +367,7 @@ public final class AppState {
         lastApplyChanged = 0;
         lastApplyTraffic = 0;
         lastApplyApprox = 0;
+        lastApplyVerifyFailed = 0; // 1.0.69 D69-2а
         lastApplyWarns.clear();
         lastApplyCalib.clear();
         java.util.Set<Integer> warnedCount = new java.util.HashSet<>();
@@ -387,9 +395,12 @@ public final class AppState {
                 boolean geoUncalibrated = screenGeo == null || !screenGeo.calibratedFromScreen;
                 boolean serverOccupied = !cells[d.cellId].layers.isEmpty();
                 String forceNote = "";
+                List<SolverEngine.Layer> intendedNow = null; // 1.0.69 D69-2а
                 if (forceExactSelected) {
+                    forceIntended = null;
                     forceNote = applyForceExactCell(d, cells[d.cellId], serverCovered.contains(d.cellId),
                             trafficByCell, warnedCount, warnedColour);
+                    intendedNow = forceIntended;
                 } else if (serverCovered.contains(d.cellId) || (geoUncalibrated && serverOccupied)) {
                     if (serverCovered.contains(d.cellId)) lastApplySkipServer++;
                     else lastApplySkipGeo++;
@@ -405,10 +416,24 @@ public final class AppState {
                     if (cells[d.cellId].layers.isEmpty()) approxCells.remove(d.cellId); else approxCells.add(d.cellId);
                 }
                 cells[d.cellId].normalize();
+                if (intendedNow != null) {
+                    // 1.0.69 (D69-2а): сверка записанного с намеренным (оба нормализованы одинаково)
+                    SolverEngine.CellState want = new SolverEngine.CellState(d.cellId, 1);
+                    want.layers = copyLayers(intendedNow);
+                    want.normalize();
+                    if (!SolverEngine.layersEqual(cells[d.cellId].layers, want.layers)) {
+                        lastApplyVerifyFailed++;
+                        lastApplyWarns.add("SVERKA verify: cell=" + d.cellId + " want="
+                                + SolverEngine.formatLayersPlain(want.layers) + " got="
+                                + SolverEngine.formatLayersPlain(cells[d.cellId].layers));
+                    }
+                }
                 String afterStr = SolverEngine.formatLayersPlain(cells[d.cellId].layers);
                 if (!beforeStr.equals(afterStr)) lastApplyChanged++;
                 subLines.add("• Клетка #" + d.cellId + ": " + beforeStr + " → " + afterStr + forceNote);
                 applied++;
+            } else if (forceExactSelected) {
+                lastApplyVerifyFailed++; // 1.0.69 (D69-2а): выбранная клетка вне диапазона / не существует
             }
         }
         if (pendingDiffResult.detectedScore >= 0) {
