@@ -3329,7 +3329,7 @@ public final class SolverEngine {
     /** Диагностика руки (только харнесс): печатает геометрию слотов и классы срезов. */
     public static boolean TRAY_DEBUG = false;
     /** 1.0.71 (D71-2): колонка руки применяется только при true. Сейчас теневой режим: в TRAY_DBG пишется TRAY_COL, результат — старые срезы. */
-    static final boolean HAND_COLUMN_APPLY = false;
+    static final boolean HAND_COLUMN_APPLY = true;
 
     /** F9b: bgPurple фона (как в маске чипов, см. строку с bgPurple); только для трея руки. */
     static boolean isTrayBgPurple(int hc, int sc, int vc) {
@@ -6893,7 +6893,7 @@ public final class SolverEngine {
      * Опора — существующие slotSx/slotTopY/floorY из tray-детекта. Полоса ±0.32·wHand, строки
      * [slotTopY−0.2·wHand, floorY+0.1·wHand]. Строка активна: majority — цвет фишки и intfrac≥0.4.
      * Раны → merge коротких (<0.7·pitch) → дроп серых (7) как в гарде порта.
-     * Счёт: верхний 1+round(max(0,rh−H1h)/ph), остальные max(1,round(rh/ph)); H1h=0.7415·wHand, ph=0.0556·wHand.
+     * Счёт: верхний 1+round(max(0,rh−H1h)/ph), остальные max(1,round(rh/ph)); H1h=92.5·W/640, ph=7.0·W/640.
      * Fallback (ok=false): нет сегмента; верхний ран короче H1h−1.5·ph; предсказанный спан
      * (H1h+(kTop−1)·ph+Σ k·ph) расходится со спаном стопки больше чем на 1.5·ph.
      */
@@ -6923,7 +6923,8 @@ public final class SolverEngine {
         HandColumn hc = new HandColumn();
         hc.wHand = wHand; hc.slotTopY = slotTopY; hc.floorY = floorY;
         if (!(wHand > 0)) { hc.reason = "wHand"; return hc; }
-        double H1h = 0.7415 * wHand, ph = 0.0556 * wHand;
+        // 1.0.71 (калибровка Arena по трём кадрам с traffic-GT): абсолютные px при W=640.
+        double H1h = 92.5 * W / 640.0, ph = 7.0 * W / 640.0;
         hc.h1h = H1h; hc.ph = ph;
         double half = 0.32 * wHand;
         int yLo = Math.max(0, (int) Math.rint(slotTopY - 0.2 * wHand));
