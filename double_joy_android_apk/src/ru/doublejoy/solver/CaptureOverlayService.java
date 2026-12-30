@@ -3337,6 +3337,8 @@ public final class CaptureOverlayService extends Service {
     // аудит v2 (server-first): состояние replay'а доски из трафика
     private int serverFirstPassId = 0;
     private int serverReplaySeq = 0;
+    // 1.0.60 F3: база экрана при adopt покрывает серверные ходы до serverBaseSeq = max(moveCounter, minSeq-1)
+    private int serverBaseSeq = 0;
     private boolean serverBaseAdopted = false;
 
     /**
@@ -3449,6 +3451,7 @@ public final class CaptureOverlayService extends Service {
             if (e != null && e.seq > maxSeq) maxSeq = e.seq;
         }
         serverReplaySeq = maxSeq;
+        serverBaseSeq = 0;
         handledPlaceCount = snap.size();
         replayHandledSeqs.clear();
         consumedSeqs.clear();
@@ -3519,7 +3522,7 @@ public final class CaptureOverlayService extends Service {
                 TrafficState.incomplete = false;
                 serverFirstPassId = TrafficState.passId;
                 AppState.get().lastPlan = null; // G4(а): новый pass — прежний план невалиден
-                serverReplaySeq = 0;
+                serverReplaySeq = 0; serverBaseSeq = 0;
                 replayHandledSeqs.clear();
                 serverBaseAdopted = false;
                 serverMergeLogged.clear();
@@ -3538,7 +3541,7 @@ public final class CaptureOverlayService extends Service {
         if (TrafficState.passId != serverFirstPassId) {
             serverFirstPassId = TrafficState.passId;
             st.lastPlan = null; // G4(а): смена passId на том же этапе — старые кольца не живут
-            serverReplaySeq = 0;
+            serverReplaySeq = 0; serverBaseSeq = 0;
             replayHandledSeqs.clear();
             serverBaseAdopted = false;
             serverMergeLogged.clear();
@@ -3599,6 +3602,7 @@ public final class CaptureOverlayService extends Service {
             st.curScore = Math.max(0, simScore); // G2(г): счёт — из принятого replay
             logReplay(st, "full", applied, TrafficState.moveCounter, wmBeforeLog, lastSeq, simScore, true, appliedOrderLog);
             serverReplaySeq = lastSeq; // F5: watermark — все ходы полного replay учтены
+            serverBaseSeq = 0;
             replayHandledSeqs.clear();
             replayHandledSeqs.addAll(handledNow);
             TrafficState.incomplete = false;
@@ -3622,7 +3626,10 @@ public final class CaptureOverlayService extends Service {
         // СЕРЕДИНА ЭТАПА: replay с нуля не сходится — экранная доска принимается как база ОДИН раз
         if (!serverBaseAdopted) {
             serverBaseAdopted = true;
-            serverReplaySeq = lastSeq;
+            // 1.0.60 F3: база экрана покрывает ходы до serverBaseSeq; тики после adopt — хвост с этой точки
+            serverBaseSeq = Math.max(TrafficState.moveCounter, minFullSeq - 1);
+            serverReplaySeq = Math.max(lastSeq, serverBaseSeq);
+            lastSolvedWindowSig = null; // 1.0.60 F3: доска сменилась — план пересчитать на ближайшем трио
             replayHandledSeqs.clear();
             for (TrafficState.PlaceLogEntry pe : placeLogSnap) if (pe != null) replayHandledSeqs.add(pe.seq);
             logReplay(st, "adopt", applied, TrafficState.moveCounter, wmBeforeLog, lastSeq, simScore, false, appliedOrderLog);
@@ -3630,7 +3637,7 @@ public final class CaptureOverlayService extends Service {
             st.enqueueLogEvent("save", "СВЕРКА",
                     "доска принята с экрана (середина этапа: серверных ходов " + TrafficState.moveCounter
                             + ", replay с нуля: applied=" + applied + ", calc=" + simScore
-                            + " vs traffic=" + TrafficState.score + ") — далее ходы только от сервера", null, false);
+                            + " vs traffic=" + TrafficState.score + ", base=" + serverBaseSeq + ") — далее ходы только от сервера", null, false);
             return false;
         }
         // Хвост: только НОВЫЕ серверные ходы (seq > serverReplaySeq) поверх базы/последней валидной доски
@@ -3640,7 +3647,7 @@ public final class CaptureOverlayService extends Service {
         int tailApplied = 0;
         // Аудит v2.1 (Ф1): watermark двигается ТОЛЬКО при коммите хвоста (счёт сошёлся) —
         // при рассинхрон он не трогается, ходы перепроверяются следующим пакетом.
-        int committedSeq = serverReplaySeq;
+        int committedSeq = Math.max(serverReplaySeq, serverBaseSeq);
         // 1.0.59: хвост replay строго по возрастанию seq (PlaceReq приходят не по порядку)
         List<TrafficState.PlaceLogEntry> tailBySeq = new ArrayList<>();
         java.util.Set<Integer> presentInSnap = new java.util.HashSet<>();
@@ -3654,10 +3661,10 @@ public final class CaptureOverlayService extends Service {
         List<Integer> tailOrderLog = new ArrayList<>(); // G5-2
         List<Integer> tailAttempted = new ArrayList<>(); // 1.0.60 F1: все seq хвоста с layers (applied или нет)
         for (TrafficState.PlaceLogEntry pr : tailBySeq) {
-            if (pr == null || pr.seq <= serverReplaySeq) continue;
+            if (pr == null || pr.seq <= Math.max(serverReplaySeq, serverBaseSeq)) continue;
             // 1.0.59 (gap-wait): при wm > 0 не коммитим хвост через дырку в seq,
             // пока пропущенный seq отсутствует и в placeLogSnap, и в replayHandledSeqs.
-            if (committedSeq > 0 && pr.seq > committedSeq + 1) {
+            if (pr.seq > committedSeq + 1) {
                 boolean hasGap = false;
                 for (int s = committedSeq + 1; s < pr.seq; s++) {
                     if (!presentInSnap.contains(s) && !replayHandledSeqs.contains(s)) {
