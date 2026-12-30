@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -3327,6 +3328,8 @@ public final class SolverEngine {
 
     /** Диагностика руки (только харнесс): печатает геометрию слотов и классы срезов. */
     public static boolean TRAY_DEBUG = false;
+    /** 1.0.71 (D71-2): колонка руки применяется только при true. Сейчас теневой режим: в TRAY_DBG пишется TRAY_COL, результат — старые срезы. */
+    static final boolean HAND_COLUMN_APPLY = false;
 
     /** F9b: bgPurple фона (как в маске чипов, см. строку с bgPurple); только для трея руки. */
     static boolean isTrayBgPurple(int hc, int sc, int vc) {
@@ -4315,7 +4318,13 @@ public final class SolverEngine {
                 if (TRAY_DEBUG) System.out.println("TRAY_DBG sid=" + sid + " top=" + topCid + " nChips=" + nChips
                         + " slotTop=" + slotTopY[i] + " slotBot=" + slotBotY[i] + " floor=" + floorY + " sx=" + slotSx[i]
                         + " capPx=" + cRs.size() + " capRGB=" + (cRs.isEmpty() ? "-" : medianInt(cRs) + "," + medianInt(cGs) + "," + medianInt(cBs)));
-                if (topCid > 0) {
+                HandColumn hcol = (HAND_COLUMN_APPLY || TRAY_DEBUG) ? handColumnLayers(px, W, H, slotSx[i], slotTopY[i], floorY, sharedWHand, sid) : null;
+                if (HAND_COLUMN_APPLY && hcol != null && hcol.ok) {
+                    for (int li = hcol.layersTopFirst.size() - 1; li >= 0; li--) {
+                        int[] hl = hcol.layersTopFirst.get(li);
+                        wl.add(new Layer(hl[0], hl[1]));
+                    }
+                } else if (topCid > 0) {
                     List<Integer> sliceCids = new ArrayList<>();
                     int dxLeft = Math.max(2, (int) Math.floor(hRx * 0.88));
                     int flatLim = Math.max(2, (int) Math.round(hFlatHw * 0.92));
@@ -5390,7 +5399,13 @@ public final class SolverEngine {
                     }
                 }
                 int topCid = classifyChipPixels(cRs, cGs, cBs, capProto, sideProto, hueProto, true);
-                if (topCid > 0) {
+                HandColumn hcol = (HAND_COLUMN_APPLY || TRAY_DEBUG) ? handColumnLayers(px, W, H, slotSx[i], slotTopY[i], floorY, sharedWHand, sid) : null;
+                if (HAND_COLUMN_APPLY && hcol != null && hcol.ok) {
+                    for (int li = hcol.layersTopFirst.size() - 1; li >= 0; li--) {
+                        int[] hl = hcol.layersTopFirst.get(li);
+                        wl.add(new Layer(hl[0], hl[1]));
+                    }
+                } else if (topCid > 0) {
                     List<Integer> sliceCids = new ArrayList<>();
                     int dxLeft = Math.max(2, (int) Math.floor(hRx * 0.88));
                     int flatLim = Math.max(2, (int) Math.round(hFlatHw * 0.92));
@@ -6861,6 +6876,149 @@ public final class SolverEngine {
      * 3) Causal forward-simulation solver (misplaced card, wrong step order, partial hand, Hammer, ±1..2 merge drift).
      * 4) Minimalist turn-icon guidance (zero verbose occlusion text walls).
      */
+    /** 1.0.71 (D71-2): результат колонки руки. ok=false → reason, вызывающий берёт старые срезы. */
+    static final class HandColumn {
+        int segTop = -1, segBot = -1;
+        boolean ok = false;
+        String reason = "";
+        final List<int[]> runs = new ArrayList<>();          // {colour, h} сверху вниз (после merge)
+        final List<int[]> layersTopFirst = new ArrayList<>(); // {colour, count} сверху вниз
+    }
+
+    /**
+     * 1.0.71 (D71-2): колонка стопки руки по тем же nearest-прототипам, что CalibStackReader.
+     * Опора — существующие slotSx/slotTopY/floorY из tray-детекта. Полоса ±0.32·wHand, строки
+     * [slotTopY−0.2·wHand, floorY+0.1·wHand]. Строка активна: majority — цвет фишки и intfrac≥0.4.
+     * Раны → merge коротких (<0.7·pitch) → дроп серых (7) как в гарде порта.
+     * Счёт: верхний 1+round(max(0,rh−H1h)/ph), остальные max(1,round(rh/ph)); H1h=0.7415·wHand, ph=0.0556·wHand.
+     * Fallback (ok=false): нет сегмента; верхний ран короче H1h−1.5·ph; предсказанный спан
+     * (H1h+(kTop−1)·ph+Σ k·ph) расходится со спаном стопки больше чем на 1.5·ph.
+     */
+    static HandColumn handColumnLayers(int[] px, int W, int H, double sx, double slotTopY, double floorY,
+                                       double wHand, int sid) {
+        HandColumn hc = handColumnLayersImpl(px, W, H, sx, slotTopY, floorY, wHand, sid);
+        if (!hc.ok && TRAY_DEBUG) System.out.println("TRAY_COL sid=" + sid + " fallback срезы: " + hc.reason);
+        return hc;
+    }
+
+    private static HandColumn handColumnLayersImpl(int[] px, int W, int H, double sx, double slotTopY, double floorY,
+                                                   double wHand, int sid) {
+        HandColumn hc = new HandColumn();
+        if (!(wHand > 0)) { hc.reason = "wHand"; return hc; }
+        double H1h = 0.7415 * wHand, ph = 0.0556 * wHand;
+        double half = 0.32 * wHand;
+        int yLo = Math.max(0, (int) Math.rint(slotTopY - 0.2 * wHand));
+        int yHi = Math.min(H - 1, (int) Math.rint(floorY + 0.1 * wHand));
+        int xa = Math.max(0, (int) (sx - half)), xb = Math.min(W, (int) (sx + half) + 1);
+        if (yHi <= yLo || xb - xa < 4) { hc.reason = "окно"; return hc; }
+        int gapMax = Math.max(2, (int) Math.rint(0.08 * wHand));
+        int nR = yHi - yLo + 1;
+        int[] rowLab = new int[nR];
+        boolean[] active = new boolean[nR];
+        for (int r = 0; r < nR; r++) {
+            int y = yLo + r;
+            LinkedHashMap<Integer, Integer> cnt = new LinkedHashMap<>();
+            int n = 0, nInt = 0;
+            for (int x = xa; x < xb; x += 3) {
+                int l = CalibStackReader.nearest(px[y * W + x]);
+                n++;
+                if (CalibStackReader.isInt(l)) nInt++;
+                Integer v = cnt.get(l);
+                cnt.put(l, v == null ? 1 : v + 1);
+            }
+            int best = -3, bc = -1;
+            for (Map.Entry<Integer, Integer> e : cnt.entrySet()) {
+                if (e.getValue() > bc) { bc = e.getValue(); best = e.getKey(); }
+            }
+            rowLab[r] = best;
+            active[r] = CalibStackReader.isInt(best) && n > 0 && (double) nInt / n >= 0.4;
+        }
+        int i0 = -1;
+        for (int r = 0; r < nR; r++) if (active[r]) i0 = r;
+        if (i0 < 0) { hc.reason = "нет сегмента"; return hc; }
+        int lastGood = i0, lo = i0, gap = 0;
+        while (lo > 0) {
+            if (active[lo - 1]) { lo--; lastGood = lo; gap = 0; }
+            else { gap++; if (gap > gapMax) break; lo--; }
+        }
+        hc.segTop = yLo + lastGood;
+        hc.segBot = yLo + i0;
+        List<int[]> merged = new ArrayList<>();
+        for (int r = lastGood; r <= i0; r++) {
+            int y = yLo + r;
+            int lab = active[r] ? rowLab[r] : (merged.isEmpty() ? -3 : merged.get(merged.size() - 1)[0]);
+            if (lab < 1) continue; // нецветные строки до первого цветного рана пропускаем
+            if (!merged.isEmpty() && merged.get(merged.size() - 1)[0] == lab) merged.get(merged.size() - 1)[2] = y;
+            else merged.add(new int[]{lab, y, y});
+        }
+        // короткие раны (<0.7·pitch) — в более длинного соседа
+        boolean changed = true;
+        while (changed && merged.size() > 1) {
+            changed = false;
+            for (int i = 0; i < merged.size(); i++) {
+                int rh0 = merged.get(i)[2] - merged.get(i)[1] + 1;
+                if (rh0 < 0.7 * ph) {
+                    int j;
+                    if (i == 0) j = 1;
+                    else if (i == merged.size() - 1) j = i - 1;
+                    else j = (merged.get(i - 1)[2] - merged.get(i - 1)[1]) >= (merged.get(i + 1)[2] - merged.get(i + 1)[1]) ? i - 1 : i + 1;
+                    int lo2 = Math.min(merged.get(i)[1], merged.get(j)[1]);
+                    int hi2 = Math.max(merged.get(i)[2], merged.get(j)[2]);
+                    merged.set(j, new int[]{merged.get(j)[0], lo2, hi2});
+                    merged.remove(i);
+                    changed = true;
+                    break;
+                }
+            }
+        }
+        // дроп серых (7): ведущий — срез верха; внутренний/нижний — в предыдущий ран
+        while (merged.size() > 1 && merged.get(0)[0] == CalibStackReader.LOCKED_GREY) {
+            hc.segTop = merged.get(1)[1];
+            merged.remove(0);
+        }
+        if (merged.size() == 1 && merged.get(0)[0] == CalibStackReader.LOCKED_GREY) { hc.reason = "только серый"; return hc; }
+        for (int idx = merged.size() - 1; idx >= 1; idx--) {
+            if (merged.get(idx)[0] == CalibStackReader.LOCKED_GREY) {
+                merged.get(idx - 1)[2] = merged.get(idx)[2];
+                merged.remove(idx);
+            }
+        }
+        List<int[]> mg = new ArrayList<>();
+        for (int[] r : merged) {
+            if (!mg.isEmpty() && mg.get(mg.size() - 1)[0] == r[0]) mg.get(mg.size() - 1)[2] = r[2];
+            else mg.add(new int[]{r[0], r[1], r[2]});
+        }
+        if (mg.isEmpty()) { hc.reason = "пусто"; return hc; }
+        for (int[] r : mg) hc.runs.add(new int[]{r[0], r[2] - r[1] + 1});
+        int rh0 = mg.get(0)[2] - mg.get(0)[1] + 1;
+        if (rh0 < H1h - 1.5 * ph) { hc.reason = "верхний ран короче капа"; return hc; }
+        double predicted = 0;
+        for (int idx = 0; idx < mg.size(); idx++) {
+            int rh = mg.get(idx)[2] - mg.get(idx)[1] + 1;
+            int k = (idx == 0) ? 1 + (int) Math.rint(Math.max(0.0, rh - H1h) / ph)
+                    : Math.max(1, (int) Math.rint(rh / ph));
+            k = Math.min(9, k);
+            hc.layersTopFirst.add(new int[]{mg.get(idx)[0], k});
+            predicted += (idx == 0) ? H1h + (k - 1) * ph : k * ph;
+        }
+        int span = hc.segBot - hc.segTop + 1;
+        if (Math.abs(predicted - span) > 1.5 * ph) {
+            hc.layersTopFirst.clear();
+            hc.reason = "спан " + span + " ≠ предсказанный " + Math.round(predicted);
+            return hc;
+        }
+        hc.ok = true;
+        if (TRAY_DEBUG) {
+            StringBuilder rs = new StringBuilder();
+            for (int[] r : hc.runs) rs.append(r[0]).append("x").append(r[1]).append(' ');
+            StringBuilder ls = new StringBuilder();
+            for (int[] l : hc.layersTopFirst) ls.append(l[0]).append("x").append(l[1]).append(' ');
+            System.out.println("TRAY_COL sid=" + sid + " seg=[" + hc.segTop + "," + hc.segBot + "] span=" + span
+                    + " runs=[" + rs.toString().trim() + "] layers(top-first)=[" + ls.toString().trim() + "]");
+        }
+        return hc;
+    }
+
     /**
      * 1.0.71 (D71-4): широкая однотонная горизонтальная полоса в верхней зоне поля (тост «Получен сундук…»).
      * Строка — кандидат, если медиана (R-B) >= 12 (поле синее, тост — красновато-коричневый) и

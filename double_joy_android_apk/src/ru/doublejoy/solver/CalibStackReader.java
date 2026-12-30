@@ -63,7 +63,7 @@ final class CalibStackReader {
     }
 
     /** nearest(): первый минимум по порядку прототипов эталона. */
-    private static int nearest(int c) {
+    static int nearest(int c) {
         int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
         int best = NONE;
         long bd = Long.MAX_VALUE;
