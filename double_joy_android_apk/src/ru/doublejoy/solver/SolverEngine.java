@@ -3080,6 +3080,16 @@ public final class SolverEngine {
     }
 
     // ===================== ДЕТЕКТОР ПАНЕЛИ БУСТЕРОВ =====================
+    /**
+     * F9: пиксель светлого глифа на верхней грани стопки (молния/знак/круг — почти белые,
+     * S<0.42 и V>=0.90). Такие пиксели не участвуют в классификации верхнего цвета:
+     * на кадре 103508/008 они давали Змейку/Крылья вместо Молнии/Петли. Насыщенные цвета
+     * граней (в т.ч. розовые Крылья, S≈0.48) не отсекаются.
+     */
+    static boolean isCapGlyphPixel(int sCv, int vCv) {
+        return sCv < 107 && vCv >= 230;
+    }
+
     /** Панель бустеров внизу экрана: [🔨][✚][🔄] с красными бейджами-счётчиками (полоса поиска 0.80..0.995H, F8).
      *  @return {hammer, move, refresh} либо {-1,-1,-1}, если панель не видна. */
     static int[] detectBoosters(int[] px, int W, int H, int[] hsvH, int[] hsvS, int[] hsvV) {
@@ -3107,6 +3117,11 @@ public final class SolverEngine {
         List<int[]> btnRuns = new ArrayList<>(), redRuns = new ArrayList<>();
         collectRuns(colBtn, spanY, 0.16, btnRuns);
         collectRuns(colRed, spanY, 0.07, redRuns);
+        // F8: иконка кнопки и цифра бейджа делят колонку на куски (зазоры ~13 px внутри кнопки,
+        // ~43 px между кнопками) — куски с зазором <= 0.05W склеиваем в один ран
+        int runGap = Math.max(6, (int) (0.05 * W));
+        btnRuns = mergeRunsByGap(btnRuns, runGap);
+        redRuns = mergeRunsByGap(redRuns, runGap);
         if (btnRuns.size() < 3 || redRuns.isEmpty()) return res;
         // три ЛЕВЫЕ кнопки (hammer, move, refresh) — отбраковка узких
         btnRuns.sort((x, y) -> Integer.compare(x[0], y[0]));
@@ -3132,18 +3147,25 @@ public final class SolverEngine {
             if (badge == null) continue;
             // bbox бейджа по y внутри x-диапазона
             int bx0 = Math.max(0, badge[0] - 2), bx1 = Math.min(W - 1, badge[1] + 2);
-            int by0 = Integer.MAX_VALUE, by1 = -1;
+            // F8: высота бейджа — непрерывный участок красных строк, начиная с первой плотной;
+            // иначе внутрь попадают красные края кнопки и белая иконка кнопки
+            int by0 = -1, by1 = -1;
             for (int y = y0; y <= y1; y++) {
+                int redCnt = 0;
                 for (int x = bx0; x <= bx1; x++) {
                     int i = y * W + x;
                     int r = (px[i] >> 16) & 0xFF, g = (px[i] >> 8) & 0xFF, b = px[i] & 0xFF;
-                    if (r >= 160 && g <= 95 && b <= 95 && (r - g) >= 90) {
-                        if (y < by0) by0 = y;
-                        if (y > by1) by1 = y;
-                    }
+                    if (r >= 160 && g <= 95 && b <= 95 && (r - g) >= 90) redCnt++;
+                }
+                if (by0 < 0) {
+                    if (redCnt >= 3) { by0 = y; by1 = y; }
+                } else if (redCnt >= 2) {
+                    by1 = y;
+                } else {
+                    break;
                 }
             }
-            if (by1 < by0 || by1 - by0 < 5) continue;
+            if (by0 < 0 || by1 < by0 || by1 - by0 < 5) continue;
             // цифры бейджа: белые пиксели внутри
             int rw = bx1 - bx0 + 1, rh = by1 - by0 + 1;
             byte[] wMask = new byte[rw * rh];
@@ -3182,6 +3204,21 @@ public final class SolverEngine {
         }
         // панель считается распознанной, только если найдены все3 кнопки и хотя бы один бейдж
         if (out[0] < 0 && out[1] < 0 && out[2] < 0) return res;
+        return out;
+    }
+
+    /** F8: склейка ранов [a,b], между которыми зазор <= maxGap. */
+    private static List<int[]> mergeRunsByGap(List<int[]> runs, int maxGap) {
+        List<int[]> sorted = new ArrayList<>(runs);
+        sorted.sort((x, y) -> Integer.compare(x[0], y[0]));
+        List<int[]> out = new ArrayList<>();
+        for (int[] rn : sorted) {
+            if (!out.isEmpty() && rn[0] - out.get(out.size() - 1)[1] - 1 <= maxGap) {
+                out.get(out.size() - 1)[1] = Math.max(out.get(out.size() - 1)[1], rn[1]);
+            } else {
+                out.add(new int[]{rn[0], rn[1]});
+            }
+        }
         return out;
     }
 
@@ -4081,7 +4118,7 @@ public final class SolverEngine {
                 for (int y = cy0H; y < cy1H; y++) {
                     for (int x = fcL; x < fcR; x++) {
                         int idx = y * W + x;
-                        if (chipMask[idx] != 0) {
+                        if (chipMask[idx] != 0 && !isCapGlyphPixel(hsvS[idx], hsvV[idx])) {
                             int c = px[idx];
                             cRs.add((c >> 16) & 0xFF); cGs.add((c >> 8) & 0xFF); cBs.add(c & 0xFF);
                         }
@@ -5136,7 +5173,7 @@ public final class SolverEngine {
                 for (int y = cy0H; y < cy1H; y++) {
                     for (int x = fcL; x < fcR; x++) {
                         int idx = y * W + x;
-                        if (chipMask[idx] != 0) {
+                        if (chipMask[idx] != 0 && !isCapGlyphPixel(hsvS[idx], hsvV[idx])) {
                             int c = px[idx];
                             cRs.add((c >> 16) & 0xFF); cGs.add((c >> 8) & 0xFF); cBs.add(c & 0xFF);
                         }
