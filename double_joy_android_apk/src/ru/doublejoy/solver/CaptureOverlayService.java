@@ -3628,6 +3628,7 @@ public final class CaptureOverlayService extends Service {
         }
         tailBySeq.sort((x, y) -> Integer.compare(x.seq, y.seq));
         List<Integer> tailOrderLog = new ArrayList<>(); // G5-2
+        List<Integer> tailAttempted = new ArrayList<>(); // 1.0.60 F1: все seq хвоста с layers (applied или нет)
         for (TrafficState.PlaceLogEntry pr : tailBySeq) {
             if (pr == null || pr.seq <= serverReplaySeq) continue;
             // 1.0.59 (gap-wait): при wm > 0 не коммитим хвост через дырку в seq,
@@ -3650,6 +3651,7 @@ public final class CaptureOverlayService extends Service {
                 }
             }
             if (layers == null) continue;
+            tailAttempted.add(pr.seq);
             SolverEngine.SimResult sr = applyServerMergeAndPlace(st, tail, pr, layers, tailScore, true);
             if (sr != null && sr.valid && sr.newCells != null) {
                 tail = sr.newCells;
@@ -3663,6 +3665,8 @@ public final class CaptureOverlayService extends Service {
             st.cells = tail;
             st.curScore = Math.max(0, tailScore);
             serverReplaySeq = committedSeq;
+            // 1.0.60 F1: закоммиченные seq хвоста учтены в replayHandledSeqs — иначе ложный lateSeq на следующем тике
+            for (int s : tailAttempted) if (s <= committedSeq) replayHandledSeqs.add(s);
             logReplay(st, "tail", tailApplied, TrafficState.moveCounter, wmBeforeLog, committedSeq, tailScore, true, tailOrderLog);
             TrafficState.incomplete = false;
             return true;
