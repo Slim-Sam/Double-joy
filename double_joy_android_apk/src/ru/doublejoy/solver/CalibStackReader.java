@@ -395,6 +395,36 @@ final class CalibStackReader {
             return out;
         }
 
+        // Гард 1.0.71 (после locked-проверки): серый (7) не считается фишкой.
+        // Ведущий 7-ран выбрасываем, верх сегмента сдвигаем вниз на его высоту.
+        while (merged.size() > 1 && merged.get(0)[0] == LOCKED_GREY) {
+            segTop = merged.get(1)[1];
+            merged.remove(0);
+        }
+        if (merged.size() == 1 && merged.get(0)[0] == LOCKED_GREY) {
+            return out; // одни серые — пусто
+        }
+        // Внутренний/нижний 7-ран убираем, его высоту сливаем в предыдущий ран.
+        for (int idx = merged.size() - 1; idx >= 1; idx--) {
+            if (merged.get(idx)[0] == LOCKED_GREY) {
+                merged.get(idx - 1)[2] = merged.get(idx)[2];
+                merged.remove(idx);
+            }
+        }
+        if (merged.isEmpty()) {
+            return out;
+        }
+        // Склейка соседних одинаковых runs после гарда
+        List<int[]> mg = new ArrayList<>();
+        for (int[] r : merged) {
+            if (!mg.isEmpty() && mg.get(mg.size() - 1)[0] == r[0]) {
+                mg.get(mg.size() - 1)[2] = r[2];
+            } else {
+                mg.add(new int[]{r[0], r[1], r[2]});
+            }
+        }
+        merged = mg;
+
         // Слои: верхний run = 1 + round(max(0, h - hex)/pitch); остальные = max(1, round(h/pitch))
         for (int idx = 0; idx < merged.size(); idx++) {
             int[] r = merged.get(idx);
