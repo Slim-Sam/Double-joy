@@ -255,7 +255,14 @@ public final class CaptureOverlayService extends Service {
         if (st.screenGeo == null || st.screenGeo.stageNo != st.stageNo || st.screenGeo.rotationDeg != st.rotationDeg) {
             Map<Integer, SolverEngine.StageCfg> stages = SolverEngine.getStages(getApplicationContext());
             SolverEngine.StageCfg stg = stages.get(st.stageNo);
+            SolverEngine.ScreenBoardGeometry prevGeo = st.screenGeo;
             st.screenGeo = SolverEngine.createDefaultScreenGeometry(stg, st.rotationDeg, realScreenW, realScreenH);
+            // 1.0.66 (п.2): подмена калиброванной геометрии default при активной сессии — одна строка; маркеры на паузе до detect
+            if (prevGeo != null && prevGeo.calibratedFromScreen && st.sessionActive) {
+                st.enqueueLogEvent("save", "ТРАФИК", "GEO подмена: калиброванная геометрия заменена default (stage "
+                        + prevGeo.stageNo + "→" + st.stageNo + ", rot " + prevGeo.rotationDeg + "→" + st.rotationDeg
+                        + ") — маркеры на паузе до detect", null, false);
+            }
         }
     }
 
@@ -3175,7 +3182,9 @@ public final class CaptureOverlayService extends Service {
             float offY = winLoc[1];
 
             // 1. Draw AR Target Circles 1-2-3 when AR is active (Combo mode 0 or AR-Only mode 1)
-            boolean drawSteps = (st.overlayDisplayMode == 0 || st.overlayDisplayMode == 1) && st.sessionActive;
+            // 1.0.66 (п.2): маркеры — только по калиброванной с экрана геометрии (default рисует смещённые центры)
+            boolean drawSteps = (st.overlayDisplayMode == 0 || st.overlayDisplayMode == 1) && st.sessionActive
+                    && geo.calibratedFromScreen;
             SolverEngine.SolvePlan plan = st.lastPlan;
             Map<Integer, String> cellStepLbl = new LinkedHashMap<>();
             if (drawSteps && plan != null && plan.steps != null && !plan.steps.isEmpty()) {
