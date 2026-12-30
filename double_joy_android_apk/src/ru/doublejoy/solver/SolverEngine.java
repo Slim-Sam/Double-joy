@@ -2738,6 +2738,10 @@ public final class SolverEngine {
         public float[] measuredHeightSlices = new float[MAX_POS_COUNT + 1];
         public int[][] cellThumbRgb = new int[MAX_POS_COUNT + 1][];
         public boolean[] popupCovered = new boolean[MAX_POS_COUNT + 1];
+        // 1.0.71 (D71-4): центр клетки по Y и масштаб (проверка баннера), ненадёжные клетки
+        public double[] cellCentreY = new double[MAX_POS_COUNT + 1];
+        public double cellScPx = 0.0;
+        public boolean[] unreliableCell = new boolean[MAX_POS_COUNT + 1];
         public boolean isUnstableRedVignette = false;
         public JSONObject webCompatibleJson;
     }
@@ -5218,6 +5222,9 @@ public final class SolverEngine {
                     }
                 }
             }
+            out.cellCentreY[cid] = by;
+            out.cellScPx = sc;
+            if (calibRead.occluded) out.unreliableCell[cid] = true; // 1.0.71 D71-4: клетка за высокой стопкой
             samplePts.put(cid, new double[]{bx, capCy});
 
             double padTop = Math.max(2.5, 0.45 * sliceStep);
@@ -5628,6 +5635,7 @@ public final class SolverEngine {
         public int recommendedTargetRotDeg = 0;
         public boolean multiAngleAllClear = false;
         public boolean invalidFrame = false;
+        public boolean unreliableFrame = false; // 1.0.71 D71-4: тост/перекрытие — кадр не применён
         public boolean sameAngleNotRotated = false;
         public boolean hasPopupObstruction = false;
         public boolean causalExactMatch = false;
@@ -6851,6 +6859,55 @@ public final class SolverEngine {
      * 3) Causal forward-simulation solver (misplaced card, wrong step order, partial hand, Hammer, ±1..2 merge drift).
      * 4) Minimalist turn-icon guidance (zero verbose occlusion text walls).
      */
+    /**
+     * 1.0.71 (D71-4): широкая однотонная горизонтальная полоса в верхней зоне поля (тост «Получен сундук…»).
+     * Строка — кандидат, если медиана (R-B) >= 12 (поле синее, тост — красновато-коричневый) и
+     * >= 60% пикселей у медианы. Окно 15 строк, доля кандидатов >= 0.4, длина >= 15 px.
+     * Замер: 172745 «056-057_172555» → полоса y 344–368 (640x1387); на 53 кадрах бандлов срабатывает только он.
+     * Возврат {y0,y1} или null.
+     */
+    static int[] detectBannerBand(int[] px, int W, int H) {
+        int x0 = (int) (0.12 * W), x1 = (int) (0.88 * W);
+        int nS = Math.max(1, (x1 - x0 + 3) / 4);
+        int[] flag = new int[H];
+        int[] rs = new int[nS], gs = new int[nS], bs = new int[nS];
+        for (int y = 0; y < H; y++) {
+            int n = 0;
+            for (int x = x0; x < x1; x += 4) {
+                int c = px[y * W + x];
+                rs[n] = (c >> 16) & 0xFF; gs[n] = (c >> 8) & 0xFF; bs[n] = c & 0xFF; n++;
+            }
+            int[] sr = Arrays.copyOf(rs, n), sg = Arrays.copyOf(gs, n), sb = Arrays.copyOf(bs, n);
+            Arrays.sort(sr); Arrays.sort(sg); Arrays.sort(sb);
+            int mr = sr[n / 2], mg = sg[n / 2], mb = sb[n / 2];
+            int near = 0;
+            for (int i = 0; i < n; i++) {
+                if (Math.abs(rs[i] - mr) + Math.abs(gs[i] - mg) + Math.abs(bs[i] - mb) <= 45) near++;
+            }
+            flag[y] = ((mr - mb) >= 12 && (double) near / n >= 0.6) ? 1 : 0;
+        }
+        int[] pre = new int[H + 1];
+        for (int y = 0; y < H; y++) pre[y + 1] = pre[y] + flag[y];
+        int lo = (int) (0.12 * H), hi = (int) (0.62 * H);
+        int bestLen = 0, bestY0 = -1, bestY1 = -1;
+        int y = lo;
+        while (y < hi) {
+            int a = Math.max(0, y - 7), b = Math.min(H, y + 8);
+            if ((double) (pre[b] - pre[a]) / (b - a) >= 0.4) {
+                int start = y;
+                while (y < hi) {
+                    a = Math.max(0, y - 7); b = Math.min(H, y + 8);
+                    if ((double) (pre[b] - pre[a]) / (b - a) < 0.4) break;
+                    y++;
+                }
+                if (y - start > bestLen) { bestLen = y - start; bestY0 = start; bestY1 = y - 1; }
+            } else {
+                y++;
+            }
+        }
+        return bestLen >= 15 ? new int[]{bestY0, bestY1} : null;
+    }
+
     public static BoardDiffResult computeOrMergeBoardDiffFromArgb(
             int[] px, int workW, int workH,
             VisionOutput preHeaderHand,
@@ -6904,6 +6961,30 @@ public final class SolverEngine {
                 userCalib, customPalette, allStages, rotBox
         );
         int detectedRot = rotBox[0];
+
+        // 1.0.71 (D71-4): баннер (тост) поверх клеток — клетки ненадёжны; кадр не применяем целиком
+        int[] banner = detectBannerBand(px, workW, workH);
+        if (banner != null && bvo.cellScPx > 0) {
+            boolean bannerOverCell = false;
+            for (StageCellCfg scItem : stgCfg.cells) {
+                int cidB = scItem.cellId;
+                double byB = bvo.cellCentreY[cidB];
+                if (byB <= 0) continue;
+                if (byB - 0.5 * bvo.cellScPx <= banner[1] && byB + 0.1 * bvo.cellScPx >= banner[0]) {
+                    bvo.unreliableCell[cidB] = true;
+                    bannerOverCell = true;
+                }
+            }
+            if (bannerOverCell) {
+                BoardDiffResult unr = new BoardDiffResult();
+                unr.stageNo = stgNo;
+                unr.appScore = curScore;
+                unr.detectedScore = curScore;
+                unr.rotationDeg = detectedRot;
+                unr.unreliableFrame = true;
+                return unr;
+            }
+        }
 
         // Cross-check OCR score against visible lock tiles in BOTH directions:
         // (1) OCR read too high ("128"->"378") if a lock cell <= rawDetScore is still locked;
@@ -7047,6 +7128,7 @@ public final class SolverEngine {
                 if (!solLocked) for (Layer l : solCs.layers) solL.add(l.copy());
                 if (layersEqual(appL, solL)) continue;
 
+                if (bvo.unreliableCell[cid]) continue; // 1.0.71 D71-4: ненадёжная клетка не пишет диффы
                 CellDiff diff = new CellDiff();
                 diff.cellId = cid;
                 diff.appLayers = appL;
@@ -7190,6 +7272,7 @@ public final class SolverEngine {
                 }
             }
 
+            if (bvo.unreliableCell[cid]) continue; // 1.0.71 D71-4: ненадёжная клетка не пишет диффы
             CellDiff diff = new CellDiff();
             diff.cellId = cid;
             diff.appLayers = appL;

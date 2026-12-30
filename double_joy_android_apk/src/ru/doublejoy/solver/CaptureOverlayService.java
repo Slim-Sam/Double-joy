@@ -1257,7 +1257,18 @@ public final class CaptureOverlayService extends Service {
                     applyScanStabilityGuard(st, diffRes); // 1.0.68 (D68-2): страж от флип-флопа скана
                     if (st.screenGeo != null) st.screenGeo.rotationDeg = st.rotationDeg;
 
-                    if (diffRes.invalidFrame && prevRes != null) {
+                    if (diffRes.unreliableFrame) {
+                        // 1.0.71 (D71-4): тост/перекрытие поверх клеток — кадр не применён, сверка не обновлена
+                        st.enqueueLogEvent(
+                                "cv",
+                                "СВЕРКА",
+                                "кадр ненадёжен: тост/перекрытие",
+                                null,
+                                false,
+                                screenId,
+                                uiScreenId
+                        );
+                    } else if (diffRes.invalidFrame && prevRes != null) {
                         final String warnMsg = diffRes.occlusionGuidanceRu;
                         st.enqueueLogEvent(
                                 "cv",
@@ -1275,12 +1286,13 @@ public final class CaptureOverlayService extends Service {
                         ).show());
                     } else {
                         st.pendingDiffResult = diffRes;
+                        checkHandsVsTraffic(st, diffRes.scannedWaits); // 1.0.71 D71-2
                         List<String> diffSubs = new ArrayList<>();
                         if (diffRes.causalDiagnosisRu != null && !diffRes.causalDiagnosisRu.isEmpty()) {
                             // аудит: без трафика честно пишем, что сравнение шло с экранной доской
                             if (diffRes.diffs.isEmpty() && !"traffic".equals(lastBoardSource)
                                     && diffRes.causalDiagnosisRu.contains("совпадает")) {
-                                diffSubs.add("сверка: только экран");
+                                diffSubs.add("доска только экран — состав не подтверждён трафиком"); // 1.0.71 D71-3
                             } else {
                                 diffSubs.add(diffRes.causalDiagnosisRu);
                             }
@@ -4054,6 +4066,32 @@ public final class CaptureOverlayService extends Service {
                     + " seqs=" + tailOrder + " suspectScanOnly=" + suspectList(tailTouched, tailKnown), null, false);
         }
         return false;
+    }
+
+    /**
+     * 1.0.71 (D71-2): кросс-чек верхов стопок руки скана с трафиковым окном руки.
+     * Несовпадение верхнего цвета в слоте, который есть в обоих источниках → WARN «traffic hands mismatch».
+     * Без трафикового окна проверки нет (ничего не пишем).
+     */
+    private void checkHandsVsTraffic(AppState st, Map<Integer, List<SolverEngine.Layer>> screenHands) {
+        if (screenHands == null) return;
+        Map<Integer, List<SolverEngine.Layer>> tw = TrafficState.snapshotWindowWaits();
+        if (tw == null || tw.isEmpty() || st == null) return;
+        StringBuilder bad = new StringBuilder();
+        for (int i = 1; i <= 3; i++) {
+            List<SolverEngine.Layer> t = tw.get(i);
+            List<SolverEngine.Layer> sc = screenHands.get(i);
+            if (t == null || t.isEmpty() || sc == null || sc.isEmpty()) continue;
+            int tTop = t.get(t.size() - 1).colour;
+            int sTop = sc.get(sc.size() - 1).colour;
+            if (tTop != sTop) {
+                if (bad.length() > 0) bad.append("; ");
+                bad.append("слот ").append(i).append(": экран ").append(sTop).append(" ↔ трафик ").append(tTop);
+            }
+        }
+        if (bad.length() > 0) {
+            st.enqueueLogEvent("save", "РУКА", "WARN traffic hands mismatch: " + bad, null, false);
+        }
     }
 
     private Map<Integer, List<SolverEngine.Layer>> resolveWaitsFromTrafficOrScreen(AppState st) {
