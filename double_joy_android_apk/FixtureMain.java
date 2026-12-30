@@ -101,12 +101,12 @@ public class FixtureMain {
                         // seq8 положен: окно сжалось [7,8,9] -> [7,9]
                         check(ww.size() == 2, "M1.1 after seq8 PlaceResp: window waits=" + ww.size() + ", want 2");
                         check(wseqs.equals(java.util.List.of(7, 9)), "M1.1 after seq8: window seqs=" + wseqs + ", want [7, 9]");
-                        check(ww.containsKey(1) && ww.containsKey(2), "M1.1 after seq8: slots 1..2 must hold layers");
+                        check(ww.size() == 2 && ww.keySet().stream().allMatch(k -> k >= 1 && k <= 3), "M1.1 after seq8: keys must be original slots 1..3, got " + ww.keySet()); // 1.0.66 п.3
                     } else if (placeRespCount == 2) {
                         // seq7 положен: окно сжалось [7,9] -> [9]
                         check(ww.size() == 1, "M1.1 after seq7 PlaceResp: window waits=" + ww.size() + ", want 1");
                         check(wseqs.equals(java.util.List.of(9)), "M1.1 after seq7: window seqs=" + wseqs + ", want [9]");
-                        check(ww.containsKey(1), "M1.1 after seq7: slot 1 must hold layers");
+                        check(ww.size() == 1 && ww.keySet().stream().allMatch(k -> k >= 1 && k <= 3), "M1.1 after seq7: keys must be original slots 1..3, got " + ww.keySet()); // 1.0.66 п.3
                     } else if (placeRespCount == 3) {
                         // seq9 положен: пришла НОВАЯ рука [10,11,12]
                         check(ww.size() == 3, "M1.1 after seq9 PlaceResp: window waits=" + ww.size() + ", want 3");
