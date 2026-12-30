@@ -4094,7 +4094,7 @@ public final class SolverEngine {
 
         double traySpanPx = (isWarmTheme ? 0.214 : 0.255) * W;
         handY1 = Math.min(handY1, handY0 + (int) Math.round(0.13 * H));
-        byte[] trayChip = buildTrayChipMask(trayChip, hsvH, hsvS, hsvV, W, handY0, handY1);
+        byte[] trayChip = buildTrayChipMask(chipMask, hsvH, hsvS, hsvV, W, handY0, handY1);
         double[] slotNomXs = {0.5 * W - traySpanPx, 0.5 * W, 0.5 * W + traySpanPx};
         boolean[] slotAct = new boolean[3];
         double[] slotSx = {slotNomXs[0], slotNomXs[1], slotNomXs[2]};
@@ -5144,7 +5144,7 @@ public final class SolverEngine {
             handY1 = foundValleyY > 0 ? foundValleyY : Math.min(gameBotY - 2, (int) Math.round(0.865 * gameBotY));
             traySpanPx = (isWarmTheme ? 0.214 : 0.255) * W;
             handY1 = Math.min(handY1, handY0 + (int) Math.round(0.13 * H));
-            byte[] trayChip = buildTrayChipMask(trayChip, hsvH, hsvS, hsvV, W, handY0, handY1);
+            byte[] trayChip = buildTrayChipMask(chipMask, hsvH, hsvS, hsvV, W, handY0, handY1);
         }
 
         double[] slotNomXs = {0.5 * W - traySpanPx, 0.5 * W, 0.5 * W + traySpanPx};
