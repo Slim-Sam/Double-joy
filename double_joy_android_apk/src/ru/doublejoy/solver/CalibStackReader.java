@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -22,6 +23,8 @@ final class CalibStackReader {
     static final int BG = -2;
     static final int NONE = -3;
     static final int LOCKED_GREY = 7;
+    // SCANDBG (диагностика): строка на клетку в логе скана; на результат чтения не влияет
+    static boolean SCANDBG_ON = true;
 
     static final class Read {
         int top = 0;                 // 0 = пусто, иначе цвет 1..8 (runs[0][0])
@@ -29,6 +32,13 @@ final class CalibStackReader {
         boolean locked = false;      // короткая серая верхняя грань = замок
         final List<int[]> layersTopFirst = new ArrayList<>(); // {colour, count}
         int segH = 0;
+        // SCANDBG: промежуточные значения (только присваивания, логику не меняют)
+        int dSegTop = -1;
+        double dCy = 0.0, dHex = 0.0, dPitch = 0.0;
+        double dNTopRaw = Double.NaN;
+        int dNTop = 0;
+        int dAboveBot = 0;
+        boolean dBottomOcc = false;
     }
 
     private static final int[] PROTO_LAB;
@@ -181,6 +191,7 @@ final class CalibStackReader {
         final double thrf = 0.30;                // THRF
         // cx, cy — пиксели; cxi = int(round(cx))
         final int cxi = (int) Math.rint(cx);
+        out.dCy = cy; out.dHex = hexPx; out.dPitch = pitchPx; out.dAboveBot = aboveBottomColour;
 
         int y0 = Math.max(0, (int) (cy - 2.3 * rowPitch));
         int y1 = Math.min(H - 1, (int) (cy + 1.7 * rowPitch));
@@ -303,6 +314,7 @@ final class CalibStackReader {
         // Перекрытие фронтом: верх стопки слишком близко к центру
         if (cy - segTop < 0.35 * hexPx) {
             out.occluded = true;
+            out.dSegTop = segTop;
             return out;
         }
 
@@ -455,9 +467,13 @@ final class CalibStackReader {
         merged = mg;
 
         // Слои: верхний run = 1 + round(max(0, h - hex)/pitch); остальные = max(1, round(h/pitch))
+        out.dSegTop = segTop;
+        out.dBottomOcc = bottomOccluded;
         if (bottomOccluded) {
             // 1.0.72 (правка): стопка обрезана снизу фронтом — общий счёт по верхнему краю
             int nTop = 1 + (int) Math.rint(Math.max(0.0, (cy - segTop - 0.5 * hexPx) / pitchPx));
+            out.dNTopRaw = 1 + Math.max(0.0, (cy - segTop - 0.5 * hexPx) / pitchPx);
+            out.dNTop = nTop;
             if (merged.size() == 1) {
                 out.layersTopFirst.add(new int[]{merged.get(0)[0], Math.max(1, nTop)});
             } else {
@@ -492,6 +508,14 @@ final class CalibStackReader {
         out.top = merged.get(0)[0];
         out.segH = segBot - segTop + 1;
         return out;
+    }
+
+    /** SCANDBG: одна строка на клетку (логируется в SolverEngine при скане/adopt/Сверке). */
+    static String scanDbgLine(int cid, Read r, int W, int H) {
+        String nraw = Double.isNaN(r.dNTopRaw) ? "-" : String.format(Locale.ROOT, "%.3f", r.dNTopRaw);
+        return String.format(Locale.ROOT,
+                "SCANDBG #%d color=%d segTop=%d cy=%.2f hexPx=%.2f pitchPx=%.2f nTopRaw=%s nTop=%d aboveBot=%d occ=%b bocc=%b raster=%dx%d",
+                cid, r.top, r.dSegTop, r.dCy, r.dHex, r.dPitch, nraw, r.dNTop, r.dAboveBot, r.occluded, r.dBottomOcc, W, H);
     }
 
     /** protoDist эталона по BASEPROTO (= NEWYEAR_PALETTE_RGB): евклидово расстояние. */

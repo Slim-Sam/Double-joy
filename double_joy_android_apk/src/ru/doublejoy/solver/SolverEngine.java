@@ -4841,6 +4841,9 @@ public final class SolverEngine {
             if (row2 > 1 && calibBottomByCell.containsKey(cid2 - 1)) aboveBot2 = calibBottomByCell.get(cid2 - 1);
             CalibStackReader.Read r2 = CalibStackReader.read(px, W, H, bx2, cy2, sc, sy, aboveBot2);
             calibReads.put(cid2, r2);
+            if (CalibStackReader.SCANDBG_ON && AppState.get() != null) { // SCANDBG: диагностика, без влияния на результат
+                AppState.get().enqueueLogEvent("save", "СКАН-ДБГ", CalibStackReader.scanDbgLine(cid2, r2, W, H), null, false);
+            }
             if (!r2.occluded && !r2.locked && !r2.layersTopFirst.isEmpty()) {
                 calibBottomByCell.put(cid2, r2.layersTopFirst.get(r2.layersTopFirst.size() - 1)[0]);
             }
