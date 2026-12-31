@@ -1,0 +1,783 @@
+=== ЛОГ РЕШАЛКИ «ДВОЙНАЯ РАДОСТЬ» С ПРИКРЕПЛЁННЫМИ СКРИНАМИ ===
+Этап: 4 | Текущий счёт: 290 | Режим расчёта: balanced | Ручной ракурс: 0° | Записей: 676 | Скриншотов: 44
+================================================================
+[2026-12-31 18:00:40] [#1] [ТРАФИК] stopService вернул true
+[2026-12-31 18:00:40] [#2] [ТРАФИК] трафик остановлен (плашка закрыта)
+[2026-12-31 18:00:40] [#3] [ТРАФИК] stopService вернул true
+[2026-12-31 18:40:07] [#4] [СКАН-ДБГ] cid=30 kind=STACK conf=0.90 cap=6 kcap=9 layers(b->t)=6x8
+[2026-12-31 18:40:07] [#5] [СКАН-ДБГ] cid=31 kind=STACK conf=0.96 cap=5 kcap=3 layers(b->t)=5x2
+[2026-12-31 18:40:07] [#6] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:40:07] [#7] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 4, Счёт экрана: 263, в решалке: 263, доска: только экран, отличий: 4)
+    -> 📸 СКРИН С ОКОШКОМ #7 [СВЕРКА]: screens/007-008_184007_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #7 [СВЕРКА]: screens/007-008_184007_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 4 — обновить по скану
+    -> • Клетка #16: в прилож. [Play×9] ↔ решение [Знак×6]
+    -> • Клетка #17: в прилож. [пусто] ↔ решение [Молния×3]
+    -> • Клетка #18: в прилож. [Змейка×2→Молния×2] ↔ решение [Змейка×2]
+    -> • Клетка #24: в прилож. [Знак×2] ↔ решение [пусто]
+[2026-12-31 18:40:08] [#8] [СВЕРКА] 🔍 Утверждена синхронизация поля с игрой (Этап 4, Счёт 263, изменено клеток: 4)
+    -> 📸 СКРИН С ОКОШКОМ #8 [СВЕРКА]: screens/007-008_184007_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #8 [СВЕРКА]: screens/007-008_184007_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 4 — обновить по скану
+    -> • Клетка #16: Play×9 → Play×9
+    -> • Клетка #17: пусто → Знак×1→Змейка×2→Play×3
+    -> • Клетка #18: Змейка×2→Молния×2 → Змейка×2→Молния×2
+    -> • Клетка #24: Знак×2 → пусто (скан пусто, трафик не применён)
+[2026-12-31 18:40:08] [#9] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=16 scan=Знак×6 traffic=Play×9 → трафик
+[2026-12-31 18:40:08] [#10] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=17 scan=Молния×3 traffic=Знак×1→Змейка×2→Play×3 → трафик
+[2026-12-31 18:40:08] [#11] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=18 scan=Змейка×2 traffic=Змейка×2→Молния×2 → трафик
+[2026-12-31 18:40:08] [#12] [ТРАФИК] ADOPT counts: traffic=3 scanOnly=0
+[2026-12-31 18:40:08] [#13] [ТРАФИК] ADOPT calib: #16 scan=6 traffic=9; #17 scan=3 traffic=6; #18 scan=2 traffic=4
+[2026-12-31 18:40:08] [#14] [СВЕРКА] SVERKA apply=4 traffic=3 approx=0 skipServer=0 skipGeo=0 selected=4 changed=2 forceExact=1 verifyFailed=0 base=67->69 handled=25->27
+[2026-12-31 18:40:11] [#15] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=152 fallback=0
+[2026-12-31 18:40:11] [#16] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:40:11] [#17] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:40:12] [#18] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#19] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#20] [СКАН-ДБГ] cid=3 kind=STACK conf=0.92 cap=5 kcap=4 layers(b->t)=6x2,5x3
+[2026-12-31 18:40:12] [#21] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#22] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#23] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#24] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#25] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#26] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#27] [СКАН-ДБГ] cid=16 kind=STACK conf=0.91 cap=3 kcap=6 layers(b->t)=3x6
+[2026-12-31 18:40:12] [#28] [СКАН-ДБГ] cid=17 kind=STACK conf=0.91 cap=4 kcap=5 layers(b->t)=4x3
+[2026-12-31 18:40:12] [#29] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=2 layers(b->t)=5x2
+[2026-12-31 18:40:12] [#30] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#31] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#32] [СКАН-ДБГ] cid=24 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#33] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#34] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#35] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:12] [#36] [СКАН-ДБГ] cid=30 kind=STACK conf=0.90 cap=6 kcap=9 layers(b->t)=6x8
+[2026-12-31 18:40:12] [#37] [СКАН-ДБГ] cid=31 kind=STACK conf=0.96 cap=5 kcap=3 layers(b->t)=5x2
+[2026-12-31 18:40:12] [#38] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:40:12] [#39] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 4, Счёт экрана: 263, в решалке: 263, доска: только экран, отличий: 3)
+    -> 📸 СКРИН С ОКОШКОМ #39 [СВЕРКА]: screens/039-040_184012_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #39 [СВЕРКА]: screens/039-040_184012_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 3 — обновить по скану
+    -> • Клетка #16: в прилож. [Play×9] ↔ решение [Знак×6]
+    -> • Клетка #17: в прилож. [Знак×1→Змейка×2→Play×3] ↔ решение [Молния×3]
+    -> • Клетка #18: в прилож. [Змейка×2→Молния×2] ↔ решение [Змейка×2]
+[2026-12-31 18:40:14] [#40] [СВЕРКА] 🔍 Утверждена синхронизация поля с игрой (Этап 4, Счёт 263, изменено клеток: 3)
+    -> 📸 СКРИН С ОКОШКОМ #40 [СВЕРКА]: screens/039-040_184012_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #40 [СВЕРКА]: screens/039-040_184012_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 3 — обновить по скану
+    -> • Клетка #16: Play×9 → Play×9
+    -> • Клетка #17: Знак×1→Змейка×2→Play×3 → Знак×1→Змейка×2→Play×3
+    -> • Клетка #18: Змейка×2→Молния×2 → Змейка×2→Молния×2
+[2026-12-31 18:40:14] [#41] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=16 scan=Знак×6 traffic=Play×9 → трафик
+[2026-12-31 18:40:14] [#42] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=17 scan=Молния×3 traffic=Знак×1→Змейка×2→Play×3 → трафик
+[2026-12-31 18:40:14] [#43] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=18 scan=Змейка×2 traffic=Змейка×2→Молния×2 → трафик
+[2026-12-31 18:40:14] [#44] [ТРАФИК] ADOPT counts: traffic=3 scanOnly=0
+[2026-12-31 18:40:14] [#45] [ТРАФИК] ADOPT calib: #16 scan=6 traffic=9; #17 scan=3 traffic=6; #18 scan=2 traffic=4
+[2026-12-31 18:40:14] [#46] [СВЕРКА] SVERKA apply=3 traffic=3 approx=0 skipServer=0 skipGeo=0 selected=3 changed=0 forceExact=1 verifyFailed=0 base=69->69 handled=27->27
+[2026-12-31 18:40:21] [#47] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=162 fallback=0
+[2026-12-31 18:40:21] [#48] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:40:21] [#49] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:40:22] [#50] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#51] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#52] [СКАН-ДБГ] cid=3 kind=STACK conf=0.92 cap=5 kcap=4 layers(b->t)=6x2,5x3
+[2026-12-31 18:40:22] [#53] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#54] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#55] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#56] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#57] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#58] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#59] [СКАН-ДБГ] cid=16 kind=STACK conf=0.91 cap=3 kcap=6 layers(b->t)=3x6
+[2026-12-31 18:40:22] [#60] [СКАН-ДБГ] cid=17 kind=STACK conf=0.91 cap=4 kcap=5 layers(b->t)=4x3
+[2026-12-31 18:40:22] [#61] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=2 layers(b->t)=5x2
+[2026-12-31 18:40:22] [#62] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#63] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#64] [СКАН-ДБГ] cid=24 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#65] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#66] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#67] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:22] [#68] [СКАН-ДБГ] cid=30 kind=STACK conf=0.90 cap=6 kcap=9 layers(b->t)=6x8
+[2026-12-31 18:40:22] [#69] [СКАН-ДБГ] cid=31 kind=STACK conf=0.96 cap=5 kcap=3 layers(b->t)=5x2
+[2026-12-31 18:40:22] [#70] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:40:22] [#71] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 4, Счёт экрана: 263, в решалке: 263, доска: только экран, отличий: 3)
+    -> 📸 СКРИН С ОКОШКОМ #71 [СВЕРКА]: screens/071-072_184022_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #71 [СВЕРКА]: screens/071-072_184022_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 3 — обновить по скану
+    -> • Клетка #16: в прилож. [Play×9] ↔ решение [Знак×6]
+    -> • Клетка #17: в прилож. [Знак×1→Змейка×2→Play×3] ↔ решение [Молния×3]
+    -> • Клетка #18: в прилож. [Змейка×2→Молния×2] ↔ решение [Змейка×2]
+[2026-12-31 18:40:24] [#72] [СВЕРКА] 🔍 Утверждена синхронизация поля с игрой (Этап 4, Счёт 263, изменено клеток: 3)
+    -> 📸 СКРИН С ОКОШКОМ #72 [СВЕРКА]: screens/071-072_184022_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #72 [СВЕРКА]: screens/071-072_184022_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 3 — обновить по скану
+    -> • Клетка #16: Play×9 → Play×9
+    -> • Клетка #17: Знак×1→Змейка×2→Play×3 → Знак×1→Змейка×2→Play×3
+    -> • Клетка #18: Змейка×2→Молния×2 → Змейка×2→Молния×2
+[2026-12-31 18:40:24] [#73] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=16 scan=Знак×6 traffic=Play×9 → трафик
+[2026-12-31 18:40:24] [#74] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=17 scan=Молния×3 traffic=Знак×1→Змейка×2→Play×3 → трафик
+[2026-12-31 18:40:24] [#75] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=18 scan=Змейка×2 traffic=Змейка×2→Молния×2 → трафик
+[2026-12-31 18:40:24] [#76] [ТРАФИК] ADOPT counts: traffic=3 scanOnly=0
+[2026-12-31 18:40:24] [#77] [ТРАФИК] ADOPT calib: #16 scan=6 traffic=9; #17 scan=3 traffic=6; #18 scan=2 traffic=4
+[2026-12-31 18:40:24] [#78] [СВЕРКА] SVERKA apply=3 traffic=3 approx=0 skipServer=0 skipGeo=0 selected=3 changed=0 forceExact=1 verifyFailed=0 base=69->69 handled=27->27
+[2026-12-31 18:40:27] [#79] [ТРАФИК] PlaceReq seq70->cell10 merge=10_16|3_10 win=[70,71,72]
+[2026-12-31 18:40:27] [#80] [ТРАФИК] battle pass=1004 move=70 score=263 win=[#71,#72]
+[2026-12-31 18:40:27] [#81] [ТРАФИК] merge simulation discarded (commit=no): 2 событ.
+[2026-12-31 18:40:27] [#82] [ТРАФИК] СЛИЯНИЕ seq70 применено (сервер): 10→16 srcPre=пусто score=263->263 auto=false, 3→10 srcPre=Дв.Play×2→Змейка×2 score=263->263 auto=false
+[2026-12-31 18:40:27] [#83] [ТРАФИК] REPLAY pass=1004 mode=tail applied=1/70 wm=69->70 calc=263 traffic=263 commit=yes order=[70]
+[2026-12-31 18:40:28] [#84] [ПЛАН] Эт.4 счёт=263 режим=balanced источник=traffic waits=traffic-window waitsSlots=[1:-,2:Дв.Play×1→Знак×4,3:Знак×4→Змейка×1] future=7 шаги: s3->25,s2->24 итог=293 пусто=15 Рассчитал: 463 мс
+[2026-12-31 18:40:28] [#85] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1004:71,72 steps=2
+[2026-12-31 18:40:31] [#86] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=155 fallback=0
+[2026-12-31 18:40:31] [#87] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:40:31] [#88] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:40:31] [#89] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:31] [#90] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:31] [#91] [СКАН-ДБГ] cid=3 kind=STACK conf=0.91 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:40:31] [#92] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:31] [#93] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:31] [#94] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x5
+[2026-12-31 18:40:31] [#95] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:31] [#96] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:31] [#97] [СКАН-ДБГ] cid=15 kind=STACK conf=0.59 cap=3 kcap=1 layers(b->t)=3x1
+[2026-12-31 18:40:31] [#98] [СКАН-ДБГ] cid=16 kind=STACK conf=0.72 cap=3 kcap=2 layers(b->t)=3x1
+[2026-12-31 18:40:31] [#99] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x3
+[2026-12-31 18:40:31] [#100] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=2 layers(b->t)=5x2
+[2026-12-31 18:40:31] [#101] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:31] [#102] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:31] [#103] [СКАН-ДБГ] cid=24 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:31] [#104] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:31] [#105] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:31] [#106] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:31] [#107] [СКАН-ДБГ] cid=30 kind=STACK conf=0.89 cap=6 kcap=9 layers(b->t)=6x8
+[2026-12-31 18:40:31] [#108] [СКАН-ДБГ] cid=31 kind=STACK conf=0.96 cap=5 kcap=3 layers(b->t)=5x2
+[2026-12-31 18:40:31] [#109] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:40:31] [#110] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 4, Счёт экрана: 263, в решалке: 263, доска: трафик, отличий: 4)
+    -> 📸 СКРИН С ОКОШКОМ #110 [СВЕРКА]: screens/110-111_184031_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #110 [СВЕРКА]: screens/110-111_184031_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 4 — обновить по скану
+    -> • Клетка #15: в прилож. [пусто] ↔ решение [Знак×1]
+    -> • Клетка #16: в прилож. [Play×9→Знак×3] ↔ решение [Знак×1]
+    -> • Клетка #17: в прилож. [Знак×1→Змейка×2→Play×3] ↔ решение [Молния×3]
+    -> • Клетка #18: в прилож. [Змейка×2→Молния×2] ↔ решение [Змейка×2]
+[2026-12-31 18:40:33] [#111] [СВЕРКА] 🔍 Утверждена синхронизация поля с игрой (Этап 4, Счёт 263, изменено клеток: 4)
+    -> 📸 СКРИН С ОКОШКОМ #111 [СВЕРКА]: screens/110-111_184031_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #111 [СВЕРКА]: screens/110-111_184031_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 4 — обновить по скану
+    -> • Клетка #15: пусто → Молния×1
+    -> • Клетка #16: Play×9→Знак×3 → Play×9→Знак×3
+    -> • Клетка #17: Знак×1→Змейка×2→Play×3 → Знак×1→Змейка×2→Play×3
+    -> • Клетка #18: Змейка×2→Молния×2 → Змейка×2→Молния×2
+[2026-12-31 18:40:33] [#112] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=15 scan=Знак×1 traffic=Молния×1 → трафик
+[2026-12-31 18:40:33] [#113] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=16 scan=Знак×1 traffic=Play×9→Знак×3 → трафик
+[2026-12-31 18:40:33] [#114] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=17 scan=Молния×3 traffic=Знак×1→Змейка×2→Play×3 → трафик
+[2026-12-31 18:40:33] [#115] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=18 scan=Змейка×2 traffic=Змейка×2→Молния×2 → трафик
+[2026-12-31 18:40:33] [#116] [ТРАФИК] ADOPT counts: traffic=4 scanOnly=0
+[2026-12-31 18:40:33] [#117] [ТРАФИК] ADOPT calib: #16 scan=1 traffic=12; #17 scan=3 traffic=6; #18 scan=2 traffic=4
+[2026-12-31 18:40:33] [#118] [СВЕРКА] SVERKA apply=4 traffic=4 approx=0 skipServer=0 skipGeo=0 selected=4 changed=1 forceExact=1 verifyFailed=0 base=70->70 handled=28->28
+[2026-12-31 18:40:36] [#119] [ТРАФИК] PlaceReq seq71->cell25
+[2026-12-31 18:40:36] [#120] [ТРАФИК] battle pass=1004 move=71 score=263 win=[#72]
+[2026-12-31 18:40:36] [#121] [ТРАФИК] REPLAY pass=1004 mode=tail applied=1/71 wm=70->71 calc=263 traffic=263 commit=yes order=[71]
+[2026-12-31 18:40:37] [#122] [ПЛАН] Эт.4 счёт=263 режим=balanced источник=traffic waits=traffic-window waitsSlots=[1:-,2:-,3:Знак×4→Змейка×1] future=7 шаги: s3->24 итог=293 пусто=13 Рассчитал: 361 мс
+[2026-12-31 18:40:37] [#123] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1004:72 steps=1
+[2026-12-31 18:40:38] [#124] [ТРАФИК] PlaceReq seq72->cell24 merge=24_31|25_24|16_24 win=[72]
+[2026-12-31 18:40:38] [#125] [ТРАФИК] battle pass=1004 move=72 score=280 win=[#73,#74,#75]
+[2026-12-31 18:40:38] [#126] [ТРАФИК] REPLAY pass=1004 mode=tail applied=1/72 wm=71->71 calc=274 traffic=280 commit=no order=[72]
+[2026-12-31 18:40:38] [#127] [ТРАФИК] рассинхрон: score calc=274 vs traffic=280 | base=263 mergeScore=0 elimScore=11 combo=0 seqs=[72] suspectScanOnly=нет
+[2026-12-31 18:40:39] [#128] [ПЛАН] Эт.4 счёт=280 режим=balanced источник=screen waits=traffic-window waitsSlots=[1:Молния×1→Змейка×1→Петля×1,2:Змейка×1→Play×2→Молния×2,3:Знак×2→Дв.Play×2] future=6 шаги: s2->9,s3->24,s1->9 итог=310 пусто=12 Рассчитал: 430 мс
+[2026-12-31 18:40:39] [#129] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1004:73,74,75 steps=3
+[2026-12-31 18:40:39] [#130] [ТРАФИК] ПЛАН frozen trio seqs=[73,74,75]
+[2026-12-31 18:40:45] [#131] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=153 fallback=0
+[2026-12-31 18:40:45] [#132] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:40:45] [#133] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:40:45] [#134] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#135] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#136] [СКАН-ДБГ] cid=3 kind=STACK conf=0.91 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:40:45] [#137] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#138] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#139] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x5
+[2026-12-31 18:40:45] [#140] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#141] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#142] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#143] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#144] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x3
+[2026-12-31 18:40:45] [#145] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=2 layers(b->t)=5x2
+[2026-12-31 18:40:45] [#146] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#147] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#148] [СКАН-ДБГ] cid=24 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#149] [СКАН-ДБГ] cid=25 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:40:45] [#150] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#151] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:45] [#152] [СКАН-ДБГ] cid=30 kind=STACK conf=0.88 cap=6 kcap=9 layers(b->t)=6x8
+[2026-12-31 18:40:45] [#153] [СКАН-ДБГ] cid=31 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x2
+[2026-12-31 18:40:45] [#154] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:40:45] [#155] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #155 [СВЕРКА]: screens/155_184045_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #155 [СВЕРКА]: screens/155_184045_СВЕРКА.jpg
+[2026-12-31 18:40:47] [#156] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=153 fallback=0
+[2026-12-31 18:40:47] [#157] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:40:47] [#158] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:40:47] [#159] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#160] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#161] [СКАН-ДБГ] cid=3 kind=STACK conf=0.91 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:40:47] [#162] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#163] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#164] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x5
+[2026-12-31 18:40:47] [#165] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#166] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#167] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#168] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#169] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x3
+[2026-12-31 18:40:47] [#170] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=2 layers(b->t)=5x2
+[2026-12-31 18:40:47] [#171] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#172] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#173] [СКАН-ДБГ] cid=24 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#174] [СКАН-ДБГ] cid=25 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:40:47] [#175] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#176] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:47] [#177] [СКАН-ДБГ] cid=30 kind=STACK conf=0.88 cap=6 kcap=9 layers(b->t)=6x8
+[2026-12-31 18:40:47] [#178] [СКАН-ДБГ] cid=31 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x2
+[2026-12-31 18:40:47] [#179] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:40:47] [#180] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #180 [СВЕРКА]: screens/180_184047_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #180 [СВЕРКА]: screens/180_184047_СВЕРКА.jpg
+[2026-12-31 18:40:49] [#181] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=154 fallback=0
+[2026-12-31 18:40:49] [#182] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:40:49] [#183] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:40:49] [#184] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#185] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#186] [СКАН-ДБГ] cid=3 kind=STACK conf=0.91 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:40:49] [#187] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#188] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#189] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x5
+[2026-12-31 18:40:49] [#190] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#191] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#192] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#193] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#194] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x3
+[2026-12-31 18:40:49] [#195] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=2 layers(b->t)=5x2
+[2026-12-31 18:40:49] [#196] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#197] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#198] [СКАН-ДБГ] cid=24 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#199] [СКАН-ДБГ] cid=25 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:40:49] [#200] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#201] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:49] [#202] [СКАН-ДБГ] cid=30 kind=STACK conf=0.88 cap=6 kcap=9 layers(b->t)=6x8
+[2026-12-31 18:40:49] [#203] [СКАН-ДБГ] cid=31 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x2
+[2026-12-31 18:40:49] [#204] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:40:49] [#205] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #205 [СВЕРКА]: screens/205_184049_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #205 [СВЕРКА]: screens/205_184049_СВЕРКА.jpg
+[2026-12-31 18:40:50] [#206] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=154 fallback=0
+[2026-12-31 18:40:50] [#207] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:40:50] [#208] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:40:50] [#209] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#210] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#211] [СКАН-ДБГ] cid=3 kind=STACK conf=0.91 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:40:50] [#212] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#213] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#214] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x5
+[2026-12-31 18:40:50] [#215] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#216] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#217] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#218] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#219] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x3
+[2026-12-31 18:40:50] [#220] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=2 layers(b->t)=5x2
+[2026-12-31 18:40:50] [#221] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#222] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#223] [СКАН-ДБГ] cid=24 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#224] [СКАН-ДБГ] cid=25 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:40:50] [#225] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#226] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:40:50] [#227] [СКАН-ДБГ] cid=30 kind=STACK conf=0.88 cap=6 kcap=9 layers(b->t)=6x8
+[2026-12-31 18:40:50] [#228] [СКАН-ДБГ] cid=31 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x2
+[2026-12-31 18:40:50] [#229] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:40:50] [#230] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #230 [СВЕРКА]: screens/230_184050_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #230 [СВЕРКА]: screens/230_184050_СВЕРКА.jpg
+[2026-12-31 18:40:54] [#231] [ТРАФИК] PlaceReq seq74->cell9
+[2026-12-31 18:40:55] [#232] [ТРАФИК] battle pass=1004 move=73 score=280 win=[#73,#75]
+[2026-12-31 18:40:55] [#233] [ТРАФИК] merge simulation discarded (commit=no): 1 событ.
+[2026-12-31 18:40:55] [#234] [ТРАФИК] REPLAY pass=1004 mode=tail applied=2/73 wm=71->71 calc=288 traffic=280 commit=no order=[72, 74]
+[2026-12-31 18:40:55] [#235] [ТРАФИК] рассинхрон: score calc=288 vs traffic=280 | base=263 mergeScore=0 elimScore=25 combo=0 seqs=[72, 74] suspectScanOnly=нет
+[2026-12-31 18:40:58] [#236] [ТРАФИК] PlaceReq seq75->cell24 merge=30_24|24_25|31_30 win=[73,75]
+[2026-12-31 18:40:59] [#237] [ТРАФИК] battle pass=1004 move=74 score=290 win=[#73]
+[2026-12-31 18:40:59] [#238] [ТРАФИК] REPLAY pass=1004 mode=tail applied=3/74 wm=71->71 calc=298 traffic=290 commit=no order=[72, 74, 75]
+[2026-12-31 18:40:59] [#239] [ТРАФИК] рассинхрон: score calc=298 vs traffic=290 | base=263 mergeScore=0 elimScore=35 combo=0 seqs=[72, 74, 75] suspectScanOnly=нет
+[2026-12-31 18:41:04] [#240] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=153 fallback=0
+[2026-12-31 18:41:04] [#241] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:41:04] [#242] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:41:05] [#243] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#244] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#245] [СКАН-ДБГ] cid=3 kind=STACK conf=0.90 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:41:05] [#246] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#247] [СКАН-ДБГ] cid=9 kind=STACK conf=0.90 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:41:05] [#248] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x5
+[2026-12-31 18:41:05] [#249] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#250] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#251] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#252] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#253] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=5 layers(b->t)=4x4
+[2026-12-31 18:41:05] [#254] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:05] [#255] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#256] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#257] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:41:05] [#258] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#259] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#260] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#261] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:05] [#262] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:05] [#263] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:41:05] [#264] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #264 [СВЕРКА]: screens/264_184105_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #264 [СВЕРКА]: screens/264_184105_СВЕРКА.jpg
+[2026-12-31 18:41:06] [#265] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=154 fallback=0
+[2026-12-31 18:41:06] [#266] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:41:06] [#267] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:41:06] [#268] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#269] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#270] [СКАН-ДБГ] cid=3 kind=STACK conf=0.90 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:41:06] [#271] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#272] [СКАН-ДБГ] cid=9 kind=STACK conf=0.90 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:41:06] [#273] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x5
+[2026-12-31 18:41:06] [#274] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#275] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#276] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#277] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#278] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=5 layers(b->t)=4x4
+[2026-12-31 18:41:06] [#279] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:06] [#280] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#281] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#282] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:41:06] [#283] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#284] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#285] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#286] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:06] [#287] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:06] [#288] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:41:06] [#289] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #289 [СВЕРКА]: screens/289_184106_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #289 [СВЕРКА]: screens/289_184106_СВЕРКА.jpg
+[2026-12-31 18:41:10] [#290] [ТРАФИК] PlaceReq seq73->cell15
+[2026-12-31 18:41:10] [#291] [ТРАФИК] battle pass=1004 move=75 score=290 win=[#76,#77,#78]
+[2026-12-31 18:41:10] [#292] [ТРАФИК] merge simulation discarded (commit=no): 2 событ.
+[2026-12-31 18:41:10] [#293] [ТРАФИК] REPLAY reject seq=73 reason=placeInvalid cell=15 occupied=Молния×3 applied=3 base=71 moveCounter=75
+[2026-12-31 18:41:10] [#294] [ТРАФИК] REPLAY pass=1004 mode=tail applied=3/75 wm=71->71 calc=298 traffic=290 commit=no order=[72, 74, 75]
+[2026-12-31 18:41:10] [#295] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2026-12-31 18:41:10] [#296] [ПЛАН] Эт.4 счёт=290 режим=balanced источник=screen waits=traffic-window waitsSlots=[1:Змейка×2,2:Знак×1→Play×2,3:Play×1→Дв.Play×4] future=5 шаги: s2->11,s3->24,s1->16 итог=318 пусто=13 Рассчитал: 431 мс
+[2026-12-31 18:41:10] [#297] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1004:76,77,78 steps=3
+[2026-12-31 18:41:10] [#298] [ТРАФИК] ПЛАН frozen trio seqs=[76,77,78]
+[2026-12-31 18:41:12] [#299] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=153 fallback=0
+[2026-12-31 18:41:12] [#300] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:41:12] [#301] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:41:12] [#302] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:12] [#303] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:12] [#304] [СКАН-ДБГ] cid=3 kind=STACK conf=0.90 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:41:12] [#305] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:12] [#306] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:41:12] [#307] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x5
+[2026-12-31 18:41:12] [#308] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:12] [#309] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:12] [#310] [СКАН-ДБГ] cid=15 kind=STACK conf=0.93 cap=1 kcap=4 layers(b->t)=4x1,5x1,1x2
+[2026-12-31 18:41:12] [#311] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:12] [#312] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=5 layers(b->t)=4x4
+[2026-12-31 18:41:12] [#313] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:12] [#314] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:12] [#315] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:12] [#316] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:41:12] [#317] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:12] [#318] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:12] [#319] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:12] [#320] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:12] [#321] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:12] [#322] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:41:12] [#323] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #323 [СВЕРКА]: screens/323_184112_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #323 [СВЕРКА]: screens/323_184112_СВЕРКА.jpg
+[2026-12-31 18:41:14] [#324] [ЧИСТЫЙ КАДР] clean frame: drained=1 waitMs=153 fallback=0
+[2026-12-31 18:41:14] [#325] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:41:14] [#326] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:41:14] [#327] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:14] [#328] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:14] [#329] [СКАН-ДБГ] cid=3 kind=STACK conf=0.90 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:41:14] [#330] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:14] [#331] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:41:14] [#332] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x5
+[2026-12-31 18:41:14] [#333] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:14] [#334] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:14] [#335] [СКАН-ДБГ] cid=15 kind=STACK conf=0.93 cap=1 kcap=4 layers(b->t)=4x1,5x1,1x2
+[2026-12-31 18:41:14] [#336] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:14] [#337] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=5 layers(b->t)=4x4
+[2026-12-31 18:41:14] [#338] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:14] [#339] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:14] [#340] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:14] [#341] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:41:14] [#342] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:14] [#343] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:14] [#344] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:14] [#345] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:14] [#346] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:14] [#347] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:41:14] [#348] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #348 [СВЕРКА]: screens/348_184114_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #348 [СВЕРКА]: screens/348_184114_СВЕРКА.jpg
+[2026-12-31 18:41:18] [#349] [ТРАФИК] PlaceReq seq77->cell11
+[2026-12-31 18:41:18] [#350] [ТРАФИК] battle pass=1004 move=76 score=290 win=[#76,#78]
+[2026-12-31 18:41:18] [#351] [ТРАФИК] REPLAY reject seq=73 reason=placeInvalid cell=15 occupied=Молния×3 applied=3 base=71 moveCounter=76
+[2026-12-31 18:41:18] [#352] [ТРАФИК] REPLAY pass=1004 mode=tail applied=3/76 wm=71->71 calc=298 traffic=290 commit=no order=[72, 74, 75]
+[2026-12-31 18:41:25] [#353] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=153 fallback=0
+[2026-12-31 18:41:25] [#354] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:41:25] [#355] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:41:25] [#356] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:25] [#357] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:25] [#358] [СКАН-ДБГ] cid=3 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:41:25] [#359] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:25] [#360] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:41:25] [#361] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x4
+[2026-12-31 18:41:25] [#362] [СКАН-ДБГ] cid=11 kind=STACK conf=0.90 cap=2 kcap=3 layers(b->t)=3x1,2x3
+[2026-12-31 18:41:25] [#363] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:25] [#364] [СКАН-ДБГ] cid=15 kind=STACK conf=0.92 cap=1 kcap=4 layers(b->t)=4x1,5x1,1x2
+[2026-12-31 18:41:25] [#365] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:25] [#366] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x4
+[2026-12-31 18:41:25] [#367] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:25] [#368] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:25] [#369] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:25] [#370] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:41:25] [#371] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:25] [#372] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:25] [#373] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:25] [#374] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=4 layers(b->t)=5x4
+[2026-12-31 18:41:25] [#375] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:25] [#376] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:41:26] [#377] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #377 [СВЕРКА]: screens/377_184126_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #377 [СВЕРКА]: screens/377_184126_СВЕРКА.jpg
+[2026-12-31 18:41:26] [#378] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=159 fallback=0
+[2026-12-31 18:41:26] [#379] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:41:26] [#380] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:41:26] [#381] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:26] [#382] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:26] [#383] [СКАН-ДБГ] cid=3 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:41:26] [#384] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:26] [#385] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:41:26] [#386] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x4
+[2026-12-31 18:41:26] [#387] [СКАН-ДБГ] cid=11 kind=STACK conf=0.90 cap=2 kcap=3 layers(b->t)=3x1,2x3
+[2026-12-31 18:41:26] [#388] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:26] [#389] [СКАН-ДБГ] cid=15 kind=STACK conf=0.92 cap=1 kcap=4 layers(b->t)=4x1,5x1,1x2
+[2026-12-31 18:41:26] [#390] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:26] [#391] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x4
+[2026-12-31 18:41:26] [#392] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:26] [#393] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:26] [#394] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:26] [#395] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:41:26] [#396] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:26] [#397] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:26] [#398] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:26] [#399] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=4 layers(b->t)=5x4
+[2026-12-31 18:41:26] [#400] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:26] [#401] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:41:26] [#402] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #402 [СВЕРКА]: screens/402_184126_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #402 [СВЕРКА]: screens/402_184126_СВЕРКА.jpg
+[2026-12-31 18:41:27] [#403] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=153 fallback=0
+[2026-12-31 18:41:27] [#404] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:41:27] [#405] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:41:27] [#406] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:27] [#407] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:27] [#408] [СКАН-ДБГ] cid=3 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:41:27] [#409] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:27] [#410] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:41:27] [#411] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x4
+[2026-12-31 18:41:27] [#412] [СКАН-ДБГ] cid=11 kind=STACK conf=0.90 cap=2 kcap=3 layers(b->t)=3x1,2x3
+[2026-12-31 18:41:27] [#413] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:27] [#414] [СКАН-ДБГ] cid=15 kind=STACK conf=0.92 cap=1 kcap=4 layers(b->t)=4x1,5x1,1x2
+[2026-12-31 18:41:27] [#415] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:27] [#416] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x4
+[2026-12-31 18:41:27] [#417] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:27] [#418] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:27] [#419] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:27] [#420] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:41:27] [#421] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:27] [#422] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:27] [#423] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:27] [#424] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=4 layers(b->t)=5x4
+[2026-12-31 18:41:27] [#425] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:27] [#426] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:41:27] [#427] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #427 [СВЕРКА]: screens/427_184127_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #427 [СВЕРКА]: screens/427_184127_СВЕРКА.jpg
+[2026-12-31 18:41:28] [#428] [МАРКЕРЫ] MARKER SNAP clear reason=session-end (src=traffic)
+[2026-12-31 18:41:28] [#429] [ТРАФИК] Сессия уровня завершена вручную (сверка и план сброшены)
+[2026-12-31 18:41:31] [#430] [ТРАФИК] Старт сессии уровня: скан этапа и руки
+[2026-12-31 18:41:32] [#431] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=148 fallback=0
+[2026-12-31 18:41:32] [#432] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:32] [#433] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:32] [#434] [СКАН-ДБГ] cid=3 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:41:32] [#435] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:32] [#436] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:41:32] [#437] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x4
+[2026-12-31 18:41:32] [#438] [СКАН-ДБГ] cid=11 kind=STACK conf=0.90 cap=2 kcap=3 layers(b->t)=3x1,2x3
+[2026-12-31 18:41:32] [#439] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:32] [#440] [СКАН-ДБГ] cid=15 kind=STACK conf=0.92 cap=1 kcap=4 layers(b->t)=4x1,5x1,1x2
+[2026-12-31 18:41:32] [#441] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:32] [#442] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x4
+[2026-12-31 18:41:32] [#443] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:32] [#444] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:32] [#445] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:32] [#446] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:41:32] [#447] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:32] [#448] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:32] [#449] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:32] [#450] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=4 layers(b->t)=5x4
+[2026-12-31 18:41:32] [#451] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:32] [#452] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:41:33] [#453] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:33] [#454] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:33] [#455] [СКАН-ДБГ] cid=3 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:41:33] [#456] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:33] [#457] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:41:33] [#458] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x4
+[2026-12-31 18:41:33] [#459] [СКАН-ДБГ] cid=11 kind=STACK conf=0.90 cap=2 kcap=3 layers(b->t)=3x1,2x3
+[2026-12-31 18:41:33] [#460] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:33] [#461] [СКАН-ДБГ] cid=15 kind=STACK conf=0.92 cap=1 kcap=4 layers(b->t)=4x1,5x1,1x2
+[2026-12-31 18:41:33] [#462] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:33] [#463] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x4
+[2026-12-31 18:41:33] [#464] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:33] [#465] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:33] [#466] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:33] [#467] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:41:33] [#468] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:33] [#469] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:33] [#470] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:33] [#471] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=4 layers(b->t)=5x4
+[2026-12-31 18:41:33] [#472] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:33] [#473] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:41:33] [#474] [РУКА] кадр ненадёжен: тост/перекрытие — рука не обновлена
+    -> 📸 СКРИН С ОКОШКОМ #474 [РУКА]: screens/474-477_184133_РУКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #474 [РУКА]: screens/474-477_184133_РУКА.jpg
+[2026-12-31 18:41:33] [#475] [РУКА] трио заморожено — screen-solve план не заменяет
+[2026-12-31 18:41:33] [#476] [ПЛАН] Эт.4 счёт=290 режим=balanced источник=screen waits=traffic-window waitsSlots=[1:Змейка×2,2:Знак×1→Play×2,3:Play×1→Дв.Play×4] future=5 шаги: нет итог=290 пусто=-1 Рассчитал: 0 мс
+[2026-12-31 18:41:33] [#477] [РУКА] ✋ Скан руки (Этап 4, Счёт 290/350, экран: 290, режим: balanced): ⬅пусто · ⬆Знак×3 · ➡Знак×2→Змейка×1
+    -> 📸 СКРИН С ОКОШКОМ #477 [РУКА]: screens/474-477_184133_РУКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #477 [РУКА]: screens/474-477_184133_РУКА.jpg
+    -> Слот #1: пусто | Слот #2: Знак×3 | Слот #3: Знак×2→Змейка×1
+    -> handTraffic=[1:Змейка×2,2:-,3:Play×1→Дв.Play×4]
+    -> 📋 Поле: Стопок: 10, Пусто: 11 | #3(Дв.Play×2), #10(Змейка×5), #15(Молния×1), #16(Play×9→Знак×3), #17(Знак×1→Змейка×2→Play×3), #18(Змейка×2→Молния×2), #25(Дв.Play×1→Знак×4), #30(Змейка×1→Дв.Play×7), #31(Змейка×1), #32(Молния×1)
+    -> ⏱ Прогноз сл.руки: ⬅Молния×2→Змейка×1 · ⬆Молния×3→Петля×1 · ➡Дв.Play×1→Молния×2→Play×1
+    -> ⏱ Сверка прогноза: 3/3 ✓
+    -> 🎮 Бустеры: 🔨0 · ✚0 · 🔄0
+[2026-12-31 18:41:36] [#478] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=154 fallback=0
+[2026-12-31 18:41:36] [#479] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:41:36] [#480] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:41:37] [#481] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:37] [#482] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:37] [#483] [СКАН-ДБГ] cid=3 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:41:37] [#484] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:37] [#485] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:41:37] [#486] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x4
+[2026-12-31 18:41:37] [#487] [СКАН-ДБГ] cid=11 kind=STACK conf=0.90 cap=2 kcap=3 layers(b->t)=3x1,2x3
+[2026-12-31 18:41:37] [#488] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:37] [#489] [СКАН-ДБГ] cid=15 kind=STACK conf=0.92 cap=1 kcap=4 layers(b->t)=4x1,5x1,1x2
+[2026-12-31 18:41:37] [#490] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:37] [#491] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x4
+[2026-12-31 18:41:37] [#492] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:41:37] [#493] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:37] [#494] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:37] [#495] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:41:37] [#496] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:37] [#497] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:37] [#498] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:37] [#499] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=4 layers(b->t)=5x4
+[2026-12-31 18:41:37] [#500] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:41:37] [#501] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:41:37] [#502] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #502 [СВЕРКА]: screens/502_184137_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #502 [СВЕРКА]: screens/502_184137_СВЕРКА.jpg
+[2026-12-31 18:41:38] [#503] [ТРАФИК] Сессия уровня завершена вручную (сверка и план сброшены)
+[2026-12-31 18:41:45] [#504] [ТРАФИК] stopService вернул true
+[2026-12-31 18:41:45] [#505] [ТРАФИК] трафик остановлен (плашка закрыта)
+[2026-12-31 18:41:45] [#506] [ТРАФИК] stopService вернул true
+[2026-12-31 18:41:50] [#507] [ТРАФИК] старт захвата трафика
+[2026-12-31 18:41:50] [#508] [ТРАФИК] SESSION ver=1.0.80 screen=1080x1920 pass=- mode=balanced vpn=on
+[2026-12-31 18:41:55] [#509] [ТРАФИК] battle pass=1004 move=76 score=290 win=[#76,#78]
+[2026-12-31 18:41:55] [#510] [ТРАФИК] REPLAY pass=1004 mode=adopt applied=0/76 wm=0->76 calc=0 traffic=290 commit=no order=[]
+[2026-12-31 18:41:55] [#511] [ТРАФИК] adopt: доска принята с экрана (база=76, replay с нуля applied=0/76, calc=0 vs traffic=290) — далее ходы только от сервера
+[2026-12-31 18:41:55] [#512] [ТРАФИК] solve пропущен: сессия не начата
+[2026-12-31 18:42:05] [#513] [ТРАФИК] battle pass=1004 move=76 score=290 win=[#76,#78]
+[2026-12-31 18:42:05] [#514] [ТРАФИК] REPLAY pass=1004 mode=tail applied=0/76 wm=76->76 calc=290 traffic=290 commit=no order=[]
+[2026-12-31 18:42:06] [#515] [ТРАФИК] Старт сессии уровня: скан этапа и руки
+[2026-12-31 18:42:06] [#516] [ЧИСТЫЙ КАДР] clean frame: drained=1 waitMs=147 fallback=0
+[2026-12-31 18:42:07] [#517] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#518] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#519] [СКАН-ДБГ] cid=3 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:42:07] [#520] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#521] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:42:07] [#522] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x4
+[2026-12-31 18:42:07] [#523] [СКАН-ДБГ] cid=11 kind=STACK conf=0.90 cap=2 kcap=3 layers(b->t)=3x1,2x3
+[2026-12-31 18:42:07] [#524] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#525] [СКАН-ДБГ] cid=15 kind=STACK conf=0.92 cap=1 kcap=4 layers(b->t)=4x1,5x1,1x2
+[2026-12-31 18:42:07] [#526] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#527] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x4
+[2026-12-31 18:42:07] [#528] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:42:07] [#529] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#530] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#531] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:42:07] [#532] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#533] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#534] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#535] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=4 layers(b->t)=5x4
+[2026-12-31 18:42:07] [#536] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#537] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:42:07] [#538] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#539] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#540] [СКАН-ДБГ] cid=3 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:42:07] [#541] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#542] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:42:07] [#543] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x4
+[2026-12-31 18:42:07] [#544] [СКАН-ДБГ] cid=11 kind=STACK conf=0.90 cap=2 kcap=3 layers(b->t)=3x1,2x3
+[2026-12-31 18:42:07] [#545] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#546] [СКАН-ДБГ] cid=15 kind=STACK conf=0.92 cap=1 kcap=4 layers(b->t)=4x1,5x1,1x2
+[2026-12-31 18:42:07] [#547] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#548] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x4
+[2026-12-31 18:42:07] [#549] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:42:07] [#550] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#551] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#552] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:42:07] [#553] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#554] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#555] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#556] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=4 layers(b->t)=5x4
+[2026-12-31 18:42:07] [#557] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:07] [#558] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:42:07] [#559] [РУКА] кадр ненадёжен: тост/перекрытие — рука не обновлена
+    -> 📸 СКРИН С ОКОШКОМ #559 [РУКА]: screens/559-562_184207_РУКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #559 [РУКА]: screens/559-562_184207_РУКА.jpg
+[2026-12-31 18:42:07] [#560] [ПЛАН] Эт.4 счёт=290 режим=balanced источник=screen waits=traffic-window waitsSlots=[1:Змейка×2,2:Play×1→Дв.Play×4,3:-] future=5 шаги: s2->24,s1->16 итог=320 пусто=13 Рассчитал: 314 мс
+[2026-12-31 18:42:07] [#561] [МАРКЕРЫ] MARKER SNAP capture src=screen sig=1004:76,78 steps=2
+[2026-12-31 18:42:07] [#562] [РУКА] ✋ Скан руки (Этап 4, Счёт 290/350, экран: 290, режим: balanced): ⬅пусто · ⬆Знак×3 · ➡Знак×2→Змейка×1
+    -> 📸 СКРИН С ОКОШКОМ #562 [РУКА]: screens/559-562_184207_РУКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #562 [РУКА]: screens/559-562_184207_РУКА.jpg
+    -> Слот #1: пусто | Слот #2: Знак×3 | Слот #3: Знак×2→Змейка×1
+    -> handTraffic=[1:Змейка×2,2:Play×1→Дв.Play×4,3:-]
+    -> ★ Лучший план: 1) Слот #2->#24 2) Слот #1->#16 | Итог 320, Пусто 13
+    -> 📋 Поле: Стопок: 10, Пусто: 11 | #3(Дв.Play×2), #10(Змейка×5), #15(Молния×1), #16(Play×9→Знак×3), #17(Знак×1→Змейка×2→Play×3), #18(Змейка×2→Молния×2), #25(Дв.Play×1→Знак×4), #30(Змейка×1→Дв.Play×7), #31(Змейка×1), #32(Молния×1)
+    -> ⏱ Прогноз сл.руки: ⬅Молния×2→Змейка×1 · ⬆Молния×3→Петля×1 · ➡Дв.Play×1→Молния×2→Play×1
+    -> 🎮 Бустеры: 🔨0 · ✚-1 · 🔄0
+[2026-12-31 18:42:11] [#563] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=153 fallback=0
+[2026-12-31 18:42:11] [#564] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:42:11] [#565] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:42:11] [#566] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:11] [#567] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:11] [#568] [СКАН-ДБГ] cid=3 kind=STACK conf=0.94 cap=6 kcap=2 layers(b->t)=6x2
+[2026-12-31 18:42:11] [#569] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:11] [#570] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:42:11] [#571] [СКАН-ДБГ] cid=10 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=5x4
+[2026-12-31 18:42:11] [#572] [СКАН-ДБГ] cid=11 kind=STACK conf=0.90 cap=2 kcap=3 layers(b->t)=3x1,2x3
+[2026-12-31 18:42:11] [#573] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:11] [#574] [СКАН-ДБГ] cid=15 kind=STACK conf=0.92 cap=1 kcap=4 layers(b->t)=4x1,5x1,1x2
+[2026-12-31 18:42:11] [#575] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:11] [#576] [СКАН-ДБГ] cid=17 kind=STACK conf=0.90 cap=4 kcap=4 layers(b->t)=4x4
+[2026-12-31 18:42:11] [#577] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:42:11] [#578] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:11] [#579] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:11] [#580] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:42:11] [#581] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:11] [#582] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:11] [#583] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:11] [#584] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=5 kcap=4 layers(b->t)=5x4
+[2026-12-31 18:42:11] [#585] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:11] [#586] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:42:11] [#587] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #587 [СВЕРКА]: screens/587_184211_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #587 [СВЕРКА]: screens/587_184211_СВЕРКА.jpg
+[2026-12-31 18:42:17] [#588] [ТРАФИК] PlaceReq seq76->cell16 merge=10_16 win=[76,78]
+[2026-12-31 18:42:17] [#589] [ТРАФИК] battle pass=1004 move=77 score=290 win=[#78]
+[2026-12-31 18:42:17] [#590] [ТРАФИК] REPLAY reject seq=76 reason=placeInvalid cell=16 occupied=Play×9→Знак×3 applied=0 base=76 moveCounter=77
+[2026-12-31 18:42:17] [#591] [ТРАФИК] REPLAY pass=1004 mode=tail applied=0/77 wm=76->76 calc=290 traffic=290 commit=no order=[]
+[2026-12-31 18:42:22] [#592] [ТРАФИК] PlaceReq seq78->cell10 merge=10_3|11_10 win=[78]
+[2026-12-31 18:42:22] [#593] [ТРАФИК] battle pass=1004 move=78 score=290 win=[#80,#81,#79]
+[2026-12-31 18:42:22] [#594] [ТРАФИК] merge simulation discarded (commit=no): 1 событ.
+[2026-12-31 18:42:22] [#595] [ТРАФИК] REPLAY reject seq=76 reason=placeInvalid cell=16 occupied=Play×9→Знак×3 applied=0 base=76 moveCounter=78
+[2026-12-31 18:42:22] [#596] [ТРАФИК] REPLAY pass=1004 mode=tail applied=0/78 wm=76->76 calc=290 traffic=290 commit=no order=[]
+[2026-12-31 18:42:22] [#597] [ПЛАН] Эт.4 счёт=290 режим=balanced источник=screen waits=traffic-window waitsSlots=[1:Молния×3→Петля×1,2:Дв.Play×1→Молния×2→Play×1,3:Молния×2→Змейка×1] future=4 шаги: s2->24,s3->16,s1->12 итог=303 пусто=12 Рассчитал: 393 мс
+[2026-12-31 18:42:22] [#598] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1004:80,81,79 steps=3
+[2026-12-31 18:42:22] [#599] [ТРАФИК] ПЛАН frozen trio seqs=[79,80,81]
+[2026-12-31 18:42:25] [#600] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=154 fallback=0
+[2026-12-31 18:42:25] [#601] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:42:25] [#602] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:42:25] [#603] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:25] [#604] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:25] [#605] [СКАН-ДБГ] cid=3 kind=STACK conf=0.91 cap=6 kcap=6 layers(b->t)=6x6
+[2026-12-31 18:42:25] [#606] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:25] [#607] [СКАН-ДБГ] cid=9 kind=STACK conf=0.93 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:42:25] [#608] [СКАН-ДБГ] cid=10 kind=STACK conf=0.89 cap=2 kcap=5 layers(b->t)=2x4
+[2026-12-31 18:42:25] [#609] [СКАН-ДБГ] cid=11 kind=STACK conf=0.95 cap=3 kcap=1 layers(b->t)=3x1
+[2026-12-31 18:42:25] [#610] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:25] [#611] [СКАН-ДБГ] cid=15 kind=STACK conf=0.71 cap=1 kcap=3 layers(b->t)=1x3
+[2026-12-31 18:42:25] [#612] [СКАН-ДБГ] cid=16 kind=STACK conf=0.90 cap=5 kcap=7 layers(b->t)=5x7
+[2026-12-31 18:42:25] [#613] [СКАН-ДБГ] cid=17 kind=STACK conf=0.91 cap=4 kcap=5 layers(b->t)=4x3
+[2026-12-31 18:42:25] [#614] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=2 layers(b->t)=5x2
+[2026-12-31 18:42:25] [#615] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:25] [#616] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:25] [#617] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:42:25] [#618] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:25] [#619] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:25] [#620] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:25] [#621] [СКАН-ДБГ] cid=30 kind=STACK conf=0.92 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:42:25] [#622] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:25] [#623] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:42:25] [#624] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #624 [СВЕРКА]: screens/624_184225_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #624 [СВЕРКА]: screens/624_184225_СВЕРКА.jpg
+[2026-12-31 18:42:26] [#625] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=152 fallback=0
+[2026-12-31 18:42:26] [#626] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:42:26] [#627] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:42:27] [#628] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:27] [#629] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:27] [#630] [СКАН-ДБГ] cid=3 kind=STACK conf=0.91 cap=6 kcap=6 layers(b->t)=6x6
+[2026-12-31 18:42:27] [#631] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:27] [#632] [СКАН-ДБГ] cid=9 kind=STACK conf=0.93 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:42:27] [#633] [СКАН-ДБГ] cid=10 kind=STACK conf=0.89 cap=2 kcap=5 layers(b->t)=2x4
+[2026-12-31 18:42:27] [#634] [СКАН-ДБГ] cid=11 kind=STACK conf=0.95 cap=3 kcap=1 layers(b->t)=3x1
+[2026-12-31 18:42:27] [#635] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:27] [#636] [СКАН-ДБГ] cid=15 kind=STACK conf=0.71 cap=1 kcap=3 layers(b->t)=1x3
+[2026-12-31 18:42:27] [#637] [СКАН-ДБГ] cid=16 kind=STACK conf=0.90 cap=5 kcap=7 layers(b->t)=5x7
+[2026-12-31 18:42:27] [#638] [СКАН-ДБГ] cid=17 kind=STACK conf=0.91 cap=4 kcap=5 layers(b->t)=4x3
+[2026-12-31 18:42:27] [#639] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=2 layers(b->t)=5x2
+[2026-12-31 18:42:27] [#640] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:27] [#641] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:27] [#642] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:42:27] [#643] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:27] [#644] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:27] [#645] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:27] [#646] [СКАН-ДБГ] cid=30 kind=STACK conf=0.92 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:42:27] [#647] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:27] [#648] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:42:27] [#649] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #649 [СВЕРКА]: screens/649_184227_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #649 [СВЕРКА]: screens/649_184227_СВЕРКА.jpg
+[2026-12-31 18:42:27] [#650] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=153 fallback=0
+[2026-12-31 18:42:27] [#651] [СВЕРКА] геометрия переиспользована: cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 18:42:27] [#652] [СВЕРКА] GEO src=reused cal=true cx=0.4986 cy=0.4515 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 18:42:28] [#653] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:28] [#654] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:28] [#655] [СКАН-ДБГ] cid=3 kind=STACK conf=0.91 cap=6 kcap=6 layers(b->t)=6x6
+[2026-12-31 18:42:28] [#656] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:28] [#657] [СКАН-ДБГ] cid=9 kind=STACK conf=0.93 cap=4 kcap=6 layers(b->t)=4x6
+[2026-12-31 18:42:28] [#658] [СКАН-ДБГ] cid=10 kind=STACK conf=0.89 cap=2 kcap=5 layers(b->t)=2x4
+[2026-12-31 18:42:28] [#659] [СКАН-ДБГ] cid=11 kind=STACK conf=0.95 cap=3 kcap=1 layers(b->t)=3x1
+[2026-12-31 18:42:28] [#660] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:28] [#661] [СКАН-ДБГ] cid=15 kind=STACK conf=0.71 cap=1 kcap=3 layers(b->t)=1x3
+[2026-12-31 18:42:28] [#662] [СКАН-ДБГ] cid=16 kind=STACK conf=0.90 cap=5 kcap=7 layers(b->t)=5x7
+[2026-12-31 18:42:28] [#663] [СКАН-ДБГ] cid=17 kind=STACK conf=0.91 cap=4 kcap=5 layers(b->t)=4x3
+[2026-12-31 18:42:28] [#664] [СКАН-ДБГ] cid=18 kind=STACK conf=0.91 cap=5 kcap=2 layers(b->t)=5x2
+[2026-12-31 18:42:28] [#665] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:28] [#666] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:28] [#667] [СКАН-ДБГ] cid=24 kind=STACK conf=0.97 cap=3 kcap=2 layers(b->t)=3x2
+[2026-12-31 18:42:28] [#668] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:28] [#669] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:28] [#670] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:28] [#671] [СКАН-ДБГ] cid=30 kind=STACK conf=0.92 cap=5 kcap=3 layers(b->t)=5x3
+[2026-12-31 18:42:28] [#672] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 18:42:28] [#673] [СКАН-ДБГ] cid=32 kind=STACK conf=0.90 cap=4 kcap=1 layers(b->t)=4x1
+[2026-12-31 18:42:28] [#674] [СВЕРКА] кадр ненадёжен: тост/перекрытие
+    -> 📸 СКРИН С ОКОШКОМ #674 [СВЕРКА]: screens/674_184228_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #674 [СВЕРКА]: screens/674_184228_СВЕРКА.jpg
+[2026-12-31 18:42:31] [#675] [МАРКЕРЫ] MARKER SNAP clear reason=session-end (src=traffic)
+[2026-12-31 18:42:31] [#676] [ТРАФИК] Сессия уровня завершена вручную (сверка и план сброшены)
