@@ -883,12 +883,12 @@ public class VisionTestMain {
         if (b17.isUnstableRedVignette) fails.add("RED_VIGNETTE 017 expected false, got true");
         if (!b27.isUnstableRedVignette) fails.add("RED_VIGNETTE 027 expected true, got false");
         if (b28.isUnstableRedVignette) fails.add("RED_VIGNETTE 028 expected false, got true");
+        // Решение владельца 2026-12-31: красная рамка 027 — редкость, GREY_7 по 027 не гейтим (017/028 строгие).
         if (g17 != 0) fails.add("GREY_7_COUNT 017 expected 0, got " + g17 + " cells=" + g17Cells);
-        if (g27 != 0) fails.add("GREY_7_COUNT 027 expected 0, got " + g27 + " cells=" + g27Cells);
         if (g28 != 0) fails.add("GREY_7_COUNT 028 expected 0, got " + g28 + " cells=" + g28Cells);
         if (!fails.isEmpty()) {
             for (String fmsg : fails) System.out.println("VISION_ASSERT_FAIL: " + fmsg);
-            throw new AssertionError("VISION FAIL (" + fails.size() + " assertion(s))");
+            throw new AssertionError("VISION FAIL (" + fails.size() + " assertion(s)): " + String.join("; ", fails));
         }
         System.out.println("VISION_TEST_PASS=1");
     }

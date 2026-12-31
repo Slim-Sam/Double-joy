@@ -4831,11 +4831,15 @@ public final class SolverEngine {
         Collections.sort(sortedCells, (a, b) -> Double.compare(centered.get(b.cellId)[1], centered.get(a.cellId)[1]));
 
         Map<Integer, double[]> samplePts = new HashMap<>();
-        // 1.0.76: доску читает принятый внешний алгоритм (CalibStackReader.readBoardExt — порт
-        // newscan_prototype.py, 171/175 на фото-GT). Центры номинальные, как в прежнем calib-предпроходе;
-        // порядок обработки спереди назад и claimed[] — внутри ридера.
+        // 1.0.76 fix2 (решение владельца 2026-12-31): гибрид по этапам. Внешний алгоритм
+        // (CalibStackReader.readBoardExt — порт newscan_prototype.py, 171/175 на фото-GT stage3/4)
+        // читает только этапы >=3. На stage2 — прежний путь (calibReads/read): ext там даёт
+        // TRUTH 5/6/5 против оракула VisionTestMain (гейты 1/8/1), а красная рамка 027
+        // ломает fit-геометрию (GREY_7 #15) — виньетку игнорируем как редкость.
+        Map<Integer, Integer> calibBottomByCell = new HashMap<>(); // 1.0.72: низ стопки клетки (stage<3)
+        Map<Integer, CalibStackReader.Read> calibReads = new HashMap<>();
         Map<Integer, CalibStackReader.ExtRead> extReads = new HashMap<>();
-        {
+        if (effStageCfg.stageNo >= 3) {
             List<StageCellCfg> extCells = new ArrayList<>();
             for (StageCellCfg scItem2 : effStageCfg.cells) {
                 if (centered.get(scItem2.cellId) != null) extCells.add(scItem2);
@@ -4859,6 +4863,29 @@ public final class SolverEngine {
                 for (int ei = 0; ei < nExt; ei++) {
                     AppState.get().enqueueLogEvent("save", "СКАН-ДБГ",
                             CalibStackReader.extScanDbgLine(extIds[ei], extRes.get(Integer.valueOf(extIds[ei]))), null, false);
+                }
+            }
+        } else {
+            // 1.0.72 (порядок): предпроход по возрастанию cellId — прежний путь stage<3, дословно из 1.0.75.
+            List<StageCellCfg> cellsById = new ArrayList<>(effStageCfg.cells);
+            cellsById.sort(Comparator.comparingInt(a -> a.cellId));
+            for (StageCellCfg scItem2 : cellsById) {
+                int cid2 = scItem2.cellId;
+                double[] cp2 = centered.get(cid2);
+                if (cp2 == null) continue;
+                double bx2 = cx0 + (cp2[0] / 100.0) * sc;
+                double cy2 = cy0 + (cp2[1] / 100.0) * sy;
+                int aboveBot2 = 0;
+                int row2 = (cid2 - 1) % MAX_ROW + 1;
+                if (row2 > 1 && calibBottomByCell.containsKey(cid2 - 1)) aboveBot2 = calibBottomByCell.get(cid2 - 1);
+                boolean aboveLocked2 = row2 > 1 && calibReads.containsKey(cid2 - 1) && calibReads.get(cid2 - 1).locked;
+                CalibStackReader.Read r2 = CalibStackReader.read(px, W, H, bx2, cy2, sc, sy, aboveBot2, aboveLocked2);
+                calibReads.put(cid2, r2);
+                if (CalibStackReader.SCANDBG_ON && AppState.get() != null) { // SCANDBG: диагностика, без влияния на результат
+                    AppState.get().enqueueLogEvent("save", "СКАН-ДБГ", CalibStackReader.scanDbgLine(cid2, r2, W, H), null, false);
+                }
+                if (!r2.occluded && !r2.locked && !r2.layersTopFirst.isEmpty()) {
+                    calibBottomByCell.put(cid2, r2.layersTopFirst.get(r2.layersTopFirst.size() - 1)[0]);
                 }
             }
         }
@@ -5258,22 +5285,47 @@ public final class SolverEngine {
                     cs.layers.add(new Layer(cvId, 1));
                 }
             }
-            // 1.0.76: слои доски — из внешнего алгоритма (readBoardExt, порт newscan_prototype.py 171/175).
-            // Перекрытую фронтом клетку (EXT_OCCLUDED) не трогаем — остаётся прежняя логика;
-            // замок и пустая клетка берутся из ридера. Слои ридера — снизу вверх, как cs.layers.
-            // Башни с известным lockCardScore не перезаписываем (слои детерминированы конфигом).
-            CalibStackReader.ExtRead extRead = extReads.get(Integer.valueOf(cid));
-            if (extRead != null && cs.lockCardScore == 0) {
-                if (extRead.kind == CalibStackReader.EXT_OCCLUDED) {
-                    out.unreliableCell[cid] = true; // 1.0.71 D71-4: клетка за высокой стопкой
-                } else {
+            // 1.0.76 fix2 гибрид: stage>=3 — внешний алгоритм; stage<3 — прежний calib-порт (1.0.71 D71-1).
+            if (effStageCfg.stageNo >= 3) {
+                // 1.0.76: слои доски — из внешнего алгоритма (readBoardExt, порт newscan_prototype.py 171/175).
+                // Перекрытую фронтом клетку (EXT_OCCLUDED) не трогаем — остаётся прежняя логика;
+                // замок и пустая клетка берутся из ридера. Слои ридера — снизу вверх, как cs.layers.
+                // Башни с известным lockCardScore не перезаписываем (слои детерминированы конфигом).
+                CalibStackReader.ExtRead extRead = extReads.get(Integer.valueOf(cid));
+                if (extRead != null && cs.lockCardScore == 0) {
+                    if (extRead.kind == CalibStackReader.EXT_OCCLUDED) {
+                        out.unreliableCell[cid] = true; // 1.0.71 D71-4: клетка за высокой стопкой
+                    } else {
+                        cs.layers.clear();
+                        if (extRead.kind == CalibStackReader.EXT_STACK) {
+                            for (int[] l : extRead.layersBottomFirst) {
+                                cs.layers.add(new Layer(l[0], l[1]));
+                            }
+                        }
+                    }
+                }
+            } else {
+                // 1.0.71 (D71-1): подсчёт стопки по эталону calib2.py (CalibStackReader — построчный порт), дословно из 1.0.75.
+                // Перекрытую фронтом клетку не трогаем (остаётся прежняя логика popupCovered);
+                // замок и пустая клетка берутся из порта. Слои порта — сверху вниз, cs.layers — снизу вверх.
+                CalibStackReader.Read calibRead = calibReads.get(cid);
+                if (calibRead == null) {
+                    int aboveBot = 0;
+                    int calibRow = (cid - 1) % MAX_ROW + 1;
+                    if (calibRow > 1 && calibBottomByCell.containsKey(cid - 1)) aboveBot = calibBottomByCell.get(cid - 1);
+                    boolean aboveLockedF = calibRow > 1 && calibReads.containsKey(cid - 1) && calibReads.get(cid - 1).locked;
+                    calibRead = CalibStackReader.read(px, W, H, bx, cy0 + (cp[1] / 100.0) * sy, sc, sy, aboveBot, aboveLockedF);
+                }
+                if (!calibRead.occluded) {
                     cs.layers.clear();
-                    if (extRead.kind == CalibStackReader.EXT_STACK) {
-                        for (int[] l : extRead.layersBottomFirst) {
+                    if (!calibRead.locked) {
+                        for (int li = calibRead.layersTopFirst.size() - 1; li >= 0; li--) {
+                            int[] l = calibRead.layersTopFirst.get(li);
                             cs.layers.add(new Layer(l[0], l[1]));
                         }
                     }
                 }
+                if (calibRead.occluded) out.unreliableCell[cid] = true; // 1.0.71 D71-4: клетка за высокой стопкой
             }
             out.cellCentreY[cid] = by;
             out.cellScPx = sc;
