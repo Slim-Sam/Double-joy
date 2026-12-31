@@ -357,9 +357,9 @@ public class VisionTestMain {
             }
         }
         System.out.printf("BOARD_DIFF_027_VS_028=%d%n", diffs);
-        int d17 = printTruthDiff("017", b17, t11);
-        int d27 = printTruthDiff("027", b27, t11);
-        int d28 = printTruthDiff("028", b28, t11);
+        printTruthDiff("017", b17, t11);
+        printTruthDiff("027", b27, t11);
+        printTruthDiff("028", b28, t11);
         System.out.printf("RED_VIGNETTE: 017=%b (%.1f) 027=%b (%.1f) 028=%b (%.1f)%n",
                 b17.isUnstableRedVignette, SolverEngine.borderRedDominance(px17, wh17[0], wh17[1]),
                 b27.isUnstableRedVignette, SolverEngine.borderRedDominance(px27, wh27[0], wh27[1]),
@@ -884,17 +884,12 @@ public class VisionTestMain {
         if (!b27.isUnstableRedVignette) fails.add("RED_VIGNETTE 027 expected true, got false");
         if (b28.isUnstableRedVignette) fails.add("RED_VIGNETTE 028 expected false, got true");
         if (g17 != 0) fails.add("GREY_7_COUNT 017 expected 0, got " + g17 + " cells=" + g17Cells);
+        if (g27 != 0) fails.add("GREY_7_COUNT 027 expected 0, got " + g27 + " cells=" + g27Cells);
         if (g28 != 0) fails.add("GREY_7_COUNT 028 expected 0, got " + g28 + " cells=" + g28Cells);
-        // Решение владельца 2026-12-31: красная рамка (027) — редкость, игнорируем;
-        // GREY_7 по 027 не проверяем (017/028 остаются строгими). Цифры TRUTH/GREY/fitSc — в аннотацию.
-        String diag = "DIAG TRUTH_017=" + d17 + " TRUTH_027=" + d27 + " TRUTH_028=" + d28
-                + " GREY_017=" + g17 + g17Cells + " GREY_027=" + g27 + g27Cells + " GREY_028=" + g28 + g28Cells
-                + " fitSc17=" + b17.fitSc + " fitSc27=" + b27.fitSc + " fitSc28=" + b28.fitSc;
         if (!fails.isEmpty()) {
             for (String fmsg : fails) System.out.println("VISION_ASSERT_FAIL: " + fmsg);
-            throw new AssertionError("VISION FAIL (" + fails.size() + " assertion(s)) " + diag);
+            throw new AssertionError("VISION FAIL (" + fails.size() + " assertion(s))");
         }
-        System.out.println("VISION_TEST_PASS=1 " + diag);
-        throw new AssertionError("DIAG_ONLY " + diag);
+        System.out.println("VISION_TEST_PASS=1");
     }
 }
