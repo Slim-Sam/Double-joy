@@ -1123,6 +1123,10 @@ final class CalibStackReader {
             } else {
                 merged.get(0)[1] += (kcap - formulaTotal);
             }
+        } else if (formulaTotal > kcap && merged.size() == 1 && merged.get(0)[0] == caplab) {
+            // 1.0.79 fix: тень/фаска снизу раздувает rh на ~1 pitch; для одноцветной стопки
+            // не даём формульной высоте превышать kcap (отчёт 180041: #2,#9,#10,#19 были kcap+1).
+            merged.get(0)[1] = kcap;
         }
         out.kind = EXT_STACK;
         for (int i = merged.size() - 1; i >= 0; i--) { // merged — сверху вниз; cs.layers — снизу вверх

@@ -685,8 +685,11 @@ public final class SolverEngine {
             // 1.0.64 (п.1): пара с пустым источником — no-op (пропуск), не reject кладки
             if (src == null || src.layers.isEmpty()) { r.reason = "srcEmpty"; continue; }
             if (dst == null || dst.exist != 1) { r.reason = "цель не существует"; continue; }
-            dst.layers.addAll(src.layers);
-            src.layers.clear();
+            // 1.0.79 fix: серверная пара merge=from_to переносит ТОЛЬКО верхний одноцветный слой src,
+            // а не всю стопку (иначе на seq28 30_31|31_32|30_31 нижний слой Play×2 уехал в #32).
+            Layer topLayer = src.layers.remove(src.layers.size() - 1);
+            dst.layers.add(topLayer);
+            src.normalize();
             dst.normalize();
             r.applied = true;
         }

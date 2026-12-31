@@ -4044,52 +4044,53 @@ public final class CaptureOverlayService extends Service {
         final int prevBase = replayBaseMoveCount;
         final java.util.Set<Integer> prevHandled = new java.util.HashSet<>(replayHandledSeqs);
 
-        // ПОЛНЫЙ replay с нуля (каждый тик): коммит только если все записи снимка применились
-        SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
-        if (board == null) return false;
-        int simScore = 0;
-        int applied = 0;
-        boolean fullReject = false;
-        List<Integer> appliedOrder = new ArrayList<>(); // REPLAY order = фактический порядок применения
-        boolean fullLogMerges = !serverBaseAdopted && arrival.size() == moveCounter;
-        for (TrafficState.PlaceLogEntry pr : arrival) {
-            List<SolverEngine.Layer> layers = resolveReplayLayers(pr, placedHandsSnap);
-            if (layers == null) {
-                logReplayReject(st, pr, "noLayers", applied, prevBase, moveCounter);
-                fullReject = true;
-                break;
-            }
-            SolverEngine.SimResult sr = applyServerMergeAndPlace(st, board, pr, layers, simScore, fullLogMerges);
-            if (sr == null || !sr.valid || sr.newCells == null) {
-                logReplayReject(st, pr, replayRejectReason(pr, board), applied, prevBase, moveCounter);
-                fullReject = true;
-                break;
-            }
-            board = sr.newCells;
-            simScore = sr.finalScore;
-            applied++;
-            appliedOrder.add(pr.seq);
-        }
-        boolean scoreGate = (TrafficState.score < 0 || simScore == TrafficState.score);
-        if (!fullReject && applied > 0 && applied == moveCounter && scoreGate) {
-            flushPendingMerges(st, pendingFull); // merge-события полного прохода — только после коммита
-            st.cells = board;
-            st.approxCells.removeAll(trafficKnownCellIds()); // 1.0.68 D68-3: перезапись трафиком
-            st.curScore = Math.max(0, simScore); // G2(г): счёт — из принятого replay
-            logReplay(st, "full", applied, moveCounter, prevBase, moveCounter, simScore, true, appliedOrder);
-            replayBaseMoveCount = moveCounter;
-            replayBaseScore = simScore; // 1.0.72 (B)
-            replayHandledSeqs.clear();
-            replayHandledSeqs.addAll(appliedOrder);
-            markBaseChanged(prevBase, prevHandled);
-            TrafficState.incomplete = false;
-            lastReplayOutcome = "commit";
-            return true;
-        }
-        dropPendingMerges(st, pendingFull); // полный проход не закоммичен
-
-        // СЕРЕДИНА ЭТАПА: полный replay с нуля неприменим — экранная доска принимается базой ОДИН раз
+        // ПОЛНЫЙ replay с нуля: пропускаем, если база уже заякорена (adopt/SVERKA),
+        // иначе на каждом тике спамит старый REPLAY reject (например seq=34 в отчёте 180041).
         if (!serverBaseAdopted) {
+            SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
+            if (board == null) return false;
+            int simScore = 0;
+            int applied = 0;
+            boolean fullReject = false;
+            List<Integer> appliedOrder = new ArrayList<>(); // REPLAY order = фактический порядок применения
+            boolean fullLogMerges = arrival.size() == moveCounter;
+            for (TrafficState.PlaceLogEntry pr : arrival) {
+                List<SolverEngine.Layer> layers = resolveReplayLayers(pr, placedHandsSnap);
+                if (layers == null) {
+                    logReplayReject(st, pr, "noLayers", applied, prevBase, moveCounter);
+                    fullReject = true;
+                    break;
+                }
+                SolverEngine.SimResult sr = applyServerMergeAndPlace(st, board, pr, layers, simScore, fullLogMerges);
+                if (sr == null || !sr.valid || sr.newCells == null) {
+                    logReplayReject(st, pr, replayRejectReason(pr, board), applied, prevBase, moveCounter);
+                    fullReject = true;
+                    break;
+                }
+                board = sr.newCells;
+                simScore = sr.finalScore;
+                applied++;
+                appliedOrder.add(pr.seq);
+            }
+            boolean scoreGate = (TrafficState.score < 0 || simScore == TrafficState.score);
+            if (!fullReject && applied > 0 && applied == moveCounter && scoreGate) {
+                flushPendingMerges(st, pendingFull); // merge-события полного прохода — только после коммита
+                st.cells = board;
+                st.approxCells.removeAll(trafficKnownCellIds()); // 1.0.68 D68-3: перезапись трафиком
+                st.curScore = Math.max(0, simScore); // G2(г): счёт — из принятого replay
+                logReplay(st, "full", applied, moveCounter, prevBase, moveCounter, simScore, true, appliedOrder);
+                replayBaseMoveCount = moveCounter;
+                replayBaseScore = simScore; // 1.0.72 (B)
+                replayHandledSeqs.clear();
+                replayHandledSeqs.addAll(appliedOrder);
+                markBaseChanged(prevBase, prevHandled);
+                TrafficState.incomplete = false;
+                lastReplayOutcome = "commit";
+                return true;
+            }
+            dropPendingMerges(st, pendingFull); // полный проход не закоммичен
+
+            // СЕРЕДИНА ЭТАПА: полный replay с нуля неприменим — экранная доска принимается базой ОДИН раз
             serverBaseAdopted = true;
             replayBaseMoveCount = moveCounter;
             replayBaseScore = Math.max(0, TrafficState.score); // 1.0.72 (B)
