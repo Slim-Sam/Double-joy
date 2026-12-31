@@ -6276,6 +6276,13 @@ public final class SolverEngine {
             int[] detectedRotOut
     ) {
         int normBase = (((baseRotationDeg % 360) + 360) % 360);
+        // 1.0.78 fix5: автовыбор угла отключён (как в detectScreenBoardGeometry):
+        // 6-угловой перебор путал 0° и 180° на симметричных замках (отчёты 161944, 170656).
+        // Всегда читаем кадр строго в текущем ручном ракурсе normBase.
+        if (detectedRotOut != null && detectedRotOut.length > 0) detectedRotOut[0] = normBase;
+        if (true) {
+            return analyzeScreenshotArgb(px, W, H, stgCfg, effScore, normBase, userCalib, customPalette, allStages);
+        }
         // Check if we have any known reference stacks or active locks to disambiguate rotation
         int refLocks = 0, refStacks = 0;
         for (StageCellCfg item : stgCfg.cells) {

@@ -1564,6 +1564,19 @@ public final class CaptureOverlayService extends Service {
                                     st.waits, st.lastPlan, st.causalHistory
                             );
                             syncRotationFromDiff(st, initDiff); // 1.0.68 (D68-1)
+                            // 1.0.78 fix5: защитный пересчёт screenGeo, если он сбросился в null
+                            if (st.screenGeo == null) {
+                                SolverEngine.ScreenBoardGeometry reGeo = SolverEngine.detectScreenBoardGeometry(
+                                        finalBmp, st.stageNo, st.rotationDeg, st.userCalibration, st.customPalette, stages
+                                );
+                                if (reGeo != null) {
+                                    st.screenGeo = reGeo;
+                                    if (reGeo.calibratedFromScreen) {
+                                        st.geoScreenW = finalBmp.getWidth();
+                                        st.geoScreenH = finalBmp.getHeight();
+                                    }
+                                }
+                            }
                             int autoLoaded = 0;
                             if (initDiff != null && initDiff.diffs != null) {
                                 for (SolverEngine.CellDiff d : initDiff.diffs) {
@@ -2452,13 +2465,9 @@ public final class CaptureOverlayService extends Service {
         if (d == null || d.invalidFrame) return;
         int det = ((d.rotationDeg % 360) + 360) % 360;
         if (det == st.rotationDeg) return;
-        int old = st.rotationDeg;
-        st.rotationDeg = det;
-        st.screenGeo = null;
-        st.lastPlan = null;
-        clearMarkerSnap("rotation");
-        scanSnaps.clear(); // снимки другой ротации несравнимы
-        st.enqueueLogEvent("cv", "СВЕРКА", "rotation changed: " + old + "->" + det, null, false);
+        // 1.0.78 fix5: автосмена угла отключена — не перезаписываем st.rotationDeg и не сбрасываем
+        // screenGeo / lastPlan / markerSnap / scanSnaps (отчёты 161944, 170656).
+        st.enqueueLogEvent("cv", "СВЕРКА", "rotation ignored: " + st.rotationDeg + "->" + det, null, false);
     }
 
     private void populateThreeStackStrip(LinearLayout host, int targetWidthPx, boolean attachDragToHeader) {
