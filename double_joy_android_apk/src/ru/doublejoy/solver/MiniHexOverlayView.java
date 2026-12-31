@@ -120,13 +120,13 @@ public final class MiniHexOverlayView extends View {
             }
         }
 
-        double worldW = Math.max(220.0, (maxX - minX) + 102.0);
-        double worldH = Math.max(235.0, (maxY - minY) + 110.0);
+        double worldW = Math.max(220.0, (maxX - minX) + 2 * 57.0);
+        double worldH = Math.max(235.0, (maxY - minY) + 2 * 50.0);
         double scale = Math.min((vw - 10.0) / worldW, (vh - 10.0) / worldH);
         double midX = 0.5 * (minX + maxX);
         double midY = 0.5 * (minY + maxY);
-        float rx = (float) Math.max(5.0, 44.5 * scale);
-        float ry = (float) Math.max(4.8, 43.0 * scale);
+        float rx = (float) (57.0 * scale);
+        float ry = (float) (50.0 * scale);
         lastHitRadius = rx;
         lastCenters.clear();
 

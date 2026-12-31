@@ -6,7 +6,7 @@ package ru.doublejoy.solver;
  * и глобально "handKey;nextHandKey".
  * handKey = 3 слота через ",", каждый слот "id_count|id_count|" (слоты отсортированы).
  * По логам: (этап, рука) → следующая рука детерминирована в ~98% случаев
- * (энтропия H(next|current)=0.03 бит). Обучено на 2 сессиях, 111 рук.
+ * (энтропия H(next|current)=0.03 бит). Обучено на 6 сессиях, 1 рук.
  * Генератор: scripts/make_hand_transitions.py (перегенерировать после НОВЫХ логов).
  */
 public final class HandTransitionsData {

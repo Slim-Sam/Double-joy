@@ -28,12 +28,20 @@ public final class AppState {
     public int stageNo = 7;
     public int curScore = 0;
     public int rotationDeg = 0;
+    /** 1.0.68 (D68-1): реальные W×H кадра, на котором откалибрована screenGeo (смена разрешения → detect). */
+    public int geoScreenW = -1, geoScreenH = -1;
+    /** 1.0.68 (D68-3): клетки, заполненные со скана без трафика (adopt доски с экрана / approx forceExact). */
+    public final java.util.Set<Integer> approxCells = new java.util.HashSet<>();
     public String mode = "balanced";
     public SolverEngine.CellState[] cells;
     public Map<Integer, List<SolverEngine.Layer>> waits = new HashMap<>();
     public SolverEngine.Calibration userCalibration;
     public Map<Integer, int[]> customPalette = new HashMap<>();
     public SolverEngine.SolvePlan lastPlan;
+    /** 1.0.66 (п.1): сессия уровня («Начать») активна — план/маркеры считаются только тогда. */
+    public volatile boolean sessionActive = false;
+    /** 1.0.66 (п.3): waits, с которыми посчитан последний план — карточки панели строятся из них. */
+    public Map<Integer, List<SolverEngine.Layer>> lastSolveWaits = null;
     public SolverEngine.BoardDiffResult pendingDiffResult;
     public SolverEngine.ScreenBoardGeometry screenGeo;
     public int overlayDisplayMode = 0; // 0 = Combo (AR + Bottom Strip), 1 = AR Only, 2 = Top Dock Only
@@ -86,6 +94,7 @@ public final class AppState {
             SolverEngine.StageCfg stg = map.containsKey(stageNo) ? map.get(stageNo) : map.get(1);
             if (stg != null) {
                 cells = SolverEngine.createStageBoard(stg, curScore);
+                approxCells.clear(); // 1.0.68 D68-3
             }
         }
     }
@@ -110,6 +119,7 @@ public final class AppState {
         SolverEngine.StageCfg stg = map.get(stageNo);
         if (stg != null) {
             cells = SolverEngine.createStageBoard(stg, 0);
+            approxCells.clear(); // 1.0.68 D68-3
         }
         waits.put(1, new ArrayList<>());
         waits.put(2, new ArrayList<>());
@@ -249,25 +259,181 @@ public final class AppState {
     }
 
     public synchronized int applySelectedPendingDiffs(Context ctx) {
+        return applySelectedPendingDiffs(ctx, java.util.Collections.<Integer>emptySet());
+    }
+
+    /**
+     * @param serverCovered F10: клетки, известные серверу (placeLog/placedHands); для них вижн-срез
+     *                       сливается через SolverEngine.mergeVisionIntoServerCell, а не затирает слои.
+     */
+    // G5-4: счётчики последнего применения сверки (для строки SVERKA)
+    public int lastApplySkipServer = 0, lastApplySkipGeo = 0;
+
+    public synchronized int applySelectedPendingDiffs(Context ctx, java.util.Set<Integer> serverCovered) {
+        return applySelectedPendingDiffs(ctx, serverCovered, false);
+    }
+
+    /** 1.0.62 (4/4): forceExactSelected — «Привести к игре»: выбранные диффы копируют d.gameLayers точно, без merge. */
+    public int lastApplySelected = 0, lastApplyChanged = 0;
+
+    public synchronized int applySelectedPendingDiffs(Context ctx, java.util.Set<Integer> serverCovered, boolean forceExactSelected) {
+        return applySelectedPendingDiffs(ctx, serverCovered, forceExactSelected, null);
+    }
+
+    /** 1.0.63: счётчики и WARN-строки forceExact (count берём из трафика, скан подтверждает занятость). */
+    public int lastApplyTraffic = 0, lastApplyApprox = 0;
+    /** 1.0.69 (D69-2а): клетки forceExact, записанные не так, как намеревалась ветка applyForceExactCell. */
+    public int lastApplyVerifyFailed = 0;
+    /** 1.0.69 (D69-2а): намеренный результат последней forceExact-клетки (фиксируется до перезаписи). */
+    private List<SolverEngine.Layer> forceIntended = null;
+    public final List<String> lastApplyWarns = new ArrayList<>();
+    /** 1.0.65: калибровочные пары traffic-клеток «#N scan=X traffic=Y» (одна строка лога на adopt). */
+    public final List<String> lastApplyCalib = new ArrayList<>();
+
+    private static List<SolverEngine.Layer> copyLayers(List<SolverEngine.Layer> src) {
+        List<SolverEngine.Layer> out = new ArrayList<>();
+        if (src != null) for (SolverEngine.Layer l : src) if (l != null) out.add(l.copy());
+        return out;
+    }
+
+    private static int sumCount(List<SolverEngine.Layer> ls) {
+        int s = 0;
+        for (SolverEngine.Layer l : ls) s += l.count;
+        return s;
+    }
+
+    private static java.util.Set<Integer> colourSet(List<SolverEngine.Layer> ls) {
+        java.util.Set<Integer> out = new java.util.HashSet<>();
+        for (SolverEngine.Layer l : ls) out.add(l.colour);
+        return out;
+    }
+
+    /**
+     * 1.0.63 forceExact: слои клетки = трафиковые (для клеток replay — текущая модель, она собрана из трафика;
+     * иначе последняя применённая запись placeLog). Скан без трафика копируется как есть и помечается approx.
+     * Возвращает пометку для строки лога клетки.
+     */
+    private String applyForceExactCell(SolverEngine.CellDiff d, SolverEngine.CellState cs, boolean covered,
+                                       Map<Integer, List<SolverEngine.Layer>> trafficByCell,
+                                       java.util.Set<Integer> warnedCount, java.util.Set<Integer> warnedColour) {
+        int cid = d.cellId;
+        List<SolverEngine.Layer> traffic = null;
+        if (covered && !cs.layers.isEmpty()) {
+            traffic = copyLayers(cs.layers);
+        } else if (trafficByCell != null && trafficByCell.containsKey(cid)) {
+            traffic = copyLayers(trafficByCell.get(cid));
+        }
+        boolean trafficOk = traffic != null && !traffic.isEmpty();
+        cs.layers.clear();
+        if (d.gameLayers == null || d.gameLayers.isEmpty()) {
+            forceIntended = new ArrayList<>(); // 1.0.69 D69-2а: скан пуст → намерено пусто
+            approxCells.remove(cid); // 1.0.68 D68-3
+            // скан: клетка пуста — занятость подтверждает скан
+            return trafficOk ? " (скан пусто, трафик не применён)" : "";
+        }
+        int scanTotal = sumCount(d.gameLayers);
+        if (trafficOk) {
+            if (!colourSet(d.gameLayers).equals(colourSet(traffic)) && warnedColour.add(cid)) {
+                lastApplyWarns.add("SVERKA WARN: цвет скан≠трафик cell=" + cid
+                        + " scan=" + SolverEngine.formatLayersPlain(d.gameLayers)
+                        + " traffic=" + SolverEngine.formatLayersPlain(traffic) + " → трафик");
+            }
+            int trafTotal = sumCount(traffic);
+            if (scanTotal != trafTotal) lastApplyCalib.add("#" + cid + " scan=" + scanTotal + " traffic=" + trafTotal);
+            if (scanTotal > trafTotal && warnedCount.add(cid)) {
+                lastApplyWarns.add("ADOPT scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=" + trafTotal);
+            }
+            cs.layers.addAll(traffic);
+            forceIntended = copyLayers(traffic); // 1.0.69 D69-2а: намерено — трафик
+            approxCells.remove(cid); // 1.0.68 D68-3: трафик перезаписал approx
+            lastApplyTraffic++;
+            return "";
+        }
+        if (scanTotal > 6 && warnedCount.add(cid)) {
+            lastApplyWarns.add("ADOPT scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=0");
+        }
+        for (SolverEngine.Layer l : d.gameLayers) cs.layers.add(l.copy());
+        forceIntended = copyLayers(d.gameLayers); // 1.0.69 D69-2а: намерено — скан (approx)
+        approxCells.add(cid); // 1.0.68 D68-3: approx-ветка — клетка со скана без трафика
+        lastApplyApprox++;
+        return " (approx: скан-count без трафика)";
+    }
+
+    public synchronized int applySelectedPendingDiffs(Context ctx, java.util.Set<Integer> serverCovered, boolean forceExactSelected,
+                                                      Map<Integer, List<SolverEngine.Layer>> trafficByCell) {
+        lastApplySkipServer = 0;
+        lastApplySkipGeo = 0;
+        lastApplySelected = 0;
+        lastApplyChanged = 0;
+        lastApplyTraffic = 0;
+        lastApplyApprox = 0;
+        lastApplyVerifyFailed = 0; // 1.0.69 D69-2а
+        lastApplyWarns.clear();
+        lastApplyCalib.clear();
+        java.util.Set<Integer> warnedCount = new java.util.HashSet<>();
+        java.util.Set<Integer> warnedColour = new java.util.HashSet<>();
         ensureInitialized(ctx);
         if (pendingDiffResult == null) return 0;
+        // 1.0.68 (D68-1): cellId диффа — в системе ротации скана; применять только при совпадении с текущей ротацией
+        if (pendingDiffResult.rotationDeg != rotationDeg) {
+            enqueueLogEvent("cv", "СВЕРКА", "применение отменено: ротация диффа " + pendingDiffResult.rotationDeg
+                    + " ≠ текущая " + rotationDeg + " — пересканируйте", null, false);
+            return 0;
+        }
         Map<Integer, SolverEngine.StageCfg> map = SolverEngine.getStages(ctx);
         SolverEngine.StageCfg stg = map.containsKey(stageNo) ? map.get(stageNo) : map.get(1);
 
         int applied = 0;
         List<String> subLines = new ArrayList<>();
+        // F10: клетки, известные серверу (placeLog/placedHands), вижн не затирает — см. mergeVisionIntoServerCell
         for (SolverEngine.CellDiff d : pendingDiffResult.diffs) {
             if (!d.selected) continue;
+            lastApplySelected++;
             if (d.cellId >= 1 && d.cellId <= SolverEngine.MAX_POS_COUNT && cells[d.cellId] != null && cells[d.cellId].exist == 1) {
                 String beforeStr = SolverEngine.formatLayersPlain(cells[d.cellId].layers);
-                cells[d.cellId].layers.clear();
-                for (SolverEngine.Layer l : d.gameLayers) {
-                    cells[d.cellId].layers.add(l.copy());
+                // G3: без калиброванной геометрии вижн-срез не доверяем — занятая серверная клетка покрыта
+                boolean geoUncalibrated = screenGeo == null || !screenGeo.calibratedFromScreen;
+                boolean serverOccupied = !cells[d.cellId].layers.isEmpty();
+                String forceNote = "";
+                List<SolverEngine.Layer> intendedNow = null; // 1.0.69 D69-2а
+                if (forceExactSelected) {
+                    forceIntended = null;
+                    forceNote = applyForceExactCell(d, cells[d.cellId], serverCovered.contains(d.cellId),
+                            trafficByCell, warnedCount, warnedColour);
+                    intendedNow = forceIntended;
+                } else if (serverCovered.contains(d.cellId) || (geoUncalibrated && serverOccupied)) {
+                    if (serverCovered.contains(d.cellId)) lastApplySkipServer++;
+                    else lastApplySkipGeo++;
+                    List<SolverEngine.Layer> merged = SolverEngine.mergeVisionIntoServerCell(cells[d.cellId].layers, d.gameLayers);
+                    cells[d.cellId].layers.clear();
+                    cells[d.cellId].layers.addAll(merged);
+                } else {
+                    cells[d.cellId].layers.clear();
+                    for (SolverEngine.Layer l : d.gameLayers) {
+                        cells[d.cellId].layers.add(l.copy());
+                    }
+                    // 1.0.68 (D68-3): adopt занятой скан-клетки без трафика → approx
+                    if (cells[d.cellId].layers.isEmpty()) approxCells.remove(d.cellId); else approxCells.add(d.cellId);
                 }
                 cells[d.cellId].normalize();
+                if (intendedNow != null) {
+                    // 1.0.69 (D69-2а): сверка записанного с намеренным (оба нормализованы одинаково)
+                    SolverEngine.CellState want = new SolverEngine.CellState(d.cellId, 1);
+                    want.layers = copyLayers(intendedNow);
+                    want.normalize();
+                    if (!SolverEngine.layersEqual(cells[d.cellId].layers, want.layers)) {
+                        lastApplyVerifyFailed++;
+                        lastApplyWarns.add("SVERKA verify: cell=" + d.cellId + " want="
+                                + SolverEngine.formatLayersPlain(want.layers) + " got="
+                                + SolverEngine.formatLayersPlain(cells[d.cellId].layers));
+                    }
+                }
                 String afterStr = SolverEngine.formatLayersPlain(cells[d.cellId].layers);
-                subLines.add("• Клетка #" + d.cellId + ": " + beforeStr + " → " + afterStr);
+                if (!beforeStr.equals(afterStr)) lastApplyChanged++;
+                subLines.add("• Клетка #" + d.cellId + ": " + beforeStr + " → " + afterStr + forceNote);
                 applied++;
+            } else if (forceExactSelected) {
+                lastApplyVerifyFailed++; // 1.0.69 (D69-2а): выбранная клетка вне диапазона / не существует
             }
         }
         if (pendingDiffResult.detectedScore >= 0) {
@@ -308,7 +474,8 @@ public final class AppState {
         pendingDiffResult = null;
         scoreMismatchWarning = "";
         stateSeq++;
-        if (stg != null) {
+        if (stg != null && sessionActive) {
+            lastSolveWaits = waits;
             lastPlan = SolverEngine.solveBestPlan(cells, waits, curScore, stg.targetScore, mode, stageNo, false);
         }
         pushCausalHistoryStep(SolverEngine.CausalHistoryStep.fromVision(
@@ -377,30 +544,27 @@ public final class AppState {
         hasPendingNativeUpdate = true;
     }
 
-    public synchronized void updateFromWebJson(Context ctx, String jsonStr) {
+    public void updateFromWebJson(Context ctx, String jsonStr) {
         ensureInitialized(ctx);
         try {
             JSONObject obj = new JSONObject(jsonStr);
-            // Reject delayed/stale WebView background echoes if native overlay state has advanced!
-            long baseSeq = obj.optLong("baseStateSeq", -1L);
-            if (baseSeq >= 0 && baseSeq < stateSeq) {
-                return;
+            // ── Фаза 1 (аудит: solve вне synchronized(AppState)): разбор JSON в локальные объекты без монитора ──
+            final int defStageNo, defScore, defRotation;
+            final String defMode;
+            synchronized (this) {
+                defStageNo = stageNo;
+                defScore = curScore;
+                defRotation = rotationDeg;
+                defMode = mode;
             }
-            if (hasPendingNativeUpdate && !obj.optBoolean("forceUserEdit", false)) {
-                return;
-            }
-            scoreMismatchWarning = "";
-            stateSeq++;
-            int newStage = obj.optInt("stageNo", stageNo);
-            int newScore = Math.max(0, obj.optInt("curScore", curScore));
-            rotationDeg = obj.optInt("rotationDeg", rotationDeg);
-            mode = obj.optString("mode", mode);
+            int newStage = obj.optInt("stageNo", defStageNo);
+            int newScore = Math.max(0, obj.optInt("curScore", defScore));
+            int newRotation = obj.optInt("rotationDeg", defRotation);
+            String newMode = obj.optString("mode", defMode);
 
             Map<Integer, SolverEngine.StageCfg> map = SolverEngine.getStages(ctx);
             SolverEngine.StageCfg stg = map.containsKey(newStage) ? map.get(newStage) : map.get(1);
-            stageNo = stg.stageNo;
-            curScore = newScore;
-            cells = SolverEngine.createStageBoard(stg, curScore);
+            SolverEngine.CellState[] newCells = SolverEngine.createStageBoard(stg, newScore);
 
             JSONObject cellsObj = obj.optJSONObject("cells");
             if (cellsObj != null) {
@@ -413,7 +577,7 @@ public final class AppState {
                     } catch (NumberFormatException nfe) {
                         continue;
                     }
-                    if (cid >= 1 && cid <= SolverEngine.MAX_POS_COUNT && cells[cid] != null && cells[cid].exist == 1) {
+                    if (cid >= 1 && cid <= SolverEngine.MAX_POS_COUNT && newCells[cid] != null && newCells[cid].exist == 1) {
                         // Support BOTH { cellId, layers: [...] } object format from solver.html AND raw [...] array
                         JSONArray arr = cellsObj.optJSONArray(k);
                         if (arr == null) {
@@ -422,22 +586,24 @@ public final class AppState {
                                 arr = cellWrap.optJSONArray("layers");
                             }
                         }
-                        cells[cid].layers.clear();
+                        newCells[cid].layers.clear();
                         if (arr != null) {
                             for (int i = 0; i < arr.length(); i++) {
                                 JSONObject lo = arr.optJSONObject(i);
                                 if (lo != null) {
-                                    cells[cid].layers.add(new SolverEngine.Layer(lo.getInt("colour"), lo.getInt("count")));
+                                    newCells[cid].layers.add(new SolverEngine.Layer(lo.getInt("colour"), lo.getInt("count")));
                                 }
                             }
                         }
-                        cells[cid].normalize();
+                        newCells[cid].normalize();
                     }
                 }
             }
 
+            Map<Integer, List<SolverEngine.Layer>> newWaits = null;
             JSONObject waitsObj = obj.optJSONObject("waits");
             if (waitsObj != null) {
+                newWaits = new HashMap<>();
                 for (int sid = 1; sid <= 3; sid++) {
                     JSONArray arr = waitsObj.optJSONArray(String.valueOf(sid));
                     List<SolverEngine.Layer> list = new ArrayList<>();
@@ -449,39 +615,94 @@ public final class AppState {
                             }
                         }
                     }
-                    waits.put(sid, list);
+                    newWaits.put(sid, list);
                 }
             }
 
-            if (obj.optBoolean("clearPendingDiff", false)) {
-                pendingDiffResult = null;
-            }
+            boolean clearPendingDiff = obj.optBoolean("clearPendingDiff", false);
 
-            // Recompute best plan so floating overlay mini-map & moves stay 1:1 in sync with manual board edits
-            lastPlan = SolverEngine.solveBestPlan(cells, waits, curScore, stg.targetScore, mode, stageNo, justScannedStage);
-
+            SolverEngine.Calibration newCal = null;
             JSONObject calObj = obj.optJSONObject("calibration");
             if (calObj != null && calObj.has("scaleX")) {
-                SolverEngine.Calibration cal = new SolverEngine.Calibration();
-                cal.centerX = calObj.getDouble("centerX");
-                cal.centerY = calObj.getDouble("centerY");
-                cal.scaleX = calObj.getDouble("scaleX");
-                cal.scaleY = calObj.getDouble("scaleY");
-                cal.trayY = calObj.getDouble("trayY");
-                cal.traySpanX = calObj.optDouble("traySpanX", 0.255);
-                userCalibration = cal;
+                newCal = new SolverEngine.Calibration();
+                newCal.centerX = calObj.getDouble("centerX");
+                newCal.centerY = calObj.getDouble("centerY");
+                newCal.scaleX = calObj.getDouble("scaleX");
+                newCal.scaleY = calObj.getDouble("scaleY");
+                newCal.trayY = calObj.getDouble("trayY");
+                newCal.traySpanX = calObj.optDouble("traySpanX", 0.255);
             }
 
+            Map<Integer, int[]> newPalette = null;
             JSONObject palObj = obj.optJSONObject("customPalette");
-            customPalette.clear();
             if (palObj != null) {
+                newPalette = new HashMap<>();
                 Iterator<String> pk = palObj.keys();
                 while (pk.hasNext()) {
                     String k = pk.next();
                     JSONArray rgb = palObj.optJSONArray(k);
                     if (rgb != null && rgb.length() >= 3) {
-                        customPalette.put(Integer.parseInt(k), new int[]{rgb.getInt(0), rgb.getInt(1), rgb.getInt(2)});
+                        newPalette.put(Integer.parseInt(k), new int[]{rgb.getInt(0), rgb.getInt(1), rgb.getInt(2)});
                     }
+                }
+            }
+
+            // ── Фаза 2: проверки устаревания + присвоение состояния под монитором, захват входов solve ──
+            final SolverEngine.CellState[] capturedCells;
+            final Map<Integer, List<SolverEngine.Layer>> capturedWaits;
+            final int curScoreVal, stgTarget, stageNoVal;
+            final String modeVal;
+            final boolean justScannedVal;
+            final long seqAfterIncrement;
+            synchronized (this) {
+                // Reject delayed/stale WebView background echoes if native overlay state has advanced!
+                long baseSeq = obj.optLong("baseStateSeq", -1L);
+                if (baseSeq >= 0 && baseSeq < stateSeq) {
+                    return;
+                }
+                if (hasPendingNativeUpdate && !obj.optBoolean("forceUserEdit", false)) {
+                    return;
+                }
+                scoreMismatchWarning = "";
+                stateSeq++;
+                rotationDeg = newRotation;
+                mode = newMode;
+                stageNo = stg.stageNo;
+                curScore = newScore;
+                cells = newCells;
+                if (newWaits != null) {
+                    waits.clear();
+                    waits.putAll(newWaits);
+                }
+                if (clearPendingDiff) {
+                    pendingDiffResult = null;
+                }
+                if (newCal != null) {
+                    userCalibration = newCal;
+                }
+                customPalette.clear();
+                if (newPalette != null) {
+                    customPalette.putAll(newPalette);
+                }
+                capturedCells = cells;
+                capturedWaits = new HashMap<>(waits);
+                curScoreVal = curScore;
+                stgTarget = stg.targetScore;
+                stageNoVal = stageNo;
+                modeVal = mode;
+                justScannedVal = justScannedStage;
+                seqAfterIncrement = stateSeq;
+            }
+
+            // ── Фаза 3: solve вне монитора ──
+            // Recompute best plan so floating overlay mini-map & moves stay 1:1 in sync with manual board edits
+            SolverEngine.SolvePlan plan = SolverEngine.solveBestPlan(capturedCells, capturedWaits, curScoreVal, stgTarget, modeVal, stageNoVal, justScannedVal);
+
+            // ── Фаза 4: план пишется только если не пришло более свежее редактирование ──
+            synchronized (this) {
+                if (stateSeq == seqAfterIncrement && sessionActive) {
+                    lastSolveWaits = capturedWaits;
+                    lastPlan = plan;
                 }
             }
         } catch (Exception e) {
@@ -489,13 +710,21 @@ public final class AppState {
         }
     }
 
-    public synchronized String solveWebJson(Context ctx, String jsonStr) {
+    public String solveWebJson(Context ctx, String jsonStr) {
         ensureInitialized(ctx);
         try {
             JSONObject obj = new JSONObject(jsonStr);
-            int stgNo = obj.optInt("stageNo", stageNo);
-            int reqScore = Math.max(0, obj.optInt("curScore", curScore));
-            String reqMode = obj.optString("mode", mode);
+            // аудит: дефолты одним коротким снимком монитора; solvePlansToJson — вне synchronized(AppState)
+            final int defStageNo, defScore;
+            final String defMode;
+            synchronized (this) {
+                defStageNo = stageNo;
+                defScore = curScore;
+                defMode = mode;
+            }
+            int stgNo = obj.optInt("stageNo", defStageNo);
+            int reqScore = Math.max(0, obj.optInt("curScore", defScore));
+            String reqMode = obj.optString("mode", defMode);
             int topK = Math.max(1, Math.min(5, obj.optInt("topK", 3)));
 
             Map<Integer, SolverEngine.StageCfg> map = SolverEngine.getStages(ctx);

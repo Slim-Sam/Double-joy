@@ -1,0 +1,40 @@
+name: Бенчмарк SolverEngine (вручную)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Найти android.jar
+        id: sdk
+        run: |
+          ANDROID_JAR=$(find "$ANDROID_HOME/platforms" -name "android.jar" | sort -V | tail -n 1)
+          echo "android_jar=$ANDROID_JAR" >> "$GITHUB_OUTPUT"
+          echo "Using $ANDROID_JAR"
+
+      - name: Скомпилировать и запустить BenchMain
+        run: |
+          mkdir -p /tmp/bench_classes
+          javac -cp "${{ steps.sdk.outputs.android_jar }}" -d /tmp/bench_classes \
+            double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/CalibStackReader.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/HandTransitionsData.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/AppState.java \
+            double_joy_android_apk/BenchMain.java
+          java -cp "/tmp/bench_classes:${{ steps.sdk.outputs.android_jar }}" BenchMain | tee /tmp/bench_output.txt
+          echo "HEAD_SHA=$(git rev-parse HEAD)" | tee -a /tmp/bench_output.txt
+
+      - name: Загрузить артефакт bench_output.txt
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-output
+          path: /tmp/bench_output.txt

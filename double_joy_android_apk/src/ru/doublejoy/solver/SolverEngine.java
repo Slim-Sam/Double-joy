@@ -14,6 +14,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -31,11 +32,12 @@ public final class SolverEngine {
     public static final int ELIMINATE_NUM = 10;
     private static final int[] SERIES_DISPEL = {0, 6, 12, 18, 24, 30, 36};
 
-    public static final String[] SHORT_NAMES_RU = {
+    // Старый набор (gameId=1, thanksgivingday): img_ddl_tuan_01..08 / pic_fkds_tuan1..8
+    public static final String[] LEGACY_SHORT_NAMES_RU = {
             "", "Ягоды", "Клён", "Колос", "Орёл", "Хлеб", "Яблоко", "Жёлудь", "Индейка"
     };
 
-    public static final int[][] DEFAULT_PALETTE_RGB = {
+    public static final int[][] LEGACY_PALETTE_RGB = {
             {0, 0, 0},
             {248, 78, 64},   // 1: Красный (Ягоды)
             {254, 142, 51},  // 2: Оранжевый (Клён)
@@ -47,7 +49,7 @@ public final class SolverEngine {
             {254, 72, 135}   // 8: Розовый (Индейка)
     };
 
-    public static final int[] CHIP_HEX_ARGB = {
+    public static final int[] LEGACY_CHIP_HEX_ARGB = {
             0xFF475569,
             0xFFF84E40,
             0xFFFE8E33,
@@ -58,6 +60,55 @@ public final class SolverEngine {
             0xFFC16BFC,
             0xFFFE4887
     };
+
+    // Новый новогодний набор (gameId=2, newyear_battlepass_7): img_ddl_tuan_yd_01..08
+    // Медианные RGB из cardmaster_atlas_v947 (handover/files/old_vs_new_rgb.json)
+    public static final String[] NEWYEAR_SHORT_NAMES_RU = {
+            "", "Петля", "Play", "Знак", "Молния", "Змейка", "Дв.Play", "Круг", "Крылья"
+    };
+
+    public static final int[][] NEWYEAR_PALETTE_RGB = {
+            {0, 0, 0},
+            {192, 53, 18},   // 1: Тёмно-красный (Петля, tuan_yd_01)
+            {219, 114, 23},  // 2: Оранжевый (Play, tuan_yd_02)
+            {226, 189, 25},  // 3: Жёлтый (Знак, tuan_yd_03)
+            {7, 143, 107},   // 4: Бирюзово-зелёный (Молния, tuan_yd_04)
+            {60, 170, 216},  // 5: Голубой (Змейка, tuan_yd_05)
+            {16, 90, 157},   // 6: Тёмно-синий (Двойной Play, tuan_yd_06)
+            {75, 84, 100},   // 7: Серый (Круг-play, tuan_yd_07)
+            {196, 101, 150}  // 8: Бледно-розовый (Крылья, tuan_yd_08)
+    };
+
+    public static final int[] NEWYEAR_CHIP_HEX_ARGB = {
+            0xFF475569,
+            0xFFC03512,
+            0xFFDB7217,
+            0xFFE2BD19,
+            0xFF078F6B,
+            0xFF3CAAD8,
+            0xFF105A9D,
+            0xFF4B5464,
+            0xFFC46596
+    };
+
+    public static volatile int activeGameId = 2; // 2 = NewYear (актуальная активность)
+
+    public static String[] SHORT_NAMES_RU = NEWYEAR_SHORT_NAMES_RU;
+    public static int[][] DEFAULT_PALETTE_RGB = NEWYEAR_PALETTE_RGB;
+    public static int[] CHIP_HEX_ARGB = NEWYEAR_CHIP_HEX_ARGB;
+
+    public static void setActiveGameId(int gameId) {
+        activeGameId = (gameId == 1) ? 1 : 2;
+        if (activeGameId == 1) {
+            SHORT_NAMES_RU = LEGACY_SHORT_NAMES_RU;
+            DEFAULT_PALETTE_RGB = LEGACY_PALETTE_RGB;
+            CHIP_HEX_ARGB = LEGACY_CHIP_HEX_ARGB;
+        } else {
+            SHORT_NAMES_RU = NEWYEAR_SHORT_NAMES_RU;
+            DEFAULT_PALETTE_RGB = NEWYEAR_PALETTE_RGB;
+            CHIP_HEX_ARGB = NEWYEAR_CHIP_HEX_ARGB;
+        }
+    }
 
     public static final int[][] ADJACENT_IDS = new int[MAX_POS_COUNT + 1][];
     static {
@@ -592,6 +643,93 @@ public final class SolverEngine {
         from.layers.remove(from.layers.size() - 1);
     }
 
+    /** Результат одной пары слияния mergeStr "a_b" (аудит v2.1 / Ф1). */
+    public static class MergePairResult {
+        public int from, to;
+        public boolean applied;
+        public String reason; // заполнено, только если applied == false
+        // F4: диагностика провала — слои src/dst в момент обработки пары (plain), для лога
+        public String srcBefore, dstBefore;
+    }
+
+    /**
+     * Аудит v2.1 (Ф1): применяет пары слияния "a_b" (формат "32_31|10_2": стопка клетки a
+     * переезжает на стопку клетки b) к РАБОЧЕЙ доске (мутирует её). Вызывается ПОСЛЕ кладки
+     * карты (карта уже на cellId), поэтому все случаи серверных слияний применимы:
+     *  - from == cellId — перелив только что положенной стопки на другую клетку (напр. "10_2");
+     *  - to == cellId  — долив стопки доски на только что положенную (напр. "32_31");
+     *  - чистые перестановки стопок доски (оба конца не cellId).
+     * Слияния не меняют счёт: карты уже посчитаны при кладке, стопки только переезжают.
+     * Каждая пара либо применена, либо получает причину отказа — звонящий обязан логировать.
+     */
+    public static List<MergePairResult> applyMergePairs(CellState[] work, String mergeStr) {
+        List<MergePairResult> out = new ArrayList<>();
+        if (work == null || mergeStr == null) return out;
+        String s = mergeStr.trim();
+        if (s.isEmpty()) return out;
+        for (String part : s.split("\\|")) {
+            MergePairResult r = new MergePairResult();
+            out.add(r);
+            try {
+                String[] ab = part.trim().split("_");
+                if (ab.length != 2) { r.reason = "формат пары не a_b"; continue; }
+                r.from = Integer.parseInt(ab[0].trim());
+                r.to = Integer.parseInt(ab[1].trim());
+            } catch (NumberFormatException nfe) { r.reason = "не числа"; continue; }
+            if (r.from < 1 || r.from > MAX_POS_COUNT || r.to < 1 || r.to > MAX_POS_COUNT) { r.reason = "клетка вне доски"; continue; }
+            if (r.from == r.to) { r.reason = "from==to"; continue; }
+            CellState src = work[r.from];
+            CellState dst = work[r.to];
+            r.srcBefore = (src != null) ? formatLayersPlain(src.layers) : "нет клетки";
+            r.dstBefore = (dst != null) ? formatLayersPlain(dst.layers) : "нет клетки";
+            // 1.0.64 (п.1): пара с пустым источником — no-op (пропуск), не reject кладки
+            if (src == null || src.layers.isEmpty()) { r.reason = "srcEmpty"; continue; }
+            if (dst == null || dst.exist != 1) { r.reason = "цель не существует"; continue; }
+            dst.layers.addAll(src.layers);
+            src.layers.clear();
+            dst.normalize();
+            r.applied = true;
+        }
+        return out;
+    }
+
+    /**
+     * M1.1 / F1 / F3: снимает с плана ПЕРВЫЙ шаг, сделанный укладкой руки.
+     * Сначала поиск по slotId (slotId > 0 — исходная позиция руки в трио, см. TrafficState.handSlotBySeq);
+     * если шага с таким slotId нет — fallback: первый шаг с ТОЧНЫМ совпадением cardLayers.
+     * F1: stepNum оставшихся шагов НЕ перенумеровываются (бейдж = исходный номер слота руки);
+     * порядок/цвет в отрисовке считается по индексу в оставшемся списке.
+     * Возвращает true, если шаг снят. План после этого отражает доску после шага — solve не нужен.
+     */
+    public static boolean applyPlacedStepDown(SolvePlan plan, int slotId, List<Layer> cardLayers) {
+        if (plan == null || plan.steps == null || plan.steps.isEmpty()) return false;
+        int removeIdx = -1;
+        if (slotId > 0) {
+            for (int i = 0; i < plan.steps.size(); i++) {
+                StepMove sm = plan.steps.get(i);
+                if (sm != null && sm.slotId == slotId) { removeIdx = i; break; }
+            }
+        }
+        if (removeIdx < 0 && cardLayers != null) {
+            for (int i = 0; i < plan.steps.size(); i++) {
+                StepMove sm = plan.steps.get(i);
+                if (sm != null && layersExactMatch(sm.cardLayers, cardLayers)) { removeIdx = i; break; }
+            }
+        }
+        if (removeIdx < 0) return false;
+        plan.steps.remove(removeIdx);
+        return true;
+    }
+
+    private static boolean layersExactMatch(List<Layer> a, List<Layer> b) {
+        if (a == null || b == null || a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) {
+            Layer la = a.get(i), lb = b.get(i);
+            if (la == null || lb == null || la.colour != lb.colour || la.count != lb.count) return false;
+        }
+        return true;
+    }
+
     public static class SimResult {
         public boolean valid;
         public CellState[] newCells;
@@ -601,6 +739,118 @@ public final class SolverEngine {
         public int totalEliminations;
         public int blocksEliminated;
         public List<Integer> unlockedCells = new ArrayList<>();
+        /** 1.0.66 (п.5): клетки реально применённых пар слияния (from, to) — заполняет COS после applyMergePairs; только диагностика. */
+        public List<Integer> appliedMergeCells = new ArrayList<>();
+    }
+
+    /**
+     * G2(б) / 1.0.59: чистая кладка при непустом mergeStr — карта кладётся без pickPerfectIter
+     * и без повторного прогона simulatePlaceCard. Счёт и исключения считаются после applyMergePairs
+     * через resolveEliminationsOnTouched(...) по реально затронутым dst-клеткам (+ целевая клетка).
+     * Без mergeStr не вызывается (поведение simulatePlaceCard не меняется).
+     */
+    public static SimResult simulatePlaceCardClean(CellState[] board, List<Layer> cardLayers, int targetCid, int curScore) {
+        SimResult res = new SimResult();
+        CellState[] cells = cloneBoard(board);
+        for (int i = 1; i <= MAX_POS_COUNT; i++) {
+            CellState c = cells[i];
+            if (c.exist != 1) continue;
+            if (c.lockScore > 0 && curScore >= c.lockScore) c.lockScore = 0;
+            if (c.lockCardScore > 0 && curScore >= c.lockCardScore) c.lockCardScore = 0;
+        }
+        if (targetCid < 1 || targetCid > MAX_POS_COUNT || cardLayers == null || cardLayers.isEmpty()) {
+            res.newCells = cells;
+            res.finalScore = curScore;
+            return res;
+        }
+        CellState target = cells[targetCid];
+        if (!target.isEmptyPlaceable()) {
+            res.newCells = cells;
+            res.finalScore = curScore;
+            return res;
+        }
+        for (Layer l : cardLayers) target.layers.add(l.copy());
+        target.normalize();
+        res.valid = true;
+        res.newCells = cells;
+        res.finalScore = curScore;
+        res.gainedScore = 0;
+        return res;
+    }
+
+    /**
+     * 1.0.59 (Вариант B): после applyMergePairs разрешает исключения и начисляет счёт/комбо
+     * по затронутым dst-клеткам (+ целевая клетка) в переданном порядке, не запуская
+     * произвольные слияния getSameColorAdj вне серверного mergeStr.
+     */
+    public static void resolveEliminationsOnTouched(
+            CellState[] cells, List<Integer> touchedCellIds, int curScore, SimResult res) {
+        if (cells == null || res == null || touchedCellIds == null || touchedCellIds.isEmpty()) return;
+        int score = curScore;
+        int comboBonus = 0;
+        int comboNum = 0;
+        int playedCombo = 0;
+        int totalElims = 0;
+        int blocksElim = 0;
+        java.util.LinkedHashSet<Integer> order = new java.util.LinkedHashSet<>();
+        for (Integer cid : touchedCellIds) {
+            if (cid != null && cid >= 1 && cid <= MAX_POS_COUNT) order.add(cid);
+        }
+        int safety = 0;
+        while (safety++ < 500) {
+            List<CellState> elimList = new ArrayList<>();
+            for (Integer cid : order) {
+                CellState c = cells[cid];
+                if (c != null && c.exist == 1 && !c.isLocked() && c.topCount() >= ELIMINATE_NUM) {
+                    elimList.add(c);
+                }
+            }
+            if (elimList.isEmpty()) break;
+
+            int waveBase = 0;
+            for (CellState ec : elimList) {
+                int cnt = ec.topCount();
+                ec.layers.remove(ec.layers.size() - 1);
+                waveBase += cnt;
+                blocksElim += cnt;
+                totalElims++;
+                comboNum++;
+            }
+            int waveCombo = 0;
+            int realCombo = comboNum - 1;
+            if (realCombo >= 1) {
+                if (realCombo <= 6) {
+                    int inc = getComboTotal(realCombo) - getComboTotal(playedCombo);
+                    if (inc > 0) waveCombo += inc;
+                    playedCombo = realCombo;
+                } else {
+                    waveCombo += getComboTotal(6);
+                    playedCombo = 6;
+                }
+            }
+            comboBonus += waveCombo;
+            score += waveBase + waveCombo;
+
+            for (int cid = 1; cid <= MAX_POS_COUNT; cid++) {
+                CellState c = cells[cid];
+                if (c == null || c.exist != 1) continue;
+                boolean unl = false;
+                if (c.lockScore > 0 && score >= c.lockScore) {
+                    c.lockScore = 0;
+                    unl = true;
+                }
+                if (c.lockCardScore > 0 && score >= c.lockCardScore) {
+                    c.lockCardScore = 0;
+                    unl = true;
+                }
+                if (unl && !res.unlockedCells.contains(cid)) res.unlockedCells.add(cid);
+            }
+        }
+        res.finalScore = score;
+        res.gainedScore = score - curScore;
+        res.comboBonusScore = comboBonus;
+        res.totalEliminations = totalElims;
+        res.blocksEliminated = blocksElim;
     }
 
     public static SimResult simulatePlaceCard(CellState[] board, List<Layer> cardLayers, int targetCid, int curScore) {
@@ -1456,7 +1706,7 @@ public final class SolverEngine {
         return suite.get(round % suite.size());
     }
 
-    private static double evaluateRolloutLookahead(CellState[] leafCells, int[][] hexDist, double staticEval, int leafScore, int targetScore, String mode, List<List<Layer>> predictedNextHand) {
+    private static double evaluateRolloutLookahead(CellState[] leafCells, int[][] hexDist, double staticEval, int leafScore, int targetScore, String mode, List<List<Layer>>[] predQueue, long deadlineNs) {
         int initEmp = 0;
         for (int cid = 1; cid <= MAX_POS_COUNT; cid++) {
             if (leafCells[cid] != null && leafCells[cid].isEmptyPlaceable()) initEmp++;
@@ -1466,21 +1716,83 @@ public final class SolverEngine {
 
         double prog = (targetScore > 0) ? ((double) leafScore / targetScore) : 0.50;
         List<List<List<Layer>>> suite = (prog < 0.35) ? ROLLOUT_EARLY : (prog < 0.78 ? ROLLOUT_MID : ROLLOUT_LATE);
-        // Точное предсказание следующей руки из логов идёт ПЕРЕД синтетической выборкой:
-        // если переход известен — прокатка играет реальную будущую руку, а не модельную.
-        List<List<List<Layer>>> handsToPlay = new ArrayList<>(suite.size() + 4);
-        if (predictedNextHand != null && predictedNextHand.size() == 3) {
-            // Реальная следующая рука (таблица переходов, ~98% точность) должна
-            // весить больше синтетики: раньше она входила1 раз из17 и взгляд
-            // вперёд фактически решал сьют. Играем её4 раза из20.
-            for (int pw = 0; pw < 4; pw++) handsToPlay.add(predictedNextHand);
+        // Аудит №2 (вариант B): раздельные счётчики predQueue и синтетики — раньше обе суммы делились только на nHands синтетики.
+        int pSteps = 0;
+        int pAlive = 0;
+        double pSum = 0.0;
+
+        // 1. Последовательный rollout по цепочке predictNextHand (очередь[0] -> очередь[1] -> ... до обрыва)
+        if (predQueue != null) {
+            CellState[] qcb = leafCells;
+            int qcs = leafScore;
+            for (int qi = 0; qi < predQueue.length; qi++) {
+                if (System.nanoTime() >= deadlineNs) break; // аудит: бюджет внутри rollout
+                List<List<Layer>> qh = predQueue[qi];
+                if (qh == null || qh.size() != 3) break;
+                if (targetScore > 0 && qcs >= targetScore) {
+                    pSteps++;
+                    pAlive++;
+                    pSum += 2200.0;
+                    break;
+                }
+                boolean[] used = new boolean[3];
+                boolean ok = true;
+                for (int st = 0; st < 3; st++) {
+                    if (targetScore > 0 && qcs >= targetScore) break;
+                    int bSi = -1;
+                    SimResult bSim = null;
+                    double bVal = -1e18;
+                    for (int si = 0; si < 3; si++) {
+                        if (used[si]) continue;
+                        List<Layer> card = qh.get(si);
+                        for (int cid = 1; cid <= MAX_POS_COUNT; cid++) {
+                            if (!qcb[cid].isEmptyPlaceable()) continue;
+                            SimResult sm = simulatePlaceCard(qcb, card, cid, qcs);
+                            if (!sm.valid) continue;
+                            double v = evaluateBoard(sm.newCells, hexDist, sm.finalScore, qcs, targetScore, st + 1, 3, sm.unlockedCells.size(), sm.comboBonusScore, mode);
+                            if (v > bVal) {
+                                bVal = v;
+                                bSi = si;
+                                bSim = sm;
+                            }
+                        }
+                    }
+                    if (bSim == null) { ok = false; break; }
+                    used[bSi] = true;
+                    qcb = bSim.newCells;
+                    qcs = bSim.finalScore;
+                }
+                if (!ok) {
+                    // аудит: недоведённая рука очереди считается проваленной (как в синтетике), pAlive не инкрементируется
+                    pSteps++;
+                    pSum -= 1200.0;
+                    break;
+                }
+                pSteps++;
+                pAlive++;
+                boolean wonQ = targetScore > 0 && qcs >= targetScore;
+                if (wonQ) {
+                    pSum += 2200.0;
+                    break; // аудит: победа — не пересчитывать следующей итерацией через win-at-start
+                } else {
+                    double evEndQ = evaluateBoard(qcb, hexDist, qcs, leafScore, targetScore, 3, 3, 0, 0, mode) * 0.42;
+                    pSum += Math.max(-900.0, Math.min(2800.0, evEndQ));
+                }
+            }
         }
-        handsToPlay.addAll(suite);
+
+        // 2. Синтетические стратифицированные руки — добивка хвоста
+        List<List<List<Layer>>> handsToPlay = suite;
         int nHands = handsToPlay.size();
-        int aliveCnt = 0;
-        double rSum = 0.0;
+        int sAlive = 0;
+        double sSum = 0.0;
 
         for (int h = 0; h < nHands; h++) {
+            if (System.nanoTime() >= deadlineNs) {
+                // аудит: неоценённые руки считаем проваленными — неоценённая нода не получает преимущество
+                for (int hf = h; hf < nHands; hf++) sSum -= 1200.0;
+                break;
+            }
             List<List<Layer>> rh = handsToPlay.get(h);
             CellState[] cb = leafCells;
             int cs = leafScore;
@@ -1523,19 +1835,25 @@ public final class SolverEngine {
                 if (cb[cid].isEmptyPlaceable()) empEnd++;
             }
             if (won || (ok && empEnd > 0)) {
-                aliveCnt++;
+                sAlive++;
                 if (won) {
-                    rSum += 2200.0;
+                    sSum += 2200.0;
                 } else {
                     double evEnd = evaluateBoard(cb, hexDist, cs, leafScore, targetScore, 3, 3, 0, 0, mode) * 0.42;
-                    rSum += Math.max(-900.0, Math.min(2800.0, evEnd));
+                    sSum += Math.max(-900.0, Math.min(2800.0, evEnd));
                 }
             } else {
-                rSum -= 1200.0;
+                sSum -= 1200.0;
             }
         }
 
-        return staticEval * 0.48 + (rSum / nHands) + ((double) aliveCnt / nHands) * 1400.0;
+        if (pSteps == 0) {
+            return staticEval * 0.48 + (sSum / nHands) + ((double) sAlive / nHands) * 1400.0;
+        }
+        double w = (double) pSteps / (pSteps + nHands);
+        return staticEval * 0.48
+                + (w * (pSum / pSteps) + (1 - w) * (sSum / nHands))
+                + (w * ((double) pAlive / pSteps) + (1 - w) * ((double) sAlive / nHands)) * 1400.0;
     }
 
     private static String boardSig(CellState[] cells, int score) {
@@ -1577,7 +1895,18 @@ public final class SolverEngine {
             CellState[] baseBoard, Map<Integer, List<Layer>> waits, int curScore, int targetScore,
             String mode, int stageNo, boolean isFreshStageScan
     ) {
-        List<SolvePlan> plans = solveTopPlans(baseBoard, waits, curScore, targetScore, mode, 1, stageNo, isFreshStageScan);
+        return solveBestPlan(baseBoard, waits, curScore, targetScore, mode, stageNo, isFreshStageScan, null);
+    }
+
+    /**
+     * solveBestPlan с очередью реальных будущих рук из трафика (f11 futureGroups).
+     * trafficFutureQueue[i] — i-я будущая рука (3 стопки слоёв); null/пусто — табличный предиктор.
+     */
+    public static SolvePlan solveBestPlan(
+            CellState[] baseBoard, Map<Integer, List<Layer>> waits, int curScore, int targetScore,
+            String mode, int stageNo, boolean isFreshStageScan, List<List<Layer>>[] trafficFutureQueue
+    ) {
+        List<SolvePlan> plans = solveTopPlans(baseBoard, waits, curScore, targetScore, mode, 1, stageNo, isFreshStageScan, trafficFutureQueue);
         return (plans == null || plans.isEmpty()) ? null : plans.get(0);
     }
 
@@ -1585,10 +1914,103 @@ public final class SolverEngine {
         return solveTopPlans(baseBoard, waits, curScore, targetScore, mode, topK, 7, false);
     }
 
+    // --- Telemetry from last solveTopPlans call (bench & diagnostics) ---
+    public static volatile long sLastNodesEvaluated = 0;
+    public static volatile long sLastDedupSkipped = 0;
+    public static volatile long sLastSearchMs = 0;
+    public static volatile long sLastBudgetMs = 0;
+    public static volatile boolean sLastTimedOut = false;
+    public static volatile int sLastPredChainLen = 0;
+    public static volatile int sLastPredBreakIdx = -1;
+
+    public static long getSearchBudgetMs(String mode) {
+        if ("fast".equals(mode)) return 250L;
+        if ("survival".equals(mode)) return 900L;
+        if ("deep".equals(mode)) return 1400L;
+        return 600L;
+    }
+
+    /**
+     * Build a deterministic queue of >= depth next hands by chaining predictNextHand().
+     * Records sLastPredChainLen and sLastPredBreakIdx; tail after break is null so callers
+     * know exactly where the predictor chain ended.
+     */
+    static List<List<Layer>>[] buildPredictorQueue(
+            int stageNo, List<List<Layer>> firstPred, int depth, int score, String seedSig
+    ) {
+        return buildPredictorQueue(stageNo, firstPred, depth, score, seedSig, null);
+    }
+
+    /**
+     * buildPredictorQueue с очередью реальных будущих рук из трафика (f11 futureGroups).
+     * Реальные руки идут первыми (trafficFutureQueue[i] — i-я будущая рука, 3 стопки);
+     * хвост добивается табличной цепочкой predictNextHand от последней известной руки.
+     * trafficFutureQueue null/пусто — прежнее поведение (чистая табличная цепочка).
+     */
+    static List<List<Layer>>[] buildPredictorQueue(
+            int stageNo, List<List<Layer>> firstPred, int depth, int score, String seedSig,
+            List<List<Layer>>[] trafficFutureQueue
+    ) {
+        @SuppressWarnings("unchecked")
+        List<List<Layer>>[] queue = new List[Math.max(1, depth)];
+        int chainLen = 0;
+        int breakIdx = -1;
+        List<List<Layer>> cur = firstPred;
+        for (int i = 0; i < queue.length; i++) {
+            // Реальная будущая рука из трафика имеет приоритет над табличным прогнозом
+            if (trafficFutureQueue != null && i < trafficFutureQueue.length
+                    && trafficFutureQueue[i] != null && trafficFutureQueue[i].size() == 3) {
+                cur = trafficFutureQueue[i];
+            }
+            if (cur == null || cur.isEmpty()) {
+                if (breakIdx < 0) breakIdx = i;
+                break;
+            }
+            queue[i] = cur;
+            chainLen++;
+            if (i + 1 >= queue.length) break;
+            List<HandItem> items = new ArrayList<>(cur.size());
+            for (int si = 0; si < cur.size(); si++) {
+                List<Layer> ls = cur.get(si);
+                if (ls == null || ls.isEmpty()) continue;
+                HandItem hi = new HandItem();
+                hi.slotId = si + 1;
+                hi.layers = ls;
+                StringBuilder sg = new StringBuilder();
+                for (Layer l : ls) sg.append(l.colour).append('_').append(l.count).append('|');
+                hi.sig = sg.toString();
+                items.add(hi);
+            }
+            cur = items.isEmpty() ? null : predictNextHand(stageNo, items);
+        }
+        sLastPredChainLen = chainLen;
+        sLastPredBreakIdx = breakIdx;
+        return queue;
+    }
+
     public static List<SolvePlan> solveTopPlans(
             CellState[] baseBoard, Map<Integer, List<Layer>> waits, int curScore, int targetScore,
             String mode, int topK, int stageNo, boolean isFreshStageScan
     ) {
+        return solveTopPlans(baseBoard, waits, curScore, targetScore, mode, topK, stageNo, isFreshStageScan, null);
+    }
+
+    /**
+     * solveTopPlans с очередью реальных будущих рук из трафика (f11 futureGroups).
+     * trafficFutureQueue[i] — i-я будущая рука (3 стопки слоёв); null/пусто — табличный предиктор.
+     */
+    public static List<SolvePlan> solveTopPlans(
+            CellState[] baseBoard, Map<Integer, List<Layer>> waits, int curScore, int targetScore,
+            String mode, int topK, int stageNo, boolean isFreshStageScan, List<List<Layer>>[] trafficFutureQueue
+    ) {
+        long searchStartNs = System.nanoTime();
+        long budgetMs = getSearchBudgetMs(mode);
+        long deadlineNs = searchStartNs + budgetMs * 1_000_000L;
+        long nodesEvaluated = 0;
+        long dedupSkipped = 0;
+        boolean timedOut = false;
+        sLastBudgetMs = budgetMs;
+        sLastTimedOut = false;
         CellState[] rootCells = cloneBoard(baseBoard);
         int initialEmpty = 0;
         for (int i = 1; i <= MAX_POS_COUNT; i++) {
@@ -1651,10 +2073,19 @@ public final class SolverEngine {
         List<Node> beam = new ArrayList<>();
         beam.add(root);
         List<Node> finished = new ArrayList<>();
+        Map<String, Node> globalVisited = new HashMap<>();
 
         for (int step = 0; step < totalCards; step++) {
+            if (System.nanoTime() >= deadlineNs) {
+                timedOut = true;
+                break;
+            }
             Map<String, Node> seen = new HashMap<>();
             for (Node node : beam) {
+                if (System.nanoTime() >= deadlineNs) {
+                    timedOut = true;
+                    break;
+                }
                 if (node.isWin || node.isDead || node.rem.length == 0) {
                     finished.add(node);
                     continue;
@@ -1666,6 +2097,7 @@ public final class SolverEngine {
                 if (placeable.isEmpty()) {
                     node.isDead = true;
                     node.eval = evaluateBoard(node.cells, hexDist, node.score, curScore, targetScore, node.moves.length, totalCards, node.unlocked, node.comboSum, mode);
+                    nodesEvaluated++;
                     finished.add(node);
                     continue;
                 }
@@ -1690,6 +2122,7 @@ public final class SolverEngine {
                         boolean won = targetScore > 0 && sim.finalScore >= targetScore;
 
                         double ev = evaluateBoard(sim.newCells, hexDist, sim.finalScore, curScore, targetScore, nm.length, totalCards, unl, cmb, mode);
+                        nodesEvaluated++;
 
                         Node child = new Node();
                         child.cells = sim.newCells;
@@ -1708,12 +2141,19 @@ public final class SolverEngine {
                             for (int i = 0; i < nextRem.length; i++) rs[i] = validHand.get(nextRem[i]).sig;
                             Arrays.sort(rs);
                             String sig = Arrays.toString(rs) + "||" + boardSig(sim.newCells, sim.finalScore);
+                            Node gPrev = globalVisited.get(sig);
+                            if (gPrev != null && child.eval <= gPrev.eval) {
+                                dedupSkipped++;
+                                continue;
+                            }
+                            globalVisited.put(sig, child);
                             Node prev = seen.get(sig);
                             if (prev == null || child.eval > prev.eval) seen.put(sig, child);
                         }
                     }
                 }
             }
+            if (timedOut) break;
             if (!seen.isEmpty()) {
                 List<Node> next = new ArrayList<>(seen.values());
                 Collections.sort(next, (a, b) -> Double.compare(b.eval, a.eval));
@@ -1740,6 +2180,12 @@ public final class SolverEngine {
 
         // Точное предсказание следующей руки (таблица из логов) для look-ahead прокатки
         List<List<Layer>> predNextHand = predictNextHand(stageNo, validHand);
+        // Реальная следующая рука из трафика (f11 futureGroups) — точнее таблицы: берём её как есть
+        if (trafficFutureQueue != null && trafficFutureQueue.length > 0
+                && trafficFutureQueue[0] != null && trafficFutureQueue[0].size() == 3) {
+            predNextHand = trafficFutureQueue[0];
+            sNextCallNear = false; // реальная рука — точный прогноз, не «по похожей»
+        }
         // Сверка прогноза: при СМЕНЕ руки сравниваем прошлое предсказание с новой рукой
         synchronized (SolverEngine.class) {
             String curSig = slotsSig(handToSlots(validHand));
@@ -1760,7 +2206,13 @@ public final class SolverEngine {
             if (curSig != null) sPrevHandSig = curSig;
         }
 
-        if (!finalists.get(0).isWin && rolloutLimit > 0) {
+        // Build deterministic predictor queue (depth >= 6): реальные руки трафика + predictNextHand chain
+        String seedHandSig = slotsSig(handToSlots(validHand));
+        // аудит v2: серверные руки не режутся никогда — глубина покрывает всю пачку f11 (и не меньше 6)
+        int predDepth = Math.max(6, trafficFutureQueue != null ? trafficFutureQueue.length : 0);
+        List<List<Layer>>[] predQueue = buildPredictorQueue(stageNo, predNextHand, predDepth, curScore, seedHandSig != null ? seedHandSig : "", trafficFutureQueue);
+
+        if (!finalists.get(0).isWin && rolloutLimit > 0 && !timedOut) {
             List<Node> rolloutPool = new ArrayList<>(rolloutLimit);
             List<Node> remainingPool = new ArrayList<>(finalists.size());
             for (Node fn : finalists) {
@@ -1777,16 +2229,28 @@ public final class SolverEngine {
                 remainingPool.add(fn);
             }
             if (rolloutPool.size() >= 2) {
+                int evaluated = 0;
                 for (Node fn : rolloutPool) {
-                    fn.eval = evaluateRolloutLookahead(fn.cells, hexDist, fn.eval, fn.score, targetScore, mode, predNextHand);
+                    if (System.nanoTime() >= deadlineNs) {
+                        timedOut = true;
+                        break;
+                    }
+                    fn.eval = evaluateRolloutLookahead(fn.cells, hexDist, fn.eval, fn.score, targetScore, mode, predQueue, deadlineNs);
+                    evaluated++;
+                    if (System.nanoTime() >= deadlineNs) timedOut = true; // аудит: хвост бюджета уже сожжён rollout'ом
                 }
                 // CRITICAL: Re-rank rolloutPool strictly among rollout-evaluated candidates so unscaled rank-#15+ nodes never hijack #1!
-                Collections.sort(rolloutPool, (a, b) -> Double.compare(b.eval, a.eval));
+                Collections.sort(rolloutPool.subList(0, evaluated), (a, b) -> Double.compare(b.eval, a.eval));
                 finalists.clear();
                 finalists.addAll(rolloutPool);
                 finalists.addAll(remainingPool);
             }
         }
+
+        sLastNodesEvaluated = nodesEvaluated;
+        sLastDedupSkipped = dedupSkipped;
+        sLastSearchMs = (System.nanoTime() - searchStartNs) / 1_000_000L;
+        sLastTimedOut = timedOut;
 
         int outCount = Math.min(Math.max(1, topK), finalists.size());
         List<SolvePlan> outPlans = new ArrayList<>(outCount);
@@ -2275,7 +2739,37 @@ public final class SolverEngine {
         public float[] measuredHeightSlices = new float[MAX_POS_COUNT + 1];
         public int[][] cellThumbRgb = new int[MAX_POS_COUNT + 1][];
         public boolean[] popupCovered = new boolean[MAX_POS_COUNT + 1];
+        // 1.0.71 (D71-4): центр клетки по Y и масштаб (проверка баннера), ненадёжные клетки
+        public double[] cellCentreY = new double[MAX_POS_COUNT + 1];
+        public double cellScPx = 0.0;
+        public boolean[] unreliableCell = new boolean[MAX_POS_COUNT + 1];
+        public int[] bannerBand = null; // 1.0.71 D71-4: полоса тоста на кадре (null — нет)
+        public boolean isUnstableRedVignette = false;
         public JSONObject webCompatibleJson;
+    }
+
+    /** Mean (R - max(G,B)) across left/right screen borders. Red warning vignette scores >> +25; normal frames score < 0. */
+    public static double borderRedDominance(int[] px, int w, int h) {
+        if (px == null || w < 4 || h < 4) return 0.0;
+        int band = Math.max(2, w / 30);
+        double sum = 0;
+        long cnt = 0;
+        for (int y = 0; y < h; y += 2) {
+            int row = y * w;
+            for (int x = 0; x < band; x++) {
+                int c = px[row + x];
+                int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                sum += (r - Math.max(g, b));
+                cnt++;
+            }
+            for (int x = w - band; x < w; x++) {
+                int c = px[row + x];
+                int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                sum += (r - Math.max(g, b));
+                cnt++;
+            }
+        }
+        return cnt > 0 ? sum / cnt : 0.0;
     }
 
     private static final int[][] CHIP_CAP_RGB = {
@@ -2358,15 +2852,57 @@ public final class SolverEngine {
         return cp.get(idx);
     }
 
+    private static void buildColorPrototypes(
+            Map<Integer, int[]> customPalette,
+            int[][] capProto, int[][] sideProto, double[] hueProto
+    ) {
+        for (int c = 1; c <= 8; c++) {
+            int[] ov = customPalette != null ? customPalette.get(c) : null;
+            if (ov != null) {
+                capProto[c] = new int[]{ov[0], ov[1], ov[2]};
+                sideProto[c] = new int[]{(int) (ov[0] * 0.74), (int) (ov[1] * 0.70), (int) (ov[2] * 0.74)};
+                hueProto[c] = rgbToHsvOpenCv(ov[0], ov[1], ov[2])[0];
+            } else if (activeGameId == 2) {
+                int[] ny = NEWYEAR_PALETTE_RGB[c];
+                capProto[c] = new int[]{ny[0], ny[1], ny[2]};
+                sideProto[c] = new int[]{(int) (ny[0] * 0.74), (int) (ny[1] * 0.70), (int) (ny[2] * 0.74)};
+                hueProto[c] = rgbToHsvOpenCv(ny[0], ny[1], ny[2])[0];
+            } else {
+                capProto[c] = CHIP_CAP_RGB[c];
+                sideProto[c] = CHIP_SIDE_RGB[c];
+                hueProto[c] = CHIP_PROTO_HUE[c];
+            }
+        }
+    }
+
     private static int classifySinglePixel(
             int r, int g, int b,
             int[][] capProto, int[][] sideProto, double[] hueProto, boolean capMode
     ) {
         int[] hsv = rgbToHsvOpenCv(r, g, b);
+        // Для новогодней палитры (gameId==2) цвет #7 — серый (75,84,100), S≈64.
+        // Проверяем близость к серому прототипу ДО отсечки hsv[1] < 65, без условия по S и без hue-терма.
+        if (activeGameId == 2 && hsv[2] >= (capMode ? 65 : 70)) {
+            double dCap7 = Math.sqrt(
+                    Math.pow(r - capProto[7][0], 2) +
+                    Math.pow(g - capProto[7][1], 2) +
+                    Math.pow(b - capProto[7][2], 2)
+            );
+            double dSide7 = Math.sqrt(
+                    Math.pow(r - sideProto[7][0], 2) +
+                    Math.pow(g - sideProto[7][1], 2) +
+                    Math.pow(b - sideProto[7][2], 2)
+            );
+            double rgbD7 = capMode ? dCap7 : Math.min(dSide7, 0.85 * dCap7 + 12.0);
+            if (rgbD7 <= (capMode ? 28.0 : 26.0)) {
+                return 7;
+            }
+        }
         if (hsv[1] < 65 || hsv[2] < (capMode ? 65 : 98)) return 0;
         int bestCid = 1;
         double bestLoss = 1e18;
         for (int cid = 1; cid <= 8; cid++) {
+            if (activeGameId == 2 && cid == 7) continue;
             double dCap = Math.sqrt(
                     Math.pow(r - capProto[cid][0], 2) +
                     Math.pow(g - capProto[cid][1], 2) +
@@ -2663,12 +3199,24 @@ public final class SolverEngine {
     }
 
     // ===================== ДЕТЕКТОР ПАНЕЛИ БУСТЕРОВ =====================
-    /** Панель бустеров внизу экрана: [🔨][✚][🔄] с красными бейджами-счётчиками.
+    /**
+     * F9: пиксель светлого глифа на верхней грани стопки (молния/знак/круг — почти белые,
+     * S<0.42 и V>=0.90). Такие пиксели не участвуют в классификации верхнего цвета:
+     * на кадре 103508/008 они давали Змейку/Крылья вместо Молнии/Петли. Насыщенные цвета
+     * граней (в т.ч. розовые Крылья, S≈0.48) не отсекаются.
+     */
+    static boolean isCapGlyphPixel(int sCv, int vCv) {
+        return sCv < 107 && vCv >= 230;
+    }
+
+    /** Панель бустеров внизу экрана: [🔨][✚][🔄] с красными бейджами-счётчиками (полоса поиска 0.80..0.995H, F8).
      *  @return {hammer, move, refresh} либо {-1,-1,-1}, если панель не видна. */
     static int[] detectBoosters(int[] px, int W, int H, int[] hsvH, int[] hsvS, int[] hsvV) {
         int[] res = {-1, -1, -1};
         if (W < 160 || H < 240) return res;
-        int y0 = (int) (0.855 * H), y1 = Math.min(H - 1, (int) (0.995 * H));
+        // F8: красные бейджи висят над кнопками (у верхних углов), на кадре 640x1387 они на 0.815..0.836H,
+        // кнопки — 0.826..0.885H. Полоса 0.80..0.995H ловит и бейджи, и кнопки.
+        int y0 = (int) (0.80 * H), y1 = Math.min(H - 1, (int) (0.995 * H));
         if (y1 - y0 < 14) return res;
         int spanY = y1 - y0 + 1;
         int[] colBtn = new int[W];
@@ -2688,6 +3236,11 @@ public final class SolverEngine {
         List<int[]> btnRuns = new ArrayList<>(), redRuns = new ArrayList<>();
         collectRuns(colBtn, spanY, 0.16, btnRuns);
         collectRuns(colRed, spanY, 0.07, redRuns);
+        // F8: иконка кнопки и цифра бейджа делят колонку на куски (зазоры ~13 px внутри кнопки,
+        // ~43 px между кнопками) — куски с зазором <= 0.05W склеиваем в один ран
+        int runGap = Math.max(6, (int) (0.05 * W));
+        btnRuns = mergeRunsByGap(btnRuns, runGap);
+        redRuns = mergeRunsByGap(redRuns, runGap);
         if (btnRuns.size() < 3 || redRuns.isEmpty()) return res;
         // три ЛЕВЫЕ кнопки (hammer, move, refresh) — отбраковка узких
         btnRuns.sort((x, y) -> Integer.compare(x[0], y[0]));
@@ -2713,18 +3266,25 @@ public final class SolverEngine {
             if (badge == null) continue;
             // bbox бейджа по y внутри x-диапазона
             int bx0 = Math.max(0, badge[0] - 2), bx1 = Math.min(W - 1, badge[1] + 2);
-            int by0 = Integer.MAX_VALUE, by1 = -1;
+            // F8: высота бейджа — непрерывный участок красных строк, начиная с первой плотной;
+            // иначе внутрь попадают красные края кнопки и белая иконка кнопки
+            int by0 = -1, by1 = -1;
             for (int y = y0; y <= y1; y++) {
+                int redCnt = 0;
                 for (int x = bx0; x <= bx1; x++) {
                     int i = y * W + x;
                     int r = (px[i] >> 16) & 0xFF, g = (px[i] >> 8) & 0xFF, b = px[i] & 0xFF;
-                    if (r >= 160 && g <= 95 && b <= 95 && (r - g) >= 90) {
-                        if (y < by0) by0 = y;
-                        if (y > by1) by1 = y;
-                    }
+                    if (r >= 160 && g <= 95 && b <= 95 && (r - g) >= 90) redCnt++;
+                }
+                if (by0 < 0) {
+                    if (redCnt >= 3) { by0 = y; by1 = y; }
+                } else if (redCnt >= 2) {
+                    by1 = y;
+                } else {
+                    break;
                 }
             }
-            if (by1 < by0 || by1 - by0 < 5) continue;
+            if (by0 < 0 || by1 < by0 || by1 - by0 < 5) continue;
             // цифры бейджа: белые пиксели внутри
             int rw = bx1 - bx0 + 1, rh = by1 - by0 + 1;
             byte[] wMask = new byte[rw * rh];
@@ -2763,6 +3323,88 @@ public final class SolverEngine {
         }
         // панель считается распознанной, только если найдены все3 кнопки и хотя бы один бейдж
         if (out[0] < 0 && out[1] < 0 && out[2] < 0) return res;
+        return out;
+    }
+
+    /** Диагностика руки (только харнесс): печатает геометрию слотов и классы срезов. */
+    public static boolean TRAY_DEBUG = false;
+    /** 1.0.71 (D71-2): колонка руки применяется только при true. Сейчас теневой режим: в TRAY_DBG пишется TRAY_COL, результат — старые срезы. */
+    static final boolean HAND_COLUMN_APPLY = true;
+
+    /** F9b: bgPurple фона (как в маске чипов, см. строку с bgPurple); только для трея руки. */
+    static boolean isTrayBgPurple(int hc, int sc, int vc) {
+        return hc >= 120 && hc <= 140 && sc >= 55 && sc < 150 && vc >= 135 && vc <= 215;
+    }
+
+    /**
+     * F9b: маска трея = chipMask без фона, только в полосе рук [y0,y1).
+     * Сама chipMask (пороги масок) не меняется: фон фиолетового пола
+     * в тёплой теме проходит chipMask (hc>=32) и давал фантомную фишку на пустом слоте.
+     */
+    static byte[] buildTrayChipMask(byte[] chipMask, int[] hsvH, int[] hsvS, int[] hsvV, int W, int y0, int y1) {
+        byte[] t = chipMask.clone();
+        for (int y = Math.max(0, y0); y < y1; y++) {
+            for (int x = 0; x < W; x++) {
+                int i = y * W + x;
+                if (t[i] != 0 && isTrayBgPurple(hsvH[i], hsvS[i], hsvV[i])) t[i] = 0;
+            }
+        }
+        return t;
+    }
+
+    /** F9b: доля фоновых пикселей в окне верхней грани слота (пусто, если больше порога). */
+    static double trayBgFraction(int[] hsvH, int[] hsvS, int[] hsvV, int W, int H, int x0, int x1, int y0, int y1) {
+        int n = 0, bg = 0;
+        for (int y = Math.max(0, y0); y < Math.min(H, y1); y++) {
+            for (int x = Math.max(0, x0); x < Math.min(W, x1); x++) {
+                int i = y * W + x;
+                n++;
+                if (isTrayBgPurple(hsvH[i], hsvS[i], hsvV[i])) bg++;
+            }
+        }
+        return n == 0 ? 1.0 : (double) bg / n;
+    }
+
+    /** F9b: порог фона в окне верхней грани; выше — слот пуст. */
+    static final double TRAY_BG_EMPTY_FRAC = 0.35;
+
+    /**
+     * F10: слои клетки, известной серверу, при утверждении сверки.
+     *  - вижн пуст, сервер занят — занятость и слои сервера сохраняются;
+     *  - сервер пуст, вижн занят — берём вижн целиком (сервер ничего не знает о клетке);
+     *  - оба заняты — слои сервера сохраняются, меняется только цвет верхнего слоя (счётчик сервера).
+     */
+    public static List<Layer> mergeVisionIntoServerCell(List<Layer> server, List<Layer> vision) {
+        boolean sEmpty = server == null || server.isEmpty();
+        boolean vEmpty = vision == null || vision.isEmpty();
+        List<Layer> out = new ArrayList<>();
+        if (vEmpty) {
+            if (!sEmpty) for (Layer l : server) out.add(l.copy());
+            return out;
+        }
+        if (sEmpty) {
+            for (Layer l : vision) out.add(l.copy());
+            return out;
+        }
+        for (Layer l : server) out.add(l.copy());
+        Layer vTop = vision.get(vision.size() - 1);
+        Layer sTop = out.get(out.size() - 1);
+        if (vTop != null && vTop.colour >= 1) sTop.colour = vTop.colour;
+        return out;
+    }
+
+    /** F8: склейка ranов [a,b], между которыми зазор <= maxGap. */
+    private static List<int[]> mergeRunsByGap(List<int[]> runs, int maxGap) {
+        List<int[]> sorted = new ArrayList<>(runs);
+        sorted.sort((x, y) -> Integer.compare(x[0], y[0]));
+        List<int[]> out = new ArrayList<>();
+        for (int[] rn : sorted) {
+            if (!out.isEmpty() && rn[0] - out.get(out.size() - 1)[1] - 1 <= maxGap) {
+                out.get(out.size() - 1)[1] = Math.max(out.get(out.size() - 1)[1], rn[1]);
+            } else {
+                out.add(new int[]{rn[0], rn[1]});
+            }
+        }
         return out;
     }
 
@@ -3216,7 +3858,8 @@ public final class SolverEngine {
         }
 
         double sc = 0.160 * W;
-        return new double[]{0.5 * W, 0.424 * H, sc, sc * 0.8695};
+        // аудит v2: деградировавший fallback выравнен по тренду сетки (0.461), не 0.424
+        return new double[]{0.5 * W, 0.461 * H, sc, sc * 0.8695};
     }
 
     private static void fillPolygonMask(byte[] mask, int W, int H, double[][] pts) {
@@ -3507,6 +4150,7 @@ public final class SolverEngine {
         }
 
         VisionOutput out = new VisionOutput();
+        out.bannerBand = detectBannerBand(px, W, H); // 1.0.71 D71-4 п.2: баннер → рука не перезаписывает waits
         int[] hdr = detectHeaderStageAndScore(px, W, H, hsvS, hsvV, allStages);
         out.detectedStageNo = hdr[0];
         out.detectedScore = hdr[1];
@@ -3519,18 +4163,7 @@ public final class SolverEngine {
         int[][] capProto = new int[9][3];
         int[][] sideProto = new int[9][3];
         double[] hueProto = new double[9];
-        for (int c = 1; c <= 8; c++) {
-            int[] ov = customPalette != null ? customPalette.get(c) : null;
-            if (ov != null) {
-                capProto[c] = new int[]{ov[0], ov[1], ov[2]};
-                sideProto[c] = new int[]{(int) (ov[0] * 0.74), (int) (ov[1] * 0.70), (int) (ov[2] * 0.74)};
-                hueProto[c] = rgbToHsvOpenCv(ov[0], ov[1], ov[2])[0];
-            } else {
-                capProto[c] = CHIP_CAP_RGB[c];
-                sideProto[c] = CHIP_SIDE_RGB[c];
-                hueProto[c] = CHIP_PROTO_HUE[c];
-            }
-        }
+        buildColorPrototypes(customPalette, capProto, sideProto, hueProto);
 
         // 1. Find upper clean background valley between board bottom and top of 3 hand stacks
         int xl0 = (int) (0.17 * W), xr0 = (int) (0.83 * W);
@@ -3582,6 +4215,8 @@ public final class SolverEngine {
         int handY1 = foundValleyY > 0 ? foundValleyY : Math.min(gameBotY - 2, gameTopY + (int) Math.round(0.865 * gameH));
 
         double traySpanPx = (isWarmTheme ? 0.214 : 0.255) * W;
+        handY1 = Math.min(handY1, handY0 + (int) Math.round(0.13 * H));
+        byte[] trayChip = buildTrayChipMask(chipMask, hsvH, hsvS, hsvV, W, handY0, handY1);
         double[] slotNomXs = {0.5 * W - traySpanPx, 0.5 * W, 0.5 * W + traySpanPx};
         boolean[] slotAct = new boolean[3];
         double[] slotSx = {slotNomXs[0], slotNomXs[1], slotNomXs[2]};
@@ -3592,7 +4227,7 @@ public final class SolverEngine {
 
         // Segment horizontal X-columns in [handY0 .. handY1] with full support for 1, 2, or 3 centered/shifted stacks
         boolean[] anySegFoundBox = new boolean[1];
-        int[][] slotWin = segmentAndAssignHandTraySlots(chipMask, W, handY0, handY1, traySpanPx, slotNomXs, anySegFoundBox);
+        int[][] slotWin = segmentAndAssignHandTraySlots(trayChip, W, handY0, handY1, traySpanPx, slotNomXs, anySegFoundBox);
 
         for (int i = 0; i < 3; i++) {
             int xl, xr;
@@ -3614,7 +4249,7 @@ public final class SolverEngine {
                 int rowCnt = 0;
                 int rMinX = W, rMaxX = -1;
                 for (int x = xl; x < xr; x++) {
-                    if (chipMask[y * W + x] != 0) {
+                    if (trayChip[y * W + x] != 0) {
                         pixCnt++;
                         rowCnt++;
                         if (x < rMinX) rMinX = x;
@@ -3637,10 +4272,11 @@ public final class SolverEngine {
             List<Integer> actR = new ArrayList<>();
             for (int y = handY0; y < handY1; y++) {
                 int cnt = 0;
-                for (int x = fcL; x < fcR; x++) if (chipMask[y * W + x] != 0) cnt++;
+                for (int x = fcL; x < fcR; x++) if (trayChip[y * W + x] != 0) cnt++;
                 if ((double) cnt / Math.max(1, fcR - fcL) >= 0.42) actR.add(y);
             }
             if (actR.size() < 6) continue;
+            if (trayBgFraction(hsvH, hsvS, hsvV, W, H, fcL, fcR, actR.get(0), actR.get(0) + (int) Math.round(0.55 * wHand)) > TRAY_BG_EMPTY_FRAC) continue;
             slotAct[i] = true;
             slotSx[i] = sx;
             slotTopY[i] = actR.get(0);
@@ -3672,39 +4308,62 @@ public final class SolverEngine {
                 for (int y = cy0H; y < cy1H; y++) {
                     for (int x = fcL; x < fcR; x++) {
                         int idx = y * W + x;
-                        if (chipMask[idx] != 0) {
+                        if (trayChip[idx] != 0 && !isCapGlyphPixel(hsvS[idx], hsvV[idx])) {
                             int c = px[idx];
                             cRs.add((c >> 16) & 0xFF); cGs.add((c >> 8) & 0xFF); cBs.add(c & 0xFF);
                         }
                     }
                 }
                 int topCid = classifyChipPixels(cRs, cGs, cBs, capProto, sideProto, hueProto, true);
-                if (topCid > 0) {
+                if (TRAY_DEBUG) System.out.println("TRAY_DBG sid=" + sid + " top=" + topCid + " nChips=" + nChips
+                        + " slotTop=" + slotTopY[i] + " slotBot=" + slotBotY[i] + " floor=" + floorY + " sx=" + slotSx[i]
+                        + " capPx=" + cRs.size() + " capRGB=" + (cRs.isEmpty() ? "-" : medianInt(cRs) + "," + medianInt(cGs) + "," + medianInt(cBs)));
+                HandColumn hcol = (HAND_COLUMN_APPLY || TRAY_DEBUG) ? handColumnLayers(px, W, H, slotSx[i], slotTopY[i], floorY, sharedWHand, sid) : null;
+                if (HAND_COLUMN_APPLY && hcol != null && hcol.ok) {
+                    for (int li = hcol.layersTopFirst.size() - 1; li >= 0; li--) {
+                        int[] hl = hcol.layersTopFirst.get(li);
+                        wl.add(new Layer(hl[0], hl[1]));
+                    }
+                } else if (topCid > 0) {
                     List<Integer> sliceCids = new ArrayList<>();
                     int dxLeft = Math.max(2, (int) Math.floor(hRx * 0.88));
                     int flatLim = Math.max(2, (int) Math.round(hFlatHw * 0.92));
-                    double[] subOffs = {0.42, 0.56};
+                    // аудит 12.29 (кадры 005/015-017): одиночный срез на слой часто захватывал пиксели
+                    // границы соседнего слоя (split 5x2->8x4->5x1->4x1->8x1 вместо 5x1->8x5->4x3) —
+                    // голосование по 4 вертикальным срезам внутри слоя, мажоритарный цвет
+                    double[] subOffs = {0.32, 0.44, 0.56, 0.68};
                     for (int k = 0; k < nChips - 1; k++) {
+                        int[] votes = new int[9];
                         List<Integer> sRs = new ArrayList<>(), sGs = new ArrayList<>(), sBs = new ArrayList<>();
                         for (double subOff : subOffs) {
+                            List<Integer> oRs = new ArrayList<>(), oGs = new ArrayList<>(), oBs = new ArrayList<>();
                             // Exclude right-hand shaded bevel (> +0.92*hFlatHw) so yellow Колос never shifts to orange Клён!
                             for (int dx = -dxLeft; dx <= flatLim; dx++) {
                                 int pxi = (int) Math.round(slotSx[i] + dx);
                                 if (pxi < 0 || pxi >= W) continue;
                                 double yFl = floorY - Math.max(0.0, Math.abs(dx) - hFlatHw) * hSlope;
                                 int pyi = (int) Math.round(yFl - (k + subOff) * hSlice);
-                                if (pyi >= 0 && pyi < H && chipMask[pyi * W + pxi] != 0 && hsvV[pyi * W + pxi] >= 102) {
+                                if (pyi >= 0 && pyi < H && trayChip[pyi * W + pxi] != 0 && hsvV[pyi * W + pxi] >= 102) {
                                     int c = px[pyi * W + pxi];
                                     int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                                    oRs.add(r); oGs.add(g); oBs.add(b);
                                     sRs.add(r); sGs.add(g); sBs.add(b);
                                     if (Math.abs(dx) <= flatLim) {
+                                        oRs.add(r); oGs.add(g); oBs.add(b);
                                         sRs.add(r); sGs.add(g); sBs.add(b);
                                     }
                                 }
                             }
+                            if (oRs.size() >= 3) {
+                                int cOne = classifyChipPixels(oRs, oGs, oBs, capProto, sideProto, hueProto, false);
+                                if (cOne > 0) votes[cOne]++;
+                            }
                         }
                         int scid = topCid;
-                        if (sRs.size() >= 3) {
+                        int bestV = 0, bestC = 0;
+                        for (int c = 1; c <= 8; c++) if (votes[c] > bestV) { bestV = votes[c]; bestC = c; }
+                        if (bestV >= 2) scid = bestC;
+                        else if (sRs.size() >= 3) {
                             int cand = classifyChipPixels(sRs, sGs, sBs, capProto, sideProto, hueProto, false);
                             if (cand > 0) scid = cand;
                         } else if (!sliceCids.isEmpty()) {
@@ -3713,6 +4372,7 @@ public final class SolverEngine {
                         sliceCids.add(scid);
                     }
                     sliceCids.add(topCid);
+                    if (TRAY_DEBUG) System.out.println("TRAY_DBG sid=" + sid + " slices=" + sliceCids);
 
                     for (int cvId : sliceCids) {
                         if (!wl.isEmpty() && wl.get(wl.size() - 1).colour == cvId) {
@@ -3989,8 +4649,16 @@ public final class SolverEngine {
                         lockedMask[i] = 1;
                     }
                 } else {
-                    if (sc >= 96 && vc >= 115) chipMask[i] = 1;
+                    // аудит 12.29: фон доски — пурпур HSV≈(127..132, 71..104, 171..204), при S>=96 он
+                    // протекал в chipMask и давал фантомные стопки на пустом поле; точечно исключаем его
+                    boolean bgPurple = (hc >= 120 && hc <= 140 && sc >= 55 && sc < 150 && vc >= 135 && vc <= 215);
+                    if (sc >= 96 && vc >= 115 && !bgPurple) chipMask[i] = 1;
+                    // пустые светло-серые гексы декабря HSV≈(126,27,203), тело замка HSV≈(127,35,138)
                     else if (sc < 85 && vc >= 68 && vc <= 130) emptyMask[i] = 1;
+                    // аудит v2.1 (Ф2): узкое тело замка (V131..164) проверяется ДО pale-empty —
+                    // ранее ветка стояла после него и была мертва (pale-empty съедал V131..230)
+                    else if (sc >= 15 && sc < 60 && hc >= 118 && hc <= 142 && vc >= 131 && vc < 165) lockedMask[i] = 1;
+                    else if (sc < 60 && hc >= 118 && hc <= 142 && vc > 130 && vc <= 230) emptyMask[i] = 1;
                     else if (sc < 85 && vc >= 42 && vc < 68) lockedMask[i] = 1;
                 }
             }
@@ -4025,18 +4693,7 @@ public final class SolverEngine {
         int[][] capProto = new int[9][3];
         int[][] sideProto = new int[9][3];
         double[] hueProto = new double[9];
-        for (int c = 1; c <= 8; c++) {
-            int[] ov = customPalette != null ? customPalette.get(c) : null;
-            if (ov != null) {
-                capProto[c] = new int[]{ov[0], ov[1], ov[2]};
-                sideProto[c] = new int[]{(int) (ov[0] * 0.74), (int) (ov[1] * 0.70), (int) (ov[2] * 0.74)};
-                hueProto[c] = rgbToHsvOpenCv(ov[0], ov[1], ov[2])[0];
-            } else {
-                capProto[c] = CHIP_CAP_RGB[c];
-                sideProto[c] = CHIP_SIDE_RGB[c];
-                hueProto[c] = CHIP_PROTO_HUE[c];
-            }
-        }
+        buildColorPrototypes(customPalette, capProto, sideProto, hueProto);
 
         double minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
         Map<Integer, double[]> rawMap = new HashMap<>();
@@ -4157,6 +4814,7 @@ public final class SolverEngine {
 
         VisionOutput out = new VisionOutput();
         out.detectedStageNo = effStageCfg.stageNo;
+        out.isUnstableRedVignette = (borderRedDominance(px, W, H) > 25.0);
         out.detectedScore = effScore;
         out.detectedTargetScore = effStageCfg.targetScore;
         out.cells = createStageBoard(effStageCfg, effScore);
@@ -4166,6 +4824,27 @@ public final class SolverEngine {
         Collections.sort(sortedCells, (a, b) -> Double.compare(centered.get(b.cellId)[1], centered.get(a.cellId)[1]));
 
         Map<Integer, double[]> samplePts = new HashMap<>();
+        Map<Integer, Integer> calibBottomByCell = new HashMap<>(); // 1.0.72: низ стопки клетки (цвет верх-рана→нижнего)
+        // 1.0.72 (порядок): предпроход по возрастанию cellId — верхняя соседка (cid-1) читается раньше cid,
+        // как в эталоне calib2.py; read() — чистая функция от пикселей, основной цикл порядок не меняет.
+        Map<Integer, CalibStackReader.Read> calibReads = new HashMap<>();
+        List<StageCellCfg> cellsById = new ArrayList<>(effStageCfg.cells);
+        cellsById.sort(Comparator.comparingInt(a -> a.cellId));
+        for (StageCellCfg scItem2 : cellsById) {
+            int cid2 = scItem2.cellId;
+            double[] cp2 = centered.get(cid2);
+            if (cp2 == null) continue;
+            double bx2 = cx0 + (cp2[0] / 100.0) * sc;
+            double cy2 = cy0 + (cp2[1] / 100.0) * sy;
+            int aboveBot2 = 0;
+            int row2 = (cid2 - 1) % MAX_ROW + 1;
+            if (row2 > 1 && calibBottomByCell.containsKey(cid2 - 1)) aboveBot2 = calibBottomByCell.get(cid2 - 1);
+            CalibStackReader.Read r2 = CalibStackReader.read(px, W, H, bx2, cy2, sc, sy, aboveBot2);
+            calibReads.put(cid2, r2);
+            if (!r2.occluded && !r2.locked && !r2.layersTopFirst.isEmpty()) {
+                calibBottomByCell.put(cid2, r2.layersTopFirst.get(r2.layersTopFirst.size() - 1)[0]);
+            }
+        }
 
         for (StageCellCfg scItem : sortedCells) {
             int cid = scItem.cellId;
@@ -4250,7 +4929,10 @@ public final class SolverEngine {
                 });
                 continue;
             }
-            if (cs.lockScore > 0 && cs.lockCardScore == 0 && chpRatio >= 0.34 && lckRatio < 0.14) {
+            // аудит 12.29 (кадр 005): замок не может быть снят, пока счёт игры не дошёл до порога
+            // (Этап3 #16 lockScore=20 при счёте 0); пиксельный unlock работает только при reached-пороге
+            if (cs.lockScore > 0 && cs.lockCardScore == 0 && effScore >= cs.lockScore
+                    && chpRatio >= 0.34 && lckRatio < 0.14) {
                 // Empty-lock cell visibly holds colored chips (not a brown padlock), so it is unlocked in the real game!
                 cs.lockScore = 0;
             }
@@ -4559,6 +5241,28 @@ public final class SolverEngine {
                     cs.layers.add(new Layer(cvId, 1));
                 }
             }
+            // 1.0.71 (D71-1): подсчёт стопки по эталону calib2.py (CalibStackReader — построчный порт).
+            // Перекрытую фронтом клетку не трогаем (остаётся прежняя логика popupCovered);
+            // замок и пустая клетка берутся из порта. Слои порта — сверху вниз, cs.layers — снизу вверх.
+            CalibStackReader.Read calibRead = calibReads.get(cid);
+            if (calibRead == null) {
+                int aboveBot = 0;
+                int calibRow = (cid - 1) % MAX_ROW + 1;
+                if (calibRow > 1 && calibBottomByCell.containsKey(cid - 1)) aboveBot = calibBottomByCell.get(cid - 1);
+                calibRead = CalibStackReader.read(px, W, H, bx, cy0 + (cp[1] / 100.0) * sy, sc, sy, aboveBot);
+            }
+            if (!calibRead.occluded) {
+                cs.layers.clear();
+                if (!calibRead.locked) {
+                    for (int li = calibRead.layersTopFirst.size() - 1; li >= 0; li--) {
+                        int[] l = calibRead.layersTopFirst.get(li);
+                        cs.layers.add(new Layer(l[0], l[1]));
+                    }
+                }
+            }
+            out.cellCentreY[cid] = by;
+            out.cellScPx = sc;
+            if (calibRead.occluded) out.unreliableCell[cid] = true; // 1.0.71 D71-4: клетка за высокой стопкой
             samplePts.put(cid, new double[]{bx, capCy});
 
             double padTop = Math.max(2.5, 0.45 * sliceStep);
@@ -4610,7 +5314,9 @@ public final class SolverEngine {
             }
             handY1 = foundValleyY > 0 ? foundValleyY : Math.min(gameBotY - 2, (int) Math.round(0.865 * gameBotY));
             traySpanPx = (isWarmTheme ? 0.214 : 0.255) * W;
+            handY1 = Math.min(handY1, handY0 + (int) Math.round(0.13 * H));
         }
+        byte[] trayChip = buildTrayChipMask(chipMask, hsvH, hsvS, hsvV, W, handY0, handY1);
 
         double[] slotNomXs = {0.5 * W - traySpanPx, 0.5 * W, 0.5 * W + traySpanPx};
         boolean[] slotAct = new boolean[3];
@@ -4623,7 +5329,7 @@ public final class SolverEngine {
 
         boolean[] anySegFoundFull = new boolean[1];
         int[][] slotWinFull = (userCalib == null)
-                ? segmentAndAssignHandTraySlots(chipMask, W, handY0, handY1, traySpanPx, slotNomXs, anySegFoundFull)
+                ? segmentAndAssignHandTraySlots(trayChip, W, handY0, handY1, traySpanPx, slotNomXs, anySegFoundFull)
                 : new int[3][];
 
         for (int i = 0; i < 3; i++) {
@@ -4646,7 +5352,7 @@ public final class SolverEngine {
                 int rowCnt = 0;
                 int rMinX = W, rMaxX = -1;
                 for (int x = xl; x < xr; x++) {
-                    if (chipMask[y * W + x] != 0) {
+                    if (trayChip[y * W + x] != 0) {
                         pixCnt++;
                         rowCnt++;
                         if (x < rMinX) rMinX = x;
@@ -4669,10 +5375,11 @@ public final class SolverEngine {
             List<Integer> actR = new ArrayList<>();
             for (int y = handY0; y < handY1; y++) {
                 int cnt = 0;
-                for (int x = fcL; x < fcR; x++) if (chipMask[y * W + x] != 0) cnt++;
+                for (int x = fcL; x < fcR; x++) if (trayChip[y * W + x] != 0) cnt++;
                 if ((double) cnt / Math.max(1, fcR - fcL) >= 0.42) actR.add(y);
             }
             if (actR.size() < 6) continue;
+            if (trayBgFraction(hsvH, hsvS, hsvV, W, H, fcL, fcR, actR.get(0), actR.get(0) + (int) Math.round(0.55 * wHand)) > TRAY_BG_EMPTY_FRAC) continue;
             slotAct[i] = true;
             slotSx[i] = sx;
             slotW[i] = wHand;
@@ -4712,39 +5419,57 @@ public final class SolverEngine {
                 for (int y = cy0H; y < cy1H; y++) {
                     for (int x = fcL; x < fcR; x++) {
                         int idx = y * W + x;
-                        if (chipMask[idx] != 0) {
+                        if (trayChip[idx] != 0 && !isCapGlyphPixel(hsvS[idx], hsvV[idx])) {
                             int c = px[idx];
                             cRs.add((c >> 16) & 0xFF); cGs.add((c >> 8) & 0xFF); cBs.add(c & 0xFF);
                         }
                     }
                 }
                 int topCid = classifyChipPixels(cRs, cGs, cBs, capProto, sideProto, hueProto, true);
-                if (topCid > 0) {
+                HandColumn hcol = (HAND_COLUMN_APPLY || TRAY_DEBUG) ? handColumnLayers(px, W, H, slotSx[i], slotTopY[i], floorY, sharedWHand, sid) : null;
+                if (HAND_COLUMN_APPLY && hcol != null && hcol.ok) {
+                    for (int li = hcol.layersTopFirst.size() - 1; li >= 0; li--) {
+                        int[] hl = hcol.layersTopFirst.get(li);
+                        wl.add(new Layer(hl[0], hl[1]));
+                    }
+                } else if (topCid > 0) {
                     List<Integer> sliceCids = new ArrayList<>();
                     int dxLeft = Math.max(2, (int) Math.floor(hRx * 0.88));
                     int flatLim = Math.max(2, (int) Math.round(hFlatHw * 0.92));
-                    double[] subOffs = {0.42, 0.56};
+                    // аудит 12.29: как в первом проходе — голосование по 4 вертикальным срезам слоя
+                    double[] subOffs = {0.32, 0.44, 0.56, 0.68};
                     for (int k = 0; k < nChips - 1; k++) {
+                        int[] votes = new int[9];
                         List<Integer> sRs = new ArrayList<>(), sGs = new ArrayList<>(), sBs = new ArrayList<>();
                         for (double subOff : subOffs) {
+                            List<Integer> oRs = new ArrayList<>(), oGs = new ArrayList<>(), oBs = new ArrayList<>();
                             for (int dx = -dxLeft; dx <= flatLim; dx++) {
                                 int pxi = (int) Math.round(slotSx[i] + dx);
                                 if (pxi < 0 || pxi >= W) continue;
                                 double yFl = floorY - Math.max(0.0, Math.abs(dx) - hFlatHw) * hSlope;
                                 int pyi = (int) Math.round(yFl - (k + subOff) * hSlice);
-                                if (pyi >= 0 && pyi < H && chipMask[pyi * W + pxi] != 0 && hsvV[pyi * W + pxi] >= 102) {
+                                if (pyi >= 0 && pyi < H && trayChip[pyi * W + pxi] != 0 && hsvV[pyi * W + pxi] >= 102) {
                                     int c = px[pyi * W + pxi];
                                     int r = (c >> 16) & 0xFF, g = (c >> 8) & 0xFF, b = c & 0xFF;
+                                    oRs.add(r); oGs.add(g); oBs.add(b);
                                     sRs.add(r); sGs.add(g); sBs.add(b);
                                     // Give 2x weight to flat front center where y is strictly horizontal
                                     if (Math.abs(dx) <= flatLim) {
+                                        oRs.add(r); oGs.add(g); oBs.add(b);
                                         sRs.add(r); sGs.add(g); sBs.add(b);
                                     }
                                 }
                             }
+                            if (oRs.size() >= 3) {
+                                int cOne = classifyChipPixels(oRs, oGs, oBs, capProto, sideProto, hueProto, false);
+                                if (cOne > 0) votes[cOne]++;
+                            }
                         }
                         int scid = topCid;
-                        if (sRs.size() >= 3) {
+                        int bestV = 0, bestC = 0;
+                        for (int c = 1; c <= 8; c++) if (votes[c] > bestV) { bestV = votes[c]; bestC = c; }
+                        if (bestV >= 2) scid = bestC;
+                        else if (sRs.size() >= 3) {
                             int cand = classifyChipPixels(sRs, sGs, sBs, capProto, sideProto, hueProto, false);
                             if (cand > 0) scid = cand;
                         } else if (!sliceCids.isEmpty()) {
@@ -4954,6 +5679,7 @@ public final class SolverEngine {
         public int recommendedTargetRotDeg = 0;
         public boolean multiAngleAllClear = false;
         public boolean invalidFrame = false;
+        public boolean unreliableFrame = false; // 1.0.71 D71-4: тост/перекрытие — кадр не применён
         public boolean sameAngleNotRotated = false;
         public boolean hasPopupObstruction = false;
         public boolean causalExactMatch = false;
@@ -6177,6 +6903,211 @@ public final class SolverEngine {
      * 3) Causal forward-simulation solver (misplaced card, wrong step order, partial hand, Hammer, ±1..2 merge drift).
      * 4) Minimalist turn-icon guidance (zero verbose occlusion text walls).
      */
+    /** 1.0.71 (D71-2): результат колонки руки. ok=false → reason, вызывающий берёт старые срезы. */
+    static final class HandColumn {
+        int segTop = -1, segBot = -1;
+        boolean ok = false;
+        String reason = "";
+        double wHand = 0, h1h = 0, ph = 0, slotTopY = 0, floorY = 0;  // для калибровки TRAY_COL
+        int span = -1;
+        long predicted = -1;
+        final List<int[]> runs = new ArrayList<>();          // {colour, h} сверху вниз (после merge)
+        final List<int[]> layersTopFirst = new ArrayList<>(); // {colour, count} сверху вниз
+    }
+
+    /**
+     * 1.0.71 (D71-2): колонка стопки руки по тем же nearest-прототипам, что CalibStackReader.
+     * Опора — существующие slotSx/slotTopY/floorY из tray-детекта. Полоса ±0.32·wHand, строки
+     * [slotTopY−0.2·wHand, floorY+0.1·wHand]. Строка активна: majority — цвет фишки и intfrac≥0.4.
+     * Раны → merge коротких (<0.7·pitch) → дроп серых (7) как в гарде порта.
+     * Счёт: верхний 1+round(max(0,rh−H1h)/ph), остальные max(1,round(rh/ph)); H1h=92.5·W/640, ph=7.0·W/640.
+     * Fallback (ok=false): нет сегмента; верхний ран короче H1h−1.5·ph; предсказанный спан
+     * (H1h+(kTop−1)·ph+Σ k·ph) расходится со спаном стопки больше чем на 1.5·ph.
+     */
+    static HandColumn handColumnLayers(int[] px, int W, int H, double sx, double slotTopY, double floorY,
+                                       double wHand, int sid) {
+        HandColumn hc = handColumnLayersImpl(px, W, H, sx, slotTopY, floorY, wHand, sid);
+        if (TRAY_DEBUG) {
+            StringBuilder rs = new StringBuilder();
+            for (int[] r : hc.runs) rs.append(r[0]).append('x').append(r[1]).append(' ');
+            StringBuilder ls = new StringBuilder();
+            for (int[] l : hc.layersTopFirst) ls.append(l[0]).append('x').append(l[1]).append(' ');
+            System.out.println("TRAY_COL sid=" + sid + (hc.ok ? " ok" : " fallback(" + hc.reason + ")")
+                    + " seg=[" + hc.segTop + "," + hc.segBot + "] span=" + hc.span
+                    + " pred=" + hc.predicted + " runs=[" + rs.toString().trim() + "]"
+                    + " layers(top-first)=[" + ls.toString().trim() + "]"
+                    + " wHand=" + String.format(java.util.Locale.ROOT, "%.1f", hc.wHand)
+                    + " H1h=" + String.format(java.util.Locale.ROOT, "%.1f", hc.h1h)
+                    + " ph=" + String.format(java.util.Locale.ROOT, "%.2f", hc.ph)
+                    + " slotTopY=" + String.format(java.util.Locale.ROOT, "%.1f", hc.slotTopY)
+                    + " floorY=" + String.format(java.util.Locale.ROOT, "%.1f", hc.floorY));
+        }
+        return hc;
+    }
+
+    private static HandColumn handColumnLayersImpl(int[] px, int W, int H, double sx, double slotTopY, double floorY,
+                                                   double wHand, int sid) {
+        HandColumn hc = new HandColumn();
+        hc.wHand = wHand; hc.slotTopY = slotTopY; hc.floorY = floorY;
+        if (!(wHand > 0)) { hc.reason = "wHand"; return hc; }
+        // 1.0.71 (калибровка Arena по трём кадрам с traffic-GT): абсолютные px при W=640.
+        double H1h = 92.5 * W / 640.0, ph = 7.0 * W / 640.0;
+        hc.h1h = H1h; hc.ph = ph;
+        double half = 0.32 * wHand;
+        int yLo = Math.max(0, (int) Math.rint(slotTopY - 0.2 * wHand));
+        int yHi = Math.min(H - 1, (int) Math.rint(floorY + 0.1 * wHand));
+        int xa = Math.max(0, (int) (sx - half)), xb = Math.min(W, (int) (sx + half) + 1);
+        if (yHi <= yLo || xb - xa < 4) { hc.reason = "окно"; return hc; }
+        int gapMax = Math.max(2, (int) Math.rint(0.08 * wHand));
+        int nR = yHi - yLo + 1;
+        int[] rowLab = new int[nR];
+        boolean[] active = new boolean[nR];
+        for (int r = 0; r < nR; r++) {
+            int y = yLo + r;
+            LinkedHashMap<Integer, Integer> cnt = new LinkedHashMap<>();
+            int n = 0, nInt = 0;
+            for (int x = xa; x < xb; x += 3) {
+                int l = CalibStackReader.nearest(px[y * W + x]);
+                n++;
+                if (CalibStackReader.isInt(l)) nInt++;
+                Integer v = cnt.get(l);
+                cnt.put(l, v == null ? 1 : v + 1);
+            }
+            int best = -3, bc = -1;
+            for (Map.Entry<Integer, Integer> e : cnt.entrySet()) {
+                if (e.getValue() > bc) { bc = e.getValue(); best = e.getKey(); }
+            }
+            rowLab[r] = best;
+            active[r] = CalibStackReader.isInt(best) && n > 0 && (double) nInt / n >= 0.4;
+        }
+        int i0 = -1;
+        for (int r = 0; r < nR; r++) if (active[r]) i0 = r;
+        if (i0 < 0) { hc.reason = "нет сегмента"; return hc; }
+        int lastGood = i0, lo = i0, gap = 0;
+        while (lo > 0) {
+            if (active[lo - 1]) { lo--; lastGood = lo; gap = 0; }
+            else { gap++; if (gap > gapMax) break; lo--; }
+        }
+        hc.segTop = yLo + lastGood;
+        hc.segBot = yLo + i0;
+        List<int[]> merged = new ArrayList<>();
+        for (int r = lastGood; r <= i0; r++) {
+            int y = yLo + r;
+            int lab = active[r] ? rowLab[r] : (merged.isEmpty() ? -3 : merged.get(merged.size() - 1)[0]);
+            if (lab < 1) continue; // нецветные строки до первого цветного рана пропускаем
+            if (!merged.isEmpty() && merged.get(merged.size() - 1)[0] == lab) merged.get(merged.size() - 1)[2] = y;
+            else merged.add(new int[]{lab, y, y});
+        }
+        // короткие раны (<0.7·pitch) — в более длинного соседа
+        boolean changed = true;
+        while (changed && merged.size() > 1) {
+            changed = false;
+            for (int i = 0; i < merged.size(); i++) {
+                int rh0 = merged.get(i)[2] - merged.get(i)[1] + 1;
+                if (rh0 < 0.7 * ph) {
+                    int j;
+                    if (i == 0) j = 1;
+                    else if (i == merged.size() - 1) j = i - 1;
+                    else j = (merged.get(i - 1)[2] - merged.get(i - 1)[1]) >= (merged.get(i + 1)[2] - merged.get(i + 1)[1]) ? i - 1 : i + 1;
+                    int lo2 = Math.min(merged.get(i)[1], merged.get(j)[1]);
+                    int hi2 = Math.max(merged.get(i)[2], merged.get(j)[2]);
+                    merged.set(j, new int[]{merged.get(j)[0], lo2, hi2});
+                    merged.remove(i);
+                    changed = true;
+                    break;
+                }
+            }
+        }
+        // дроп серых (7): ведущий — срез верха; внутренний/нижний — в предыдущий ран
+        while (merged.size() > 1 && merged.get(0)[0] == CalibStackReader.LOCKED_GREY) {
+            hc.segTop = merged.get(1)[1];
+            merged.remove(0);
+        }
+        if (merged.size() == 1 && merged.get(0)[0] == CalibStackReader.LOCKED_GREY) { hc.reason = "только серый"; return hc; }
+        for (int idx = merged.size() - 1; idx >= 1; idx--) {
+            if (merged.get(idx)[0] == CalibStackReader.LOCKED_GREY) {
+                merged.get(idx - 1)[2] = merged.get(idx)[2];
+                merged.remove(idx);
+            }
+        }
+        List<int[]> mg = new ArrayList<>();
+        for (int[] r : merged) {
+            if (!mg.isEmpty() && mg.get(mg.size() - 1)[0] == r[0]) mg.get(mg.size() - 1)[2] = r[2];
+            else mg.add(new int[]{r[0], r[1], r[2]});
+        }
+        if (mg.isEmpty()) { hc.reason = "пусто"; return hc; }
+        for (int[] r : mg) hc.runs.add(new int[]{r[0], r[2] - r[1] + 1});
+        int rh0 = mg.get(0)[2] - mg.get(0)[1] + 1;
+        if (rh0 < H1h - 1.5 * ph) { hc.reason = "верхний ран короче капа"; return hc; }
+        double predicted = 0;
+        for (int idx = 0; idx < mg.size(); idx++) {
+            int rh = mg.get(idx)[2] - mg.get(idx)[1] + 1;
+            int k = (idx == 0) ? 1 + (int) Math.rint(Math.max(0.0, rh - H1h) / ph)
+                    : Math.max(1, (int) Math.rint(rh / ph));
+            k = Math.min(9, k);
+            hc.layersTopFirst.add(new int[]{mg.get(idx)[0], k});
+            predicted += (idx == 0) ? H1h + (k - 1) * ph : k * ph;
+        }
+        int span = hc.segBot - hc.segTop + 1;
+        hc.span = span; hc.predicted = Math.round(predicted);
+        if (Math.abs(predicted - span) > 1.5 * ph) {
+            hc.layersTopFirst.clear();
+            hc.reason = "спан " + span + " ≠ предсказанный " + Math.round(predicted);
+            return hc;
+        }
+        hc.ok = true;
+        return hc;
+    }
+
+    /**
+     * 1.0.71 (D71-4): широкая однотонная горизонтальная полоса в верхней зоне поля (тост «Получен сундук…»).
+     * Строка — кандидат, если медиана (R-B) >= 12 (поле синее, тост — красновато-коричневый) и
+     * >= 60% пикселей у медианы. Окно 15 строк, доля кандидатов >= 0.4, длина >= 15 px.
+     * Замер: 172745 «056-057_172555» → полоса y 344–368 (640x1387); на 53 кадрах бандлов срабатывает только он.
+     * Возврат {y0,y1} или null.
+     */
+    static int[] detectBannerBand(int[] px, int W, int H) {
+        int x0 = (int) (0.12 * W), x1 = (int) (0.88 * W);
+        int nS = Math.max(1, (x1 - x0 + 3) / 4);
+        int[] flag = new int[H];
+        int[] rs = new int[nS], gs = new int[nS], bs = new int[nS];
+        for (int y = 0; y < H; y++) {
+            int n = 0;
+            for (int x = x0; x < x1; x += 4) {
+                int c = px[y * W + x];
+                rs[n] = (c >> 16) & 0xFF; gs[n] = (c >> 8) & 0xFF; bs[n] = c & 0xFF; n++;
+            }
+            int[] sr = Arrays.copyOf(rs, n), sg = Arrays.copyOf(gs, n), sb = Arrays.copyOf(bs, n);
+            Arrays.sort(sr); Arrays.sort(sg); Arrays.sort(sb);
+            int mr = sr[n / 2], mg = sg[n / 2], mb = sb[n / 2];
+            int near = 0;
+            for (int i = 0; i < n; i++) {
+                if (Math.abs(rs[i] - mr) + Math.abs(gs[i] - mg) + Math.abs(bs[i] - mb) <= 45) near++;
+            }
+            flag[y] = ((mr - mb) >= 12 && (double) near / n >= 0.6) ? 1 : 0;
+        }
+        int[] pre = new int[H + 1];
+        for (int y = 0; y < H; y++) pre[y + 1] = pre[y] + flag[y];
+        int lo = (int) (0.12 * H), hi = (int) (0.62 * H);
+        int bestLen = 0, bestY0 = -1, bestY1 = -1;
+        int y = lo;
+        while (y < hi) {
+            int a = Math.max(0, y - 7), b = Math.min(H, y + 8);
+            if ((double) (pre[b] - pre[a]) / (b - a) >= 0.4) {
+                int start = y;
+                while (y < hi) {
+                    a = Math.max(0, y - 7); b = Math.min(H, y + 8);
+                    if ((double) (pre[b] - pre[a]) / (b - a) < 0.4) break;
+                    y++;
+                }
+                if (y - start > bestLen) { bestLen = y - start; bestY0 = start; bestY1 = y - 1; }
+            } else {
+                y++;
+            }
+        }
+        return bestLen >= 15 ? new int[]{bestY0, bestY1} : null;
+    }
+
     public static BoardDiffResult computeOrMergeBoardDiffFromArgb(
             int[] px, int workW, int workH,
             VisionOutput preHeaderHand,
@@ -6230,6 +7161,34 @@ public final class SolverEngine {
                 userCalib, customPalette, allStages, rotBox
         );
         int detectedRot = rotBox[0];
+
+        // 1.0.71 (D71-4): баннер (тост) поверх клеток — клетки ненадёжны; кадр не применяем целиком
+        int[] banner = detectBannerBand(px, workW, workH);
+        if (banner != null && bvo.cellScPx > 0) {
+            // визуальная полоса тоста шире детектора (текст рвёт однотонность): расширяем до проверки перекрытия
+            int bandTopB = Math.max(0, banner[0] - (int) Math.round(0.03 * workH));
+            int bandBotB = Math.min(workH - 1, banner[1] + (int) Math.round(0.05 * workH));
+            boolean bannerOverCell = false;
+            for (StageCellCfg scItem : stgCfg.cells) {
+                int cidB = scItem.cellId;
+                double byB = bvo.cellCentreY[cidB];
+                if (byB <= 0) continue;
+                // span клетки по верху стопки (9 чипов ≈ 1.03·sc), низ — основание
+                if (byB - 1.3 * bvo.cellScPx <= bandBotB && byB + 0.1 * bvo.cellScPx >= bandTopB) {
+                    bvo.unreliableCell[cidB] = true;
+                    bannerOverCell = true;
+                }
+            }
+            if (bannerOverCell) {
+                BoardDiffResult unr = new BoardDiffResult();
+                unr.stageNo = stgNo;
+                unr.appScore = curScore;
+                unr.detectedScore = curScore;
+                unr.rotationDeg = detectedRot;
+                unr.unreliableFrame = true;
+                return unr;
+            }
+        }
 
         // Cross-check OCR score against visible lock tiles in BOTH directions:
         // (1) OCR read too high ("128"->"378") if a lock cell <= rawDetScore is still locked;
@@ -6373,6 +7332,7 @@ public final class SolverEngine {
                 if (!solLocked) for (Layer l : solCs.layers) solL.add(l.copy());
                 if (layersEqual(appL, solL)) continue;
 
+                if (bvo.unreliableCell[cid]) continue; // 1.0.71 D71-4: ненадёжная клетка не пишет диффы
                 CellDiff diff = new CellDiff();
                 diff.cellId = cid;
                 diff.appLayers = appL;
@@ -6516,6 +7476,7 @@ public final class SolverEngine {
                 }
             }
 
+            if (bvo.unreliableCell[cid]) continue; // 1.0.71 D71-4: ненадёжная клетка не пишет диффы
             CellDiff diff = new CellDiff();
             diff.cellId = cid;
             diff.appLayers = appL;
@@ -6693,9 +7654,13 @@ public final class SolverEngine {
         }
         double aspect = (realH > 0 && realW > 0) ? ((double) realW / realH) : 0.56;
         g.centerXNorm = 0.50;
-        g.centerYNorm = 0.431;
-        g.scaleXNorm = 0.1368;
-        g.scaleYNorm = g.scaleXNorm * aspect * 1.012;
+        // 1.0.71 (D71-5): калибровка по 8 геометриям логов. cy по аспекту: 0.443 при aspect≥0.5625,
+        // 0.4535 при aspect≈0.4615, линейно между ними (за пределами — зажато).
+        double cyT = (aspect - 0.4615) / (0.5625 - 0.4615);
+        cyT = Math.max(0.0, Math.min(1.0, cyT));
+        g.centerYNorm = 0.4535 + cyT * (0.443 - 0.4535);
+        g.scaleXNorm = 0.1577;
+        g.scaleYNorm = g.scaleXNorm * aspect * 0.869; // 1.0.71 (D71-5): было ×1.012
         if (minY < maxY) {
             g.boardTopNormY = g.centerYNorm + ((minY - g.midWorldY) / 100.0) * g.scaleYNorm - 0.50 * g.scaleXNorm * aspect;
             g.boardBotNormY = g.centerYNorm + ((maxY - g.midWorldY) / 100.0) * g.scaleYNorm + 0.46 * g.scaleXNorm * aspect;
@@ -6811,8 +7776,16 @@ public final class SolverEngine {
                         lockedMask[i] = 1;
                     }
                 } else {
-                    if (sc >= 96 && vc >= 115) chipMask[i] = 1;
+                    // аудит 12.29: фон доски — пурпур HSV≈(127..132, 71..104, 171..204), при S>=96 он
+                    // протекал в chipMask и давал фантомные стопки на пустом поле; точечно исключаем его
+                    boolean bgPurple = (hc >= 120 && hc <= 140 && sc >= 55 && sc < 150 && vc >= 135 && vc <= 215);
+                    if (sc >= 96 && vc >= 115 && !bgPurple) chipMask[i] = 1;
+                    // пустые светло-серые гексы декабря HSV≈(126,27,203), тело замка HSV≈(127,35,138)
                     else if (sc < 85 && vc >= 68 && vc <= 130) emptyMask[i] = 1;
+                    // аудит v2.1 (Ф2): узкое тело замка (V131..164) проверяется ДО pale-empty —
+                    // ранее ветка стояла после него и была мертва (pale-empty съедал V131..230)
+                    else if (sc >= 15 && sc < 60 && hc >= 118 && hc <= 142 && vc >= 131 && vc < 165) lockedMask[i] = 1;
+                    else if (sc < 60 && hc >= 118 && hc <= 142 && vc > 130 && vc <= 230) emptyMask[i] = 1;
                     else if (sc < 85 && vc >= 42 && vc < 68) lockedMask[i] = 1;
                 }
             }

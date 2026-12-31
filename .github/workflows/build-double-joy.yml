@@ -5,7 +5,12 @@ on:
       tag:
         description: 'Тег релиза'
         required: true
-        default: 'v1.0.48'
+        default: 'v1.0.70'
+      publish:
+        description: 'Собирать APK и публиковать релиз'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,7 +36,143 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'platforms;android-34' 'build-tools;34.0.0'
 
+      - name: Бенчмарк SolverEngine (BenchMain)
+        if: hashFiles('double_joy_android_apk/BenchMain.java') != ''
+        run: |
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir -p /tmp/bench_classes
+          javac -cp "$ANDROID_JAR" -d /tmp/bench_classes \
+            double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/CalibStackReader.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/HandTransitionsData.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/AppState.java \
+            double_joy_android_apk/BenchMain.java
+          set -o pipefail
+          java -cp "/tmp/bench_classes:$ANDROID_JAR" BenchMain | tee /tmp/bench_output.txt
+          echo "HEAD_SHA=$(git rev-parse HEAD)" | tee -a /tmp/bench_output.txt
+
+      - name: Бенчмарк ДО (510fac2 / eb9ff62)
+        if: hashFiles('double_joy_android_apk/BenchMain.java') != ''
+        run: |
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          git fetch origin arena/4cdbe7c9-double-joy --depth=400 2>/dev/null || true
+          git worktree add --detach /tmp/bench_before_wt 510fac2
+          mkdir -p /tmp/bench_before_classes
+          javac -cp "$ANDROID_JAR" -d /tmp/bench_before_classes \
+            /tmp/bench_before_wt/double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java \
+            /tmp/bench_before_wt/double_joy_android_apk/src/ru/doublejoy/solver/HandTransitionsData.java \
+            /tmp/bench_before_wt/double_joy_android_apk/src/ru/doublejoy/solver/AppState.java \
+            /tmp/bench_before_wt/double_joy_android_apk/BenchMain.java
+          java -cp "/tmp/bench_before_classes:$ANDROID_JAR" BenchMain | tee /tmp/bench_output_510fac2.txt
+          echo "HEAD_SHA=$(git -C /tmp/bench_before_wt rev-parse HEAD)" | tee -a /tmp/bench_output_510fac2.txt
+          git worktree remove --force /tmp/bench_before_wt || true
+
+      - name: Фикстура CardMasterParser (stage 1002)
+        if: hashFiles('double_joy_android_apk/FixtureMain.java') != ''
+        run: |
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir -p /tmp/fixture_classes
+          javac -cp "$ANDROID_JAR" -d /tmp/fixture_classes \
+            double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/CalibStackReader.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/HandTransitionsData.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/AppState.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/TrafficState.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/CardMasterParser.java \
+            double_joy_android_apk/FixtureMain.java
+          set -o pipefail
+          java -cp "/tmp/fixture_classes:$ANDROID_JAR" FixtureMain | tee /tmp/fixture_output.txt
+          cat /tmp/fixture_output.txt >> /tmp/bench_output.txt
+
+      - name: VisionTestMain (stage2 screenshots 017/027/028)
+        if: hashFiles('double_joy_android_apk/VisionTestMain.java') != ''
+        run: |
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir -p /tmp/vision_classes
+          javac -cp "$ANDROID_JAR" -d /tmp/vision_classes \
+            double_joy_android_apk/src/ru/doublejoy/solver/SolverEngine.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/CalibStackReader.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/HandTransitionsData.java \
+            double_joy_android_apk/src/ru/doublejoy/solver/AppState.java \
+            double_joy_android_apk/VisionTestMain.java
+          set -o pipefail
+          java -cp "/tmp/vision_classes:$ANDROID_JAR" VisionTestMain | tee /tmp/vision_output.txt
+          cat /tmp/vision_output.txt >> /tmp/bench_output.txt
+
+      - name: Compile-check Android Java sources (publish=false)
+        if: inputs.publish != true
+        run: |
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir -p /tmp/app_compile_check /tmp/stubs/ru/snowy/traptest /tmp/stubs/ru/doublejoy/solver
+          echo 'package ru.snowy.traptest; public class TunnelService extends android.net.VpnService {}' > /tmp/stubs/ru/snowy/traptest/TunnelService.java
+          printf 'package ru.doublejoy.solver;\npublic final class R { public static final class drawable { public static final int chip_1=1,chip_2=2,chip_3=3,chip_4=4,chip_5=5,chip_6=6,chip_7=7,chip_8=8,ic_launcher=9,ic_pred_bad=10,ic_pred_ok=11,sud_crest=12; } }\n' > /tmp/stubs/ru/doublejoy/solver/R.java
+          set -o pipefail
+          if ! javac -cp "$ANDROID_JAR" -d /tmp/app_compile_check \
+            double_joy_android_apk/src/ru/doublejoy/solver/*.java \
+            double_joy_android_apk/src/ru/snowy/traptest/GateDecoder.java \
+            double_joy_android_apk/src/ru/snowy/traptest/SocksServer.java \
+            /tmp/stubs/ru/snowy/traptest/TunnelService.java \
+            /tmp/stubs/ru/doublejoy/solver/R.java 2>&1 | tee /tmp/compile_check.log; then
+            echo "::error::$(tail -n 20 /tmp/compile_check.log | tr '\n' ' ')"
+            exit 1
+          fi
+
+      - name: Загрузить артефакт bench_output.txt
+        if: hashFiles('double_joy_android_apk/BenchMain.java') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-output
+          path: /tmp/bench_output.txt
+
+      - name: Сохранить bench_output.txt в ветку bench-outputs
+        if: hashFiles('double_joy_android_apk/BenchMain.java') != ''
+        env:
+          GH_TOKEN: '${{ github.token }}'
+        run: |
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin bench-outputs:refs/remotes/origin/bench-outputs 2>/dev/null || true
+          mkdir -p /tmp/bench_repo
+          if git show-ref --verify --quiet refs/remotes/origin/bench-outputs; then
+            git worktree add /tmp/bench_repo origin/bench-outputs
+            cd /tmp/bench_repo
+            git checkout -B bench-outputs
+          else
+            git worktree add --detach /tmp/bench_repo HEAD
+            cd /tmp/bench_repo
+            git checkout --orphan bench-outputs
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          cp /tmp/bench_output.txt "bench_output_${SHORT_SHA}.txt"
+          git add "bench_output_${SHORT_SHA}.txt"
+          if [ -f /tmp/bench_output_510fac2.txt ]; then
+            cp /tmp/bench_output_510fac2.txt "bench_output_510fac2.txt"
+            git add "bench_output_510fac2.txt"
+          fi
+          git commit -m "bench: output for ${SHORT_SHA} + baseline 510fac2"
+          git push origin bench-outputs
+          cd - >/dev/null
+          git worktree remove --force /tmp/bench_repo || true
+
+      - name: Релиз уже опубликован? (ранний fail до сборки)
+        if: inputs.publish == true
+        env:
+          GH_TOKEN: '${{ github.token }}'
+          TAG: '${{ inputs.tag }}'
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if [ "$(gh release view "$TAG" --json isDraft -q '.isDraft')" = "false" ]; then
+              echo "::error::Релиз $TAG уже ОПУБЛИКОВАН и immutable — повторная публикация невозможна (перезалив ассета умирает на --clobber). Возьмите новый тег (следующую версию)."
+              exit 1
+            fi
+            echo "Релиз $TAG существует как черновик — продолжаем (APK будет долит, черновик опубликован)."
+          else
+            echo "Релиза $TAG ещё нет — будет создан черновик и опубликован."
+          fi
+
       - name: Ключ подписи из секретов
+        if: inputs.publish == true
         env:
           DJ_KEYSTORE_B64: '${{ secrets.DOUBLEJOY_KEYSTORE_B64 }}'
         run: |
@@ -50,7 +191,20 @@ jobs:
             echo "::warning::Секреты подписи не заданы — будет ОТЛАДОЧНАЯ подпись, такой APK не встанет обновлением поверх релизной сборки"
           fi
 
+      - name: Токен отчётов из секретов
+        if: inputs.publish == true
+        env:
+          DJ_BUILTIN_PAT: '${{ secrets.DOUBLEJOY_BUILTIN_PAT }}'
+        run: |
+          if [ -n "$DJ_BUILTIN_PAT" ]; then
+            printf '%s' "$DJ_BUILTIN_PAT" > double_joy_android_apk/.builtin_pat
+            echo "Токен отчётов записан в double_joy_android_apk/.builtin_pat"
+          else
+            echo "::warning::DOUBLEJOY_BUILTIN_PAT не задан — в APK останется заглушка __BUILTIN_PAT__, отчёты не заработают"
+          fi
+
       - name: Собрать APK
+        if: inputs.publish == true
         env:
           PROJ: '${{ github.workspace }}/double_joy_android_apk'
         run: |
@@ -58,16 +212,33 @@ jobs:
           VER="${VER#v}"
           APK_NAME="Double-joy_${VER}.apk"
           echo "APK_PATH=$RUNNER_TEMP/$APK_NAME" >> "$GITHUB_ENV"
-          mkdir -p /home/user
-          ln -sfn "$PWD/double_joy_android_apk" /home/user/double_joy_android_apk
-          OUT_APK="$RUNNER_TEMP/$APK_NAME" bash double_joy_android_apk/build_apk.sh
+          sudo mkdir -p /home/user
+          sudo ln -sfn "$PWD/double_joy_android_apk" /home/user/double_joy_android_apk
+          set -o pipefail
+          OUT_APK="$RUNNER_TEMP/$APK_NAME" bash double_joy_android_apk/build_apk.sh 2>&1 | tee /tmp/apk_build.log || {
+            echo "::error::$(tail -n 12 /tmp/apk_build.log | tr '\n' ' ')"
+            exit 1
+          }
           echo "Готово: $RUNNER_TEMP/$APK_NAME (SIGNING_MODE=$SIGNING_MODE)"
 
       - name: Прикрепить APK к релизу
+        if: inputs.publish == true
         env:
           GH_TOKEN: '${{ github.token }}'
           TAG: '${{ inputs.tag }}'
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Двойная радость $TAG" --generate-notes
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --draft --target "${{ github.sha }}" --title "Двойная радость $TAG" --generate-notes
+          fi
           gh release upload "$TAG" "$APK_PATH" --clobber
+          # аудит v2: черновик публикуем только после заливки APK; релизы и теги никогда не удалять
+          if gh release view "$TAG" --json isDraft -q '.isDraft' | grep -q true; then
+            gh release edit "$TAG" --draft=false
+          fi
+          TAG_SHA="$(git ls-remote origin "refs/tags/$TAG" | cut -f1)"
+          echo "tag $TAG -> $TAG_SHA (expected ${{ github.sha }})"
+          if [ -z "$TAG_SHA" ] || [ "$TAG_SHA" != "${{ github.sha }}" ]; then
+            echo "::error::тег $TAG указывает на ${TAG_SHA:-<нет>}, а сборка из ${{ github.sha }}"
+            exit 1
+          fi
           gh release view "$TAG" --json assets -q '.assets[] | .name + " " + (.size|tostring) + " " + .url'

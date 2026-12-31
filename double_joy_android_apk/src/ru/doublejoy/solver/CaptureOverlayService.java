@@ -104,6 +104,18 @@ public final class CaptureOverlayService extends Service {
     };
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
 
+    /** Аудит v2: подача задачи в worker с guard'ом — при остановленном/переполненном исполнителе одна строка в лог, поток не падает. */
+    private void runOnWorkerSafe(String task, Runnable r) {
+        try {
+            worker.execute(r);
+        } catch (java.util.concurrent.RejectedExecutionException rej) {
+            AppState st0 = AppState.get();
+            if (st0 != null) {
+                st0.enqueueLogEvent("save", "РАБОТ", "worker остановлен — задача «" + task + "» пропущена", null, false);
+            }
+        }
+    }
+
     private WindowManager windowManager;
     private int realScreenW = 1080;
     private int realScreenH = 2400;
@@ -133,6 +145,7 @@ public final class CaptureOverlayService extends Service {
     private Button btnArMode;
     private Button btnToggleBoard;
     private Button btnCheckBoard;
+    private Button btnLevelSession;
     private TextView lblCompactBanner;
     private LinearLayout modeAdviceRow;
     private TextView lblModeAdvice;
@@ -175,12 +188,16 @@ public final class CaptureOverlayService extends Service {
 
         sActiveService = this;
         AppState st = AppState.get();
+        st.lastPlan = null; // G4(а): старт сервиса — старые метки (кольца) не переживают сессию
+        clearMarkerSnap("start");
         st.ensureInitialized(getApplicationContext());
         loadOverlayPrefs(st);
         updateScreenMetrics();
         ensureDefaultGeometry();
 
         startForegroundWithProjectionType();
+        boolean vpnGranted = (intent != null) && intent.getBooleanExtra("EXTRA_VPN_GRANTED", false);
+        startTrafficCaptureOnce(vpnGranted);
 
         if (intent != null && intent.hasExtra(EXTRA_RESULT_CODE)) {
             int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0);
@@ -239,7 +256,14 @@ public final class CaptureOverlayService extends Service {
         if (st.screenGeo == null || st.screenGeo.stageNo != st.stageNo || st.screenGeo.rotationDeg != st.rotationDeg) {
             Map<Integer, SolverEngine.StageCfg> stages = SolverEngine.getStages(getApplicationContext());
             SolverEngine.StageCfg stg = stages.get(st.stageNo);
+            SolverEngine.ScreenBoardGeometry prevGeo = st.screenGeo;
             st.screenGeo = SolverEngine.createDefaultScreenGeometry(stg, st.rotationDeg, realScreenW, realScreenH);
+            // 1.0.66 (п.2): подмена калиброванной геометрии default при активной сессии — одна строка; маркеры на паузе до detect
+            if (prevGeo != null && prevGeo.calibratedFromScreen && st.sessionActive) {
+                st.enqueueLogEvent("save", "ТРАФИК", "GEO подмена: калиброванная геометрия заменена default (stage "
+                        + prevGeo.stageNo + "→" + st.stageNo + ", rot " + prevGeo.rotationDeg + "→" + st.rotationDeg
+                        + ") — маркеры на паузе до detect", null, false);
+            }
         }
     }
 
@@ -550,15 +574,18 @@ public final class CaptureOverlayService extends Service {
 
         Button btnScanHandOnly = makeSmallBtn("✋ Рука", 0xFF0284C7, 0xFF7DD3FC, 10.8f, 5, 4);
         Button btnStepAndHand = makeSmallBtn("⏩ Шаг+Рука", 0xFF059669, 0xFF6EE7B7, 10.8f, 5, 4);
+        btnScanHandOnly.setVisibility(View.GONE);
+        btnStepAndHand.setVisibility(View.GONE);
+        btnLevelSession = makeSmallBtn("▶ Начать", 0xFF7C2D12, 0xFFFDBA74, 10.8f, 5, 4);
         btnCheckBoard = makeSmallBtn("? Сверить", 0xFF7C2D12, 0xFFFDBA74, 10.8f, 5, 4);
 
         LinearLayout.LayoutParams b1Lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.90f);
         LinearLayout.LayoutParams b2Lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.24f);
         b2Lp.leftMargin = sdp(4);
-        LinearLayout.LayoutParams b3Lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.98f);
-        b3Lp.leftMargin = sdp(4);
+        LinearLayout.LayoutParams b3Lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.0f);
+        b3Lp.leftMargin = 0;
 
-        actionsRow.addView(btnScanHandOnly, b1Lp);
+        actionsRow.addView(btnLevelSession, b1Lp);
         actionsRow.addView(btnStepAndHand, b2Lp);
         actionsRow.addView(btnCheckBoard, b3Lp);
         expandedCard.addView(actionsRow);
@@ -669,10 +696,14 @@ public final class CaptureOverlayService extends Service {
             isCollapsed = true;
             refreshOverlayUi();
         });
-        btnClose.setOnClickListener(v -> stopSelf());
+        btnClose.setOnClickListener(v -> {
+            stopTrafficCapture();
+            stopSelf();
+        });
 
         btnScanHandOnly.setOnClickListener(v -> triggerScreenScan(false));
         btnStepAndHand.setOnClickListener(v -> triggerScreenScan(true));
+        btnLevelSession.setOnClickListener(v -> onLevelSessionClicked());
         btnCheckBoard.setOnClickListener(v -> {
             if (AppState.get().pendingDiffResult != null) {
                 // Toggle close if already open!
@@ -810,18 +841,59 @@ public final class CaptureOverlayService extends Service {
         }, 38);
     }
 
+    /** 1.0.69 (D69-1): дедлайн ожидания кадра, снятого ПОСЛЕ скрытия оверлея. */
+    private static final long CLEAN_FRAME_DEADLINE_MS = 1000L;
+
     private void proceedToCleanGrab(final Bitmap uiBmp, final int cleanDelayMs, final DualFrameCallback cb) {
         setAllOverlaysCaptureHidden(true);
-        mainHandler.postDelayed(() -> grabCleanStep(uiBmp, 0, cb), cleanDelayMs);
+        // 1.0.69 (D69-1): дренаж очереди ImageReader сразу после скрытия — кадры, поставленные раньше, с видимым оверлеем не берём
+        final int drained = drainImageReader();
+        final long drainT = android.os.SystemClock.uptimeMillis();
+        // cleanDelayMs — только нижняя граница перед первой попыткой; гарантию даёт кадр, поставленный после дренажа
+        mainHandler.postDelayed(() -> pollCleanFrame(uiBmp, cb, drained, drainT), cleanDelayMs);
     }
 
-    private void grabCleanStep(final Bitmap uiBmp, final int attempt, final DualFrameCallback cb) {
-        Bitmap cleanBmp = acquireCurrentScreenBitmap();
-        if (cleanBmp == null && attempt < 2) {
-            mainHandler.postDelayed(() -> grabCleanStep(uiBmp, attempt + 1, cb), 85);
+    /** 1.0.69 (D69-1): закрыть все кадры в очереди ImageReader; вернуть их число. */
+    private int drainImageReader() {
+        int n = 0;
+        if (imageReader == null) return 0;
+        try {
+            while (n < 16) {
+                Image im = imageReader.acquireNextImage();
+                if (im == null) break;
+                im.close();
+                n++;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return n;
+    }
+
+    /** 1.0.69 (D69-1): ждём кадр, поставленный после дренажа; таймаут — fallback на текущий кадр (как раньше). */
+    private void pollCleanFrame(final Bitmap uiBmp, final DualFrameCallback cb, final int drained, final long drainT) {
+        Bitmap clean = acquireCurrentScreenBitmap();
+        long waited = android.os.SystemClock.uptimeMillis() - drainT;
+        if (clean != null) {
+            finishCleanGrab(uiBmp, clean, cb, drained, waited, 0);
             return;
         }
+        if (waited >= CLEAN_FRAME_DEADLINE_MS) {
+            Bitmap fb = acquireCurrentScreenBitmap();
+            finishCleanGrab(uiBmp, fb, cb, drained, waited, 1);
+            return;
+        }
+        mainHandler.postDelayed(() -> pollCleanFrame(uiBmp, cb, drained, drainT), 20);
+    }
+
+    private void finishCleanGrab(final Bitmap uiBmp, final Bitmap cleanBmp, final DualFrameCallback cb,
+                                 final int drained, final long waited, final int fallback) {
         setAllOverlaysCaptureHidden(false);
+        AppState st = AppState.get();
+        if (st != null) {
+            st.enqueueLogEvent("cv", "ЧИСТЫЙ КАДР", "clean frame: drained=" + drained + " waitMs=" + waited
+                    + " fallback=" + fallback, null, false);
+        }
         cb.onDualCaptured(uiBmp, cleanBmp);
     }
 
@@ -852,7 +924,7 @@ public final class CaptureOverlayService extends Service {
             return;
         }
         final Bitmap finalBmp = captured;
-        worker.execute(() -> {
+        runOnWorkerSafe("калибровка", () -> {
             try {
                 AppState st = AppState.get();
                 st.ensureInitialized(getApplicationContext());
@@ -900,6 +972,34 @@ public final class CaptureOverlayService extends Service {
                 });
             }
         });
+    }
+
+    /** F1: кнопка «▶ Начать / ✓ Завершить» — ручное управление сессией уровня вместо автоскана по таймеру. */
+    private void onLevelSessionClicked() {
+        AppState st = AppState.get();
+        if (levelSessionActive) {
+            // «Завершить»: снять pending diffs и план; трафик-слушатель, этап и доску не трогаем.
+            levelSessionActive = false;
+            st.sessionActive = false;
+            st.discardPendingDiffs();
+            st.lastPlan = null;
+            clearMarkerSnap("session-end");
+            st.enqueueLogEvent("save", "ТРАФИК", "Сессия уровня завершена вручную (сверка и план сброшены)", null, false);
+            st.hasPendingNativeUpdate = true;
+            refreshOverlayUi();
+            MainActivity.notifyNativeStateUpdated();
+            return;
+        }
+        // «Начать» (в т.ч. повторное нажатие при активной сессии = перезапуск старта): снять pending diffs и повторить шаги старта.
+        st.discardPendingDiffs();
+        levelSessionActive = true;
+        st.sessionActive = true;
+        sessionSkipLogged = false;
+        st.enqueueLogEvent("save", "ТРАФИК", "Старт сессии уровня: скан этапа и руки", null, false);
+        st.hasPendingNativeUpdate = true;
+        refreshOverlayUi();
+        MainActivity.notifyNativeStateUpdated();
+        triggerScreenScan(false);
     }
 
     private void triggerScreenScan(final boolean advancePrevPlanFirst) {
@@ -999,8 +1099,14 @@ public final class CaptureOverlayService extends Service {
                     String note = resp.optString("note", resp.optString("status", "план не найден"));
                     st.enqueueLogEvent("save", "АНАЛИЗ",
                             "⚠ Анализ: " + note + " — оставлен локальный план", null, false);
+                } else if (!solveAllowed(st)) {
+                    // 1.0.66 (п.1): план анализа до «Начать» не принимаем
+                } else if (trioFrozenActive()) {
+                    st.enqueueLogEvent("save", "АНАЛИЗ", "план анализа не применён: трио заморожено", null, false);
                 } else {
                     st.lastPlan = plan;
+                    freezeTrioAtSolve(winSigNow(), "screen");
+                    captureMarkerSnap(plan, "screen", winSigNow());
                     st.lastPredHandText = (plan.predictedHandText != null) ? plan.predictedHandText : "";
                     List<String> subs = new ArrayList<>();
                     int pSc = st.curScore;
@@ -1049,8 +1155,9 @@ public final class CaptureOverlayService extends Service {
 
     private Bitmap acquireCurrentScreenBitmap() {
         Bitmap captured = null;
+        Image image = null; // 1.0.69 (D69-1): Image закрывается при любом исходе
         try {
-            Image image = imageReader != null ? imageReader.acquireLatestImage() : null;
+            image = imageReader != null ? imageReader.acquireLatestImage() : null;
             if (image != null) {
                 int width = image.getWidth();
                 int height = image.getHeight();
@@ -1067,6 +1174,7 @@ public final class CaptureOverlayService extends Service {
                 );
                 padded.copyPixelsFromBuffer(buffer);
                 image.close();
+                image = null;
 
                 if (padded.getWidth() == width) {
                     captured = padded;
@@ -1077,6 +1185,10 @@ public final class CaptureOverlayService extends Service {
             }
         } catch (Exception e) {
             e.printStackTrace();
+        } finally {
+            if (image != null) {
+                try { image.close(); } catch (Exception ignored) {}
+            }
         }
         return captured;
     }
@@ -1094,7 +1206,7 @@ public final class CaptureOverlayService extends Service {
         }
 
         final Bitmap finalBmp = captured;
-        worker.execute(() -> {
+        runOnWorkerSafe("сверка", () -> {
             try {
                 AppState st = AppState.get();
                 st.ensureInitialized(getApplicationContext());
@@ -1106,12 +1218,39 @@ public final class CaptureOverlayService extends Service {
                 );
                 Map<Integer, SolverEngine.StageCfg> stages = SolverEngine.getStages(getApplicationContext());
 
-                SolverEngine.ScreenBoardGeometry geo = SolverEngine.detectScreenBoardGeometry(
+                // F6: геометрия переиспользуется при тех же stage/rotation (как M2 в пути Руки);
+                // detect — только при отсутствии/несовпадении. «↻ Обн.» детектит в своём пути (калибровка).
+                final SolverEngine.ScreenBoardGeometry prevGeo = st.screenGeo;
+                // G1: переиспользуем только калиброванную (detect с экрана); дефолт ensureDefaultGeometry — нет
+                // 1.0.68 (D68-1): reuse — и тот же W×H кадра, на котором калибровали (смена разрешения → detect)
+                final boolean geoReused = prevGeo != null && prevGeo.calibratedFromScreen
+                        && prevGeo.stageNo == st.stageNo && prevGeo.rotationDeg == st.rotationDeg
+                        && st.geoScreenW == finalBmp.getWidth() && st.geoScreenH == finalBmp.getHeight();
+                final SolverEngine.ScreenBoardGeometry geo = geoReused ? prevGeo : SolverEngine.detectScreenBoardGeometry(
                         finalBmp, st.stageNo, st.rotationDeg, st.userCalibration, st.customPalette, stages
                 );
 
                 synchronized (st) {
                     st.screenGeo = geo;
+                    if (geo != null && geo.calibratedFromScreen && !geoReused) {
+                        st.geoScreenW = finalBmp.getWidth(); // 1.0.68 D68-1: W×H калибровки
+                        st.geoScreenH = finalBmp.getHeight();
+                    }
+                    if (geo != null) {
+                        // F6: cal-строка скана — видно по логу, что за геометрия легла в сверку
+                        st.enqueueLogEvent("cv", baseTag, String.format(java.util.Locale.US,
+                                "геометрия %s: cx=%.4f cy=%.4f sx=%.4f sy=%.4f calibratedFromScreen=%s",
+                                geoReused ? "переиспользована" : "детект",
+                                geo.centerXNorm, geo.centerYNorm, geo.scaleXNorm, geo.scaleYNorm,
+                                geo.calibratedFromScreen), null, false);
+                        // G5-5: GEO-строка — источник геометрии (reused/detect/default) и параметры
+                        st.enqueueLogEvent("cv", baseTag, String.format(java.util.Locale.US,
+                                "GEO src=%s cal=%s cx=%.4f cy=%.4f sx=%.4f sy=%.4f rot=%d screen=%dx%d",
+                                geoReused ? "reused" : (geo.calibratedFromScreen ? "detect" : "default"),
+                                geo.calibratedFromScreen,
+                                geo.centerXNorm, geo.centerYNorm, geo.scaleXNorm, geo.scaleYNorm,
+                                st.rotationDeg, finalBmp.getWidth(), finalBmp.getHeight()), null, false);
+                    }
                     SolverEngine.BoardDiffResult prevRes = mergeWithPrevAngle ? st.pendingDiffResult : null;
                     SolverEngine.BoardDiffResult diffRes = SolverEngine.computeOrMergeBoardDiffFromBitmap(
                             finalBmp, st.cells, st.stageNo, st.curScore, st.rotationDeg,
@@ -1120,9 +1259,22 @@ public final class CaptureOverlayService extends Service {
                     );
                     diffRes.lastScreenId = screenId != null ? screenId : "";
                     diffRes.uiScreenId = uiScreenId != null ? uiScreenId : "";
+                    syncRotationFromDiff(st, diffRes); // 1.0.68 (D68-1): детектируемая ротация — авторитетна
+                    applyScanStabilityGuard(st, diffRes); // 1.0.68 (D68-2): страж от флип-флопа скана
                     if (st.screenGeo != null) st.screenGeo.rotationDeg = st.rotationDeg;
 
-                    if (diffRes.invalidFrame && prevRes != null) {
+                    if (diffRes.unreliableFrame) {
+                        // 1.0.71 (D71-4): тост/перекрытие поверх клеток — кадр не применён, сверка не обновлена
+                        st.enqueueLogEvent(
+                                "cv",
+                                "СВЕРКА",
+                                "кадр ненадёжен: тост/перекрытие",
+                                null,
+                                false,
+                                screenId,
+                                uiScreenId
+                        );
+                    } else if (diffRes.invalidFrame && prevRes != null) {
                         final String warnMsg = diffRes.occlusionGuidanceRu;
                         st.enqueueLogEvent(
                                 "cv",
@@ -1140,9 +1292,16 @@ public final class CaptureOverlayService extends Service {
                         ).show());
                     } else {
                         st.pendingDiffResult = diffRes;
+                        checkHandsVsTraffic(st, diffRes.scannedWaits); // 1.0.71 D71-2
                         List<String> diffSubs = new ArrayList<>();
                         if (diffRes.causalDiagnosisRu != null && !diffRes.causalDiagnosisRu.isEmpty()) {
-                            diffSubs.add(diffRes.causalDiagnosisRu);
+                            // аудит: без трафика честно пишем, что сравнение шло с экранной доской
+                            if (diffRes.diffs.isEmpty() && !"traffic".equals(lastBoardSource)
+                                    && diffRes.causalDiagnosisRu.contains("совпадает")) {
+                                diffSubs.add("доска только экран — состав не подтверждён трафиком"); // 1.0.71 D71-3
+                            } else {
+                                diffSubs.add(diffRes.causalDiagnosisRu);
+                            }
                         }
                         if (diffRes.occlusionGuidanceRu != null && !diffRes.occlusionGuidanceRu.isEmpty()) {
                             diffSubs.add(diffRes.occlusionGuidanceRu);
@@ -1165,6 +1324,7 @@ public final class CaptureOverlayService extends Service {
                                         + " (Этап " + diffRes.stageNo + angleTag
                                         + ", Счёт экрана: " + (diffRes.detectedScore >= 0 ? diffRes.detectedScore : st.curScore)
                                         + ", в решалке: " + st.curScore
+                                        + ", доска: " + ("traffic".equals(lastBoardSource) ? "трафик" : "только экран")
                                         + ", отличий: <b>" + diffRes.diffs.size() + "</b>)",
                                 diffSubs,
                                 false,
@@ -1204,7 +1364,7 @@ public final class CaptureOverlayService extends Service {
         }
 
         final Bitmap finalBmp = captured;
-        worker.execute(() -> {
+        runOnWorkerSafe("шаг+рука", () -> {
             try {
                 AppState st = AppState.get();
                 st.ensureInitialized(getApplicationContext());
@@ -1222,11 +1382,33 @@ public final class CaptureOverlayService extends Service {
                 SolverEngine.VisionOutput vo = SolverEngine.analyzeHeaderAndHandBitmap(
                         finalBmp, st.customPalette, stages, allowStageScan
                 );
+                // F1: если «Начать» нажали вне уровня (этап не определён) — сессия не стартует, этап и доску не трогаем.
+                if (levelSessionActive && !advancePrevPlanFirst && vo.detectedStageNo < 1) {
+                    levelSessionActive = false;
+                    st.sessionActive = false;
+                    st.lastPlan = null; // 1.0.66 (п.6): неопределённый этап — прежний план не живёт
+                    clearMarkerSnap("unknown-stage");
+                    st.enqueueLogEvent("save", "ТРАФИК", "Этап не определён — сессия уровня не начата", null, false);
+                    st.hasPendingNativeUpdate = true;
+                    mainHandler.post(() -> {
+                        Toast.makeText(this, "Откройте уровень игры и нажмите Начать", Toast.LENGTH_LONG).show();
+                        refreshOverlayUi();
+                        MainActivity.notifyNativeStateUpdated();
+                    });
+                    return;
+                }
                 int targetGeoStage = (allowStageScan && vo.detectedStageNo >= 1 && stages.containsKey(vo.detectedStageNo))
                         ? vo.detectedStageNo : st.stageNo;
-                SolverEngine.ScreenBoardGeometry geo = SolverEngine.detectScreenBoardGeometry(
-                        finalBmp, targetGeoStage, st.rotationDeg, st.userCalibration, st.customPalette, stages
-                );
+                // M2: геометрия переиспользуется, если уже построена для той же стадии и ракурса;
+                // detect — только при отсутствии/несовпадении. Кнопки «Начать», «Сверка», «↻ Обн.»
+                // детектят как раньше (их пути не тронуты).
+                SolverEngine.ScreenBoardGeometry geo = st.screenGeo;
+                // G1: дефолтная (не калиброванная с экрана) геометрия не переиспользуется
+                if (geo == null || !geo.calibratedFromScreen || geo.stageNo != targetGeoStage || geo.rotationDeg != st.rotationDeg) {
+                    geo = SolverEngine.detectScreenBoardGeometry(
+                            finalBmp, targetGeoStage, st.rotationDeg, st.userCalibration, st.customPalette, stages
+                    );
+                }
 
                 synchronized (st) {
                     st.stateSeq++;
@@ -1239,7 +1421,9 @@ public final class CaptureOverlayService extends Service {
                         int initSc = Math.max(0, vo.detectedScore);
                         st.curScore = initSc;
                         st.cells = SolverEngine.createStageBoard(stages.get(st.stageNo), initSc);
+                        st.approxCells.clear(); // 1.0.68 D68-3
                         st.lastPlan = null;
+                        clearMarkerSnap("stage-switch");
                         AnalysisChannel.cancel();
                         st.causalHistory.clear();
                         st.scoreMismatchWarning = "";
@@ -1257,11 +1441,13 @@ public final class CaptureOverlayService extends Service {
                         SolverEngine.StageCfg curStg = stages.get(st.stageNo);
                         if (curStg != null) {
                             st.cells = SolverEngine.createStageBoard(curStg, 0);
+                            st.approxCells.clear(); // 1.0.68 D68-3
                         }
                         st.curScore = 0;
                         st.rotationDeg = 0;
                         if (st.screenGeo != null) st.screenGeo.rotationDeg = 0;
                         st.lastPlan = null;
+                        clearMarkerSnap("stage-switch");
                         AnalysisChannel.cancel();
                         st.causalHistory.clear();
                         st.scoreMismatchWarning = "";
@@ -1334,6 +1520,7 @@ public final class CaptureOverlayService extends Service {
 
                     if (st.cells == null) {
                         st.cells = SolverEngine.createStageBoard(stg, st.curScore);
+                        st.approxCells.clear(); // 1.0.68 D68-3
                     } else {
                         for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
                             SolverEngine.CellState cs = st.cells[cid];
@@ -1376,6 +1563,7 @@ public final class CaptureOverlayService extends Service {
                                     st.userCalibration, st.customPalette, stages, null,
                                     st.waits, st.lastPlan, st.causalHistory
                             );
+                            syncRotationFromDiff(st, initDiff); // 1.0.68 (D68-1)
                             int autoLoaded = 0;
                             if (initDiff != null && initDiff.diffs != null) {
                                 for (SolverEngine.CellDiff d : initDiff.diffs) {
@@ -1487,7 +1675,13 @@ public final class CaptureOverlayService extends Service {
                         }
                     }
 
-                    st.waits = vo.waits;
+                    if (vo.bannerBand != null) {
+                        // 1.0.71 (D71-4 п.2): кадр с тостом не перезаписывает waits руки
+                        st.enqueueLogEvent("cv", "РУКА", "кадр ненадёжен: тост/перекрытие — рука не обновлена",
+                                null, false, screenId, uiScreenId);
+                    } else {
+                        st.waits = vo.waits;
+                    }
                     st.pendingDiffResult = (autoDiff != null && autoDiff.diffs != null && !autoDiff.diffs.isEmpty()) ? autoDiff : null;
                     st.lastScreenshotDataUri = null;
                     st.lastCvAnalysisJson = null;
@@ -1505,37 +1699,42 @@ public final class CaptureOverlayService extends Service {
                     if (!"survival".equals(effectiveMode) && emptyPlaceableNow <= 5) {
                         effectiveMode = "survival";
                     }
-                    st.lastPlan = SolverEngine.solveBestPlan(
-                            st.cells, st.waits, st.curScore, stg.targetScore, effectiveMode, st.stageNo, st.justScannedStage
-                    );
+                    Map<Integer, List<SolverEngine.Layer>> waits1 = resolveWaitsFromTrafficOrScreen(st);
+                    if ("traffic-window".equals(lastWaitsSource) && lastTrafficWindowSlots == 3 && lastScreenSeenSlots < 3) {
+                        st.enqueueLogEvent("save", "РУКА",
+                                "рука по трафику (экран видел " + lastScreenSeenSlots + "/3)", null, false);
+                        if (st.scoreMismatchWarning == null || st.scoreMismatchWarning.isEmpty()) {
+                            st.scoreMismatchWarning = "⚠ В руке " + lastScreenSeenSlots
+                                    + " из 3 стопок! Примените решение в сверке";
+                        }
+                    }
+                    long t0_1 = System.nanoTime();
+                    final boolean frozenHold1 = trioFrozenActive(); // 1.0.72: трио заморожено — screen-solve не заменяет план
+                    if (frozenHold1) st.enqueueLogEvent("save", "РУКА", "трио заморожено — screen-solve план не заменяет", null, false);
+                    final boolean planOk = solveAllowed(st) && !frozenHold1; // 1.0.66 (п.1): без сессии план не ставим
+                    if (planOk) st.lastSolveWaits = waits1; // 1.0.66 (п.3)
+                    st.lastPlan = planOk ? SolverEngine.solveBestPlan(
+                            st.cells, waits1, st.curScore, stg.targetScore, effectiveMode, st.stageNo, st.justScannedStage,
+                            resolveFutureQueueFromTraffic(st)
+                    ) : (frozenHold1 ? st.lastPlan : null);
+                    long ms1 = (System.nanoTime() - t0_1) / 1_000_000L;
+                    logPlanLine(st, effectiveMode, "screen", st.lastPlan, ms1);
+                    // M1.1: рука решена ручным сканом — трафик не должен пересчитывать то же ТРИО;
+                    // при окне < 3 (сжатие внутри руки) трио-сигнатуру не ставим
+                    if (planOk && TrafficState.windowSize() == 3) {
+                        lastSolvedWindowSig = TrafficState.windowSignature();
+                    }
+                    if (planOk) {
+                        freezeTrioAtSolve(winSigNow(), "screen");
+                        captureMarkerSnap(st.lastPlan, "screen", winSigNow());
+                    } else if (!frozenHold1) {
+                        clearMarkerSnap("no-plan");
+                    }
                     // Прогноз следующей руки — обновляется при каждом расчёте (все режимы).
                     st.lastPredHandText = (st.lastPlan != null && st.lastPlan.predictedHandText != null)
                             ? st.lastPlan.predictedHandText : "";
                     // Шанс прохождения (%) — ОТКЛЮЧЕНО по запросу (предсказание прохождения уровня).
-                    // Старый код расчёта закомментирован; lastPassProbPct остаётся -1, оверлей % не показывает.
-                    // if (advancePrevPlanFirst) {
-                    //     final SolverEngine.SolvePlan planF = st.lastPlan;
-                    //     final int scoreF = st.curScore;
-                    //     final int targetF = stg.targetScore;
-                    //     final int stageF = st.stageNo;
-                    //     final List<List<SolverEngine.Layer>> handNow = new ArrayList<>(3);
-                    //     for (int slot = 1; slot <= 3; slot++) {
-                    //         List<SolverEngine.Layer> sl = st.waits.get(slot);
-                    //         if (sl != null) handNow.add(sl);
-                    //     }
-                    //     st.lastPassProbPct = -1; // старый % не должен врать про новое нажатие
-                    //     worker.execute(() -> {
-                    //         try {
-                    //             int pct = SolverEngine.estimatePassProbability(planF, handNow, scoreF, targetF, stageF);
-                    //             st.lastPassProbPct = pct;
-                    //             st.hasPendingNativeUpdate = true;
-                    //             mainHandler.post(() -> {
-                    //                 refreshOverlayUi();
-                    //                 MainActivity.notifyNativeStateUpdated();
-                    //             });
-                    //         } catch (Exception ignored) {}
-                    //     });
-                    // }
+                    // Старый код расчёта удалён; lastPassProbPct остаётся -1, оверлей % не показывает.
                     if (!advancePrevPlanFirst) {
                         st.pushCausalHistoryStep(SolverEngine.CausalHistoryStep.fromVision(
                                 (int) st.stateSeq, "РУКА", st.curScore, st.curScore, vo.detectedScore,
@@ -1548,6 +1747,8 @@ public final class CaptureOverlayService extends Service {
                     String s2 = SolverEngine.formatLayersPlain(st.waits.get(2));
                     String s3 = SolverEngine.formatLayersPlain(st.waits.get(3));
                     logSubs.add("Слот #1: " + s1 + " | Слот #2: " + s2 + " | Слот #3: " + s3);
+                    // 1.0.66 (п.4): трафиковые waits тех же слотов (исходный slotId) — для сверки с экраном и рукой
+                    logSubs.add("handTraffic=" + formatWaitsSlots(TrafficState.snapshotWindowWaits()));
                     if (st.lastPlan != null && st.lastPlan.deadlockStopAll) {
                         logSubs.add("🛑 СТОП! Безвыходный тупик (пусто кл.: 0) — ПАЧКИ НЕ СТАВИТЬ"
                                 + (SolverEngine.boosterTipsAllowed(AppState.get() != null ? AppState.get().boostRefresh : -1)
@@ -1603,12 +1804,14 @@ public final class CaptureOverlayService extends Service {
                             screenId,
                             uiScreenId
                     );
-                    // 🧠 Внешний анализ: состояние уходит на анализ, план вернётся → AR-метки.
-                    startRemoteAnalysis(st, stg);
+                    // 🧠 Внешний анализ отключён (аудит): план считается локально, запрос на сервер не отправляется.
                     st.hasPendingNativeUpdate = true;
                 }
             } catch (Exception e) {
                 e.printStackTrace();
+                AppState st = AppState.get();
+                st.enqueueLogEvent("save", "РУКА", "ошибка скана руки: " + e.getMessage(), null, false);
+                mainHandler.post(() -> Toast.makeText(this, "⚠ Ошибка скана — нажмите ещё раз", Toast.LENGTH_SHORT).show());
             } finally {
                 if (uiBmp != null) { try { uiBmp.recycle(); } catch (Exception ignored) {} }
                 try { finalBmp.recycle(); } catch (Exception ignored) {}
@@ -1864,6 +2067,7 @@ public final class CaptureOverlayService extends Service {
                 st.userCalibration, st.customPalette, stages, null,
                 st.waits, st.lastPlan, st.causalHistory
         );
+        syncRotationFromDiff(st, hDiff); // 1.0.68 (D68-1)
         if (hDiff == null || hDiff.diffs == null || hDiff.diffs.size() != 1) return false;
         SolverEngine.CellDiff d = hDiff.diffs.get(0);
         if (d.cellId != newlyEmptyCid || (d.gameLayers != null && !d.gameLayers.isEmpty())) return false;
@@ -1923,7 +2127,7 @@ public final class CaptureOverlayService extends Service {
             case 4: return 0xEB166534;
             case 5: return 0xEB115E59;
             case 6: return 0xEB1E40AF;
-            case 7: return 0xEB6B21A8;
+            case 7: return 0xEB4B5464;
             case 8: return 0xEB9D174D;
             default: return 0xEB334155;
         }
@@ -2006,6 +2210,12 @@ public final class CaptureOverlayService extends Service {
                 hasDiffOpen ? 0xFFFDE047 : 0xFFFDBA74,
                 hasDiffOpen ? 1.5f : 1.1f, 7f));
 
+        btnLevelSession.setText(levelSessionActive ? "✓ Завершить" : "▶ Начать");
+        btnLevelSession.setBackground(roundedBg(
+                levelSessionActive ? 0xFF7F1D1D : 0xFF7C2D12,
+                levelSessionActive ? 0xFFF87171 : 0xFFFDBA74,
+                levelSessionActive ? 1.5f : 1.1f, 7f));
+
         // 3. Compact status / score-desync / reroll alert banner inside top header
         SolverEngine.SolvePlan plan = st.lastPlan;
         if (st.scoreMismatchWarning != null && !st.scoreMismatchWarning.isEmpty()) {
@@ -2065,14 +2275,25 @@ public final class CaptureOverlayService extends Service {
                 btnApplyModeAdvice.setText("Вкл. " + ma.suggestedModeTitleRu);
                 final int stgTarget = target;
                 btnApplyModeAdvice.setOnClickListener(v -> {
-                    worker.execute(() -> {
+                    runOnWorkerSafe("смена режима", () -> {
                         synchronized (st) {
                             st.mode = sugM;
                             st.dismissedModeAdviceKey = adviceKey;
                             if (st.cells != null) {
-                                st.lastPlan = SolverEngine.solveBestPlan(
-                                        st.cells, st.waits, st.curScore, stgTarget, st.mode, st.stageNo, false
-                                );
+                                Map<Integer, List<SolverEngine.Layer>> waits2 = resolveWaitsFromTrafficOrScreen(st);
+                                long t0_2 = System.nanoTime();
+                                final boolean hold2 = trioFrozenActive(); // 1.0.72: трио заморожено — план не заменяем
+                                if (solveAllowed(st) && !hold2) st.lastSolveWaits = waits2; // 1.0.66 (п.3)
+                                st.lastPlan = (solveAllowed(st) && !hold2) ? SolverEngine.solveBestPlan(
+                                        st.cells, waits2, st.curScore, stgTarget, st.mode, st.stageNo, false,
+                                        resolveFutureQueueFromTraffic(st)
+                                ) : (hold2 ? st.lastPlan : null);
+                                long ms2 = (System.nanoTime() - t0_2) / 1_000_000L;
+                                logPlanLine(st, st.mode, "screen", st.lastPlan, ms2);
+                                if (!hold2) {
+                                    freezeTrioAtSolve(winSigNow(), "screen");
+                                    captureMarkerSnap(st.lastPlan, "screen", winSigNow());
+                                }
                             }
                             st.hasPendingNativeUpdate = true;
                         }
@@ -2157,10 +2378,98 @@ public final class CaptureOverlayService extends Service {
      * Renders the 3-card horizontal strip with FULL stack layer contents (icons + ×counts + text▲)
      * and the 1-tap [А ⇄ Б] card ordering switch!
      */
+    /** 1.0.68 (D68-2/3): клетки, которых касается трафик (placeLog + placedHands). */
+    private static java.util.Set<Integer> trafficKnownCellIds() {
+        java.util.Set<Integer> known = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {
+            if (pe != null && pe.cellId >= 1) known.add(pe.cellId);
+        }
+        for (TrafficState.HandEntry he : TrafficState.placedHands.values()) {
+            if (he != null && he.cellId >= 1) known.add(he.cellId);
+        }
+        return known;
+    }
+
+    private static int sumScanLayers(List<SolverEngine.Layer> ls) {
+        int s = 0;
+        if (ls != null) for (SolverEngine.Layer l : ls) s += l.count;
+        return s;
+    }
+
+    /** 1.0.68 (D68-2): скан-значение клетки на момент предыдущего скана (стабильность). */
+    private static final class ScanSnap {
+        final long tMs;
+        final int move;
+        final List<SolverEngine.Layer> layers;
+        ScanSnap(long tMs, int move, List<SolverEngine.Layer> layers) {
+            this.tMs = tMs; this.move = move; this.layers = layers;
+        }
+    }
+    private final Map<Integer, ScanSnap> scanSnaps = new HashMap<>();
+    private int scanSnapStage = -1;
+
+    /**
+     * 1.0.68 (D68-2): страж от флип-флопа скана. Для клеток, которых не касался трафик:
+     * изменение занятости или |Δсумма count| > 2 за < 10 с без хода трафика → клетка не применяется
+     * (selected=false) и одна WARN-строка. Трафик-клетки не трогаем.
+     */
+    private void applyScanStabilityGuard(AppState st, SolverEngine.BoardDiffResult d) {
+        if (d == null || d.invalidFrame || st.cells == null) return;
+        if (scanSnapStage != st.stageNo) { scanSnaps.clear(); scanSnapStage = st.stageNo; }
+        long now = System.currentTimeMillis();
+        int move = TrafficState.moveCounter;
+        java.util.Set<Integer> traffic = trafficKnownCellIds();
+        Map<Integer, SolverEngine.CellDiff> diffByCid = new HashMap<>();
+        if (d.diffs != null) for (SolverEngine.CellDiff cd : d.diffs) diffByCid.put(cd.cellId, cd);
+        for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT && cid < st.cells.length; cid++) {
+            SolverEngine.CellState cs = st.cells[cid];
+            if (cs == null || cs.exist != 1 || traffic.contains(cid)) continue;
+            SolverEngine.CellDiff cd = diffByCid.get(cid);
+            List<SolverEngine.Layer> nowL = (cd != null && cd.gameLayers != null) ? cd.gameLayers : cs.layers;
+            ScanSnap prev = scanSnaps.get(cid);
+            if (prev != null && now - prev.tMs < 10000 && prev.move == move) {
+                boolean occChanged = prev.layers.isEmpty() != nowL.isEmpty();
+                int ps = sumScanLayers(prev.layers), ns = sumScanLayers(nowL);
+                if (occChanged || Math.abs(ps - ns) > 2) {
+                    st.enqueueLogEvent("cv", "СВЕРКА", "⚠ scan нестабилен cell=" + cid
+                            + " prev=" + SolverEngine.formatLayersPlain(prev.layers)
+                            + " now=" + SolverEngine.formatLayersPlain(nowL)
+                            + (cd != null ? " → не применять" : ""), null, false);
+                    if (cd != null) cd.selected = false;
+                    continue; // снимок не обновляем: сравниваем с последним стабильным
+                }
+            }
+            scanSnaps.put(cid, new ScanSnap(now, move, new ArrayList<>(nowL)));
+        }
+    }
+
+    /**
+     * 1.0.68 (D68-1): ротация, которую детектировал дифф (6-угловой pre-scan), авторитетна.
+     * Расхождение с st.rotationDeg → st.rotationDeg = детект, геометрия инвалидируется (detect в новой ротации),
+     * lastPlan сбрасывается, одна строка лога. Невалидный кадр не трогаем.
+     */
+    private void syncRotationFromDiff(AppState st, SolverEngine.BoardDiffResult d) {
+        if (d == null || d.invalidFrame) return;
+        int det = ((d.rotationDeg % 360) + 360) % 360;
+        if (det == st.rotationDeg) return;
+        int old = st.rotationDeg;
+        st.rotationDeg = det;
+        st.screenGeo = null;
+        st.lastPlan = null;
+        clearMarkerSnap("rotation");
+        scanSnaps.clear(); // снимки другой ротации несравнимы
+        st.enqueueLogEvent("cv", "СВЕРКА", "rotation changed: " + old + "->" + det, null, false);
+    }
+
     private void populateThreeStackStrip(LinearLayout host, int targetWidthPx, boolean attachDragToHeader) {
         host.removeAllViews();
         AppState st = AppState.get();
-        SolverEngine.SolvePlan plan = st.lastPlan;
+        // 1.0.67 (D67-2б): шаги, бейджи и подсказки целей панели — только при активной сессии,
+        // калиброванной с экрана геометрии и наличии lastSolveWaits; карточки руки без них остаются
+        SolverEngine.ScreenBoardGeometry panelGeo = st.screenGeo;
+        boolean panelStepsOk = st.sessionActive && st.lastSolveWaits != null
+                && panelGeo != null && panelGeo.calibratedFromScreen && panelGeo.rotationDeg == st.rotationDeg; // 1.0.68 D68-1
+        SolverEngine.SolvePlan plan = panelStepsOk ? st.lastPlan : null;
 
         // Micro header bar above the 3 cards: brief status on left + [А ⇄ Б] order toggle on right
         LinearLayout topBar = new LinearLayout(this);
@@ -2265,6 +2574,9 @@ public final class CaptureOverlayService extends Service {
             for (int i = 0; i < 3; i++) slotOrder[i] = ord.get(i);
         }
 
+        // 1.0.67 (D67-2а): карточки — только из waits последнего solve; без solve или вне сессии — пусто (фантомов нет)
+        Map<Integer, List<SolverEngine.Layer>> panelWaits = new HashMap<>();
+        if (st.sessionActive && st.lastSolveWaits != null) panelWaits = st.lastSolveWaits;
         int rowW = Math.max(sdp(180), targetWidthPx - dp(10));
         LinearLayout cardsRow = new LinearLayout(this);
         cardsRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -2275,7 +2587,7 @@ public final class CaptureOverlayService extends Service {
         for (int sid = 1; sid <= 3; sid++) {
             SolverEngine.StepMove smChk = slotMoveMap.get(sid);
             List<SolverEngine.Layer> lChk = (smChk != null && smChk.cardLayers != null && !smChk.cardLayers.isEmpty())
-                    ? smChk.cardLayers : st.waits.get(sid);
+                    ? smChk.cardLayers : panelWaits.get(sid);
             if (lChk != null && !lChk.isEmpty()) activeSlotsCount++;
         }
         boolean centerCompactTray = (activeSlotsCount == 1 || activeSlotsCount == 2);
@@ -2301,7 +2613,7 @@ public final class CaptureOverlayService extends Service {
                     int bestJ = -1, bestSc = -1;
                     for (int j = 0; j < 3; j++) {
                         if (usedPred[j]) continue;
-                        int sc = layerOverlap(st.waits.get(sidP), predHand.get(j));
+                        int sc = layerOverlap(panelWaits.get(sidP), predHand.get(j));
                         if (sc > bestSc) { bestSc = sc; bestJ = j; }
                     }
                     if (bestJ >= 0 && (bestSc > 0 || pass == 1)) {
@@ -2316,23 +2628,30 @@ public final class CaptureOverlayService extends Service {
             int sid = slotOrder[idx];
             SolverEngine.StepMove sm = slotMoveMap.get(sid);
             List<SolverEngine.Layer> layers = (sm != null && sm.cardLayers != null && !sm.cardLayers.isEmpty())
-                    ? sm.cardLayers : st.waits.get(sid);
+                    ? sm.cardLayers : panelWaits.get(sid);
             boolean hasCardChips = layers != null && !layers.isEmpty();
-            if (centerCompactTray && !hasCardChips) {
+            // 1.0.66 (п.3): карточки только для существующих слотов с слоями (без фантомного ЖДЁТ/ПУСТО)
+            if (!hasCardChips) {
                 continue;
             }
 
-            int stepNo = (sm != null) ? sm.stepNum : 0;
+            int stepNo = (sm != null) ? sm.stepNum : 0; // бейдж: исходный номер слота руки (F1)
+            // F1: цвет/жирность карты — по индексу в ОСТАВШЕМСЯ списке шагов плана (не по stepNum)
+            int colorOrd = 0;
+            if (sm != null && plan != null && plan.steps != null) {
+                int k = plan.steps.indexOf(sm);
+                colorOrd = k >= 0 ? k + 1 : 0;
+            }
             boolean holdForBooster = hasCardChips && sm == null && plan != null
                     && (plan.deadlockStopAll || plan.partialBeforeReroll);
             int cardBg, cardBd, badgeBg;
             if (holdForBooster || (fatalDeadlock && stepNo > 0)) {
                 cardBg = 0xEE450A0A; cardBd = 0xFFF87171; badgeBg = 0xFFB91C1C;
-            } else if (stepNo == 1) {
+            } else if (colorOrd == 1) {
                 cardBg = 0xEE063E2E; cardBd = 0xFF34D399; badgeBg = 0xFF059669;
-            } else if (stepNo == 2) {
+            } else if (colorOrd == 2) {
                 cardBg = 0xEE0C2E47; cardBd = 0xFF38BDF8; badgeBg = 0xFF0284C7;
-            } else if (stepNo == 3) {
+            } else if (colorOrd == 3) {
                 cardBg = 0xEE3B2506; cardBd = 0xFFF59E0B; badgeBg = 0xFFB45309;
             } else {
                 cardBg = 0xEE1E293B; cardBd = 0xFF475569; badgeBg = 0xFF334155;
@@ -2341,7 +2660,7 @@ public final class CaptureOverlayService extends Service {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(sdp(4), sdp(3), sdp(4), sdp(3));
-            card.setBackground(roundedBg(cardBg, cardBd, (stepNo == 1 || holdForBooster) ? 1.8f : 1.2f, 8f));
+            card.setBackground(roundedBg(cardBg, cardBd, (colorOrd == 1 || holdForBooster) ? 1.8f : 1.2f, 8f));
             LinearLayout.LayoutParams cLp = centerCompactTray
                     ? new LinearLayout.LayoutParams(oneThirdCardW, LinearLayout.LayoutParams.WRAP_CONTENT)
                     : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
@@ -2395,7 +2714,7 @@ public final class CaptureOverlayService extends Service {
                 int topCol = layers.get(layers.size() - 1).colour;
                 ImageView topIc = new ImageView(this);
                 topIc.setImageResource(getChipDrawableId(topCol));
-                LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(sdp(13), sdp(12));
+                LinearLayout.LayoutParams icLp = new LinearLayout.LayoutParams(sdp(17), sdp(15));
                 icLp.rightMargin = sdp(3);
                 line2.addView(topIc, icLp);
             }
@@ -2459,7 +2778,7 @@ public final class CaptureOverlayService extends Service {
                     LinearLayout pill = new LinearLayout(this);
                     pill.setOrientation(LinearLayout.HORIZONTAL);
                     pill.setGravity(Gravity.CENTER_VERTICAL);
-                    pill.setPadding(sdp(2.5f), sdp(1), sdp(3), sdp(1));
+                    pill.setPadding(sdp(3.5f), sdp(2), sdp(4), sdp(2));
                     pill.setBackground(roundedBg(
                             getChipPillBg(lay.colour),
                             isTop ? 0xFFFFFFFF : getChipPillBorder(lay.colour),
@@ -2467,14 +2786,14 @@ public final class CaptureOverlayService extends Service {
 
                     ImageView lic = new ImageView(this);
                     lic.setImageResource(getChipDrawableId(lay.colour));
-                    LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(sdp(10.5f), sdp(9.5f));
+                    LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(sdp(17), sdp(15));
                     llp.rightMargin = sdp(2);
                     pill.addView(lic, llp);
 
                     TextView cntTv = new TextView(this);
                     cntTv.setText("×" + lay.count);
                     cntTv.setTextColor(Color.WHITE);
-                    setScaledTextDp(cntTv, 8.2f);
+                    setScaledTextDp(cntTv, 10.5f);
                     cntTv.setTypeface(Typeface.DEFAULT_BOLD);
                     pill.addView(cntTv);
                     pillsRow.addView(pill);
@@ -2502,13 +2821,13 @@ public final class CaptureOverlayService extends Service {
                     pill.setBackground(roundedBg(getChipPillBg(lay.colour), getChipPillBorder(lay.colour), 0.8f, 4f));
                     ImageView pic = new ImageView(this);
                     pic.setImageResource(getChipDrawableId(lay.colour));
-                    LinearLayout.LayoutParams picLp = new LinearLayout.LayoutParams(sdp(9), sdp(8));
+                    LinearLayout.LayoutParams picLp = new LinearLayout.LayoutParams(sdp(14), sdp(12.5f));
                     picLp.rightMargin = sdp(1.5f);
                     pill.addView(pic, picLp);
                     TextView pcN = new TextView(this);
                     pcN.setText("×" + lay.count);
                     pcN.setTextColor(Color.WHITE);
-                    setScaledTextDp(pcN, 7.6f);
+                    setScaledTextDp(pcN, 9.5f);
                     pcN.setTypeface(Typeface.DEFAULT_BOLD);
                     pill.addView(pcN);
                     LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
@@ -2520,17 +2839,22 @@ public final class CaptureOverlayService extends Service {
                 // «≈» — прогноз по похожей руке (не точный), сверка на него НЕ распространяется.
                 plbl.setText(SolverEngine.getLastPredIsNear() ? "прогноз ≈" : "прогноз");
                 plbl.setTextColor(0xFF64748B);
-                setScaledTextDp(plbl, 7.2f);
+                setScaledTextDp(plbl, 9f);
                 plbl.setTypeface(Typeface.DEFAULT_BOLD);
                 predLine.addView(plbl);
             } else {
                 TextView pnone = new TextView(this);
                 pnone.setText("прогноз —");
                 pnone.setTextColor(0xFF475569);
-                setScaledTextDp(pnone, 7.5f);
+                setScaledTextDp(pnone, 9f);
                 predLine.addView(pnone);
             }
-            shelf.addView(predLine);
+                // аудит UI: увеличенные чипы прогноза не должны вылезать за карточку —
+                // тот же HorizontalScrollView, что у pillsRow основного ряда
+                HorizontalScrollView predHsv = new HorizontalScrollView(this);
+                predHsv.setHorizontalScrollBarEnabled(false);
+                predHsv.addView(predLine);
+                shelf.addView(predHsv);
             card.addView(shelf);
             cardsRow.addView(card);
         }
@@ -2803,9 +3127,14 @@ public final class CaptureOverlayService extends Service {
                 ? (" · " + pdr.detectedTurnBadge)
                 : ((pdr.scannedAngles != null && pdr.scannedAngles.size() > 1)
                         ? (" · ×" + pdr.scannedAngles.size()) : "");
+        // аудит: без трафика не заявляем «поле совпадает с игрой» — сверка шла только против экранной доски
+        boolean boardFromTraffic = "traffic".equals(lastBoardSource);
         String diagText = (pdr.causalDiagnosisRu != null && !pdr.causalDiagnosisRu.isEmpty())
-                ? pdr.causalDiagnosisRu
-                : (cleanMatch ? "✅ Поле совпадает с игрой" : ("💡 Изменения: " + pdr.diffs.size() + " кл."));
+                ? (cleanMatch && !boardFromTraffic && pdr.causalDiagnosisRu.contains("совпадает")
+                        ? "сверка: только экран" : pdr.causalDiagnosisRu)
+                : (cleanMatch
+                        ? (boardFromTraffic ? "✅ Поле совпадает с игрой" : "сверка: только экран")
+                        : ("💡 Изменения: " + pdr.diffs.size() + " кл."));
         diagTv.setText(diagText + detBadge);
         diagTv.setTextColor(cleanMatch ? 0xFF6EE7B7 : 0xFFFDE047);
         setScaledTextDp(diagTv, compactSideBySide ? 9.1f : 9.9f);
@@ -2940,10 +3269,87 @@ public final class CaptureOverlayService extends Service {
         cnLp.leftMargin = sdp(3);
 
         btnApply.setOnClickListener(v -> {
-            int n = st.applySelectedPendingDiffs(getApplicationContext());
-            Toast.makeText(this, "✓ Поле приведено к игре (" + n + " кл.)", Toast.LENGTH_SHORT).show();
-            refreshOverlayUi();
-            MainActivity.notifyNativeStateUpdated();
+            // Аудит: applySelectedPendingDiffs (состояние + solveBestPlan, UI-вызовов внутри нет) — на worker, не на UI-потоке.
+            try {
+                worker.execute(() -> {
+                    final int n;
+                    final boolean rejectSv;
+                    final int vfSv;
+                    synchronized (st) {
+                        boolean hadPending = st.pendingDiffResult != null;
+                        int wmSv = replayBaseMoveCount, hSv = replayHandledSeqs.size();
+                        java.util.Set<Integer> covSv = serverCoveredFromTraffic();
+                        Map<Integer, List<SolverEngine.Layer>> trSv = trafficLayersByCell();
+                        // 1.0.69 (D69-2б): reject ДО apply — пустой/перекрытый кадр или нет данных
+                        SolverEngine.BoardDiffResult pendSv = st.pendingDiffResult;
+                        boolean rejSv = pendSv == null || pendSv.invalidFrame || pendSv.hasPopupObstruction || pendSv.diffs == null;
+                        if (rejSv) {
+                            st.enqueueLogEvent("save", "СВЕРКА", "SVERKA apply rejected: кадр пустой, перекрыт окном или данные отсутствуют", null, false);
+                            n = 0;
+                        } else {
+                            n = st.applySelectedPendingDiffs(getApplicationContext(), covSv, true, trSv);
+                        }
+                        rejectSv = rejSv;
+                        vfSv = rejSv ? 0 : st.lastApplyVerifyFailed; // 1.0.69 (D69-2а)
+                        // F2: доска принята со скана — старые ходы трафика не переигрываются поверх неё (1.0.62: baseline-adopt)
+                        // 1.0.69 (D69-2а): baseline только при verify без расхождений
+                        if (hadPending && !rejectSv && vfSv == 0) baselineAdoptAfterDiff();
+                        if (hadPending && !rejectSv && vfSv > 0) {
+                            st.enqueueLogEvent("save", "СВЕРКА", "SVERKA verify failed: " + vfSv
+                                    + " — replay-база не переключена", null, false);
+                        }
+                        if (hadPending && !rejectSv) {
+                            // 1.0.60 F5(а): диагностика — клетка, куда ход положен < 2 с назад, пуста после сверки
+                            long nowSv = System.currentTimeMillis();
+                            for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {
+                                if (pe == null || st.cells == null || pe.cellId < 1 || pe.cellId > SolverEngine.MAX_POS_COUNT) continue;
+                                if (nowSv - pe.tsMs >= 2000) continue;
+                                SolverEngine.CellState cs = st.cells[pe.cellId];
+                                if (cs != null && cs.isEmptyPlaceable()) {
+                                    st.enqueueLogEvent("save", "СВЕРКА", "WARN: клетка " + pe.cellId
+                                            + " пуста после сверки, ход seq=" + pe.seq + " положен <2с назад", null, false);
+                                }
+                            }
+                            // G5-4: SVERKA — что применено и что защищено (F10 серверные / G3 геометрия)
+                            // 1.0.65: adopt-лог (момент, когда скан становится доской) — тег ТРАФИК
+                            for (String w : st.lastApplyWarns) st.enqueueLogEvent("save", "ТРАФИК", w, null, false);
+                            if (hadPending && (st.lastApplyTraffic > 0 || st.lastApplyApprox > 0)) {
+                                st.enqueueLogEvent("save", "ТРАФИК", "ADOPT counts: traffic=" + st.lastApplyTraffic
+                                        + " scanOnly=" + st.lastApplyApprox, null, false);
+                                if (!st.lastApplyCalib.isEmpty()) {
+                                    StringBuilder cb = new StringBuilder("ADOPT calib: ");
+                                    for (int ci = 0; ci < st.lastApplyCalib.size(); ci++) {
+                                        if (ci > 0) cb.append("; ");
+                                        cb.append(st.lastApplyCalib.get(ci));
+                                    }
+                                    st.enqueueLogEvent("save", "ТРАФИК", cb.toString(), null, false);
+                                }
+                            }
+                            st.enqueueLogEvent("save", "СВЕРКА", "SVERKA apply=" + n
+                                    + " traffic=" + st.lastApplyTraffic + " approx=" + st.lastApplyApprox
+                                    + " skipServer=" + st.lastApplySkipServer
+                                    + " skipGeo=" + st.lastApplySkipGeo
+                                    + " selected=" + st.lastApplySelected + " changed=" + st.lastApplyChanged + " forceExact=1"
+                                    + " verifyFailed=" + vfSv
+                                    + " base=" + wmSv + "->" + replayBaseMoveCount
+                                    + " handled=" + hSv + "->" + replayHandledSeqs.size(), null, false);
+                        }
+                    }
+                    mainHandler.post(() -> {
+                        if (rejectSv) {
+                            Toast.makeText(this, "Сверка не применена: кадр пустой или поле перекрыто — повторите скан", Toast.LENGTH_LONG).show();
+                            refreshOverlayUi();
+                            return;
+                        }
+                        Toast.makeText(this, "✓ Поле приведено к игре (" + n + " кл.)", Toast.LENGTH_SHORT).show();
+                        if (vfSv > 0) Toast.makeText(this, "Не все клетки совпали с ожидаемым — replay-база не переключена", Toast.LENGTH_LONG).show();
+                        refreshOverlayUi();
+                        MainActivity.notifyNativeStateUpdated();
+                    });
+                });
+            } catch (java.util.concurrent.RejectedExecutionException rej) {
+                st.enqueueLogEvent("save", "ТРАФИК", "worker остановлен, apply пропущен", null, false);
+            }
         });
         btnRescan.setOnClickListener(v -> triggerBoardDiffScan(false));
         btnEditInApp.setOnClickListener(v -> openMainApp());
@@ -2974,7 +3380,6 @@ public final class CaptureOverlayService extends Service {
         private final Path hexPath = new Path();
         private final RectF pillRect = new RectF();
         private final int[] winLoc = new int[2];
-
         ArTargetsCanvasView(Context ctx) {
             super(ctx);
             fillPaint.setStyle(Paint.Style.FILL);
@@ -2997,69 +3402,98 @@ public final class CaptureOverlayService extends Service {
             float offY = winLoc[1];
 
             // 1. Draw AR Target Circles 1-2-3 when AR is active (Combo mode 0 or AR-Only mode 1)
-            boolean drawSteps = (st.overlayDisplayMode == 0 || st.overlayDisplayMode == 1);
+            // 1.0.66 (п.2): маркеры — только по калиброванной с экрана геометрии (default рисует смещённые центры)
+            boolean drawSteps = (st.overlayDisplayMode == 0 || st.overlayDisplayMode == 1) && st.sessionActive
+                    && geo.calibratedFromScreen && geo.rotationDeg == st.rotationDeg; // 1.0.68 D68-1
             SolverEngine.SolvePlan plan = st.lastPlan;
             Map<Integer, String> cellStepLbl = new LinkedHashMap<>();
-            if (drawSteps && plan != null && plan.steps != null && !plan.steps.isEmpty()) {
-                boolean fatal = !plan.partialBeforeReroll && plan.recommendReroll && plan.finalEmptyCells == 0;
+            // 1.0.72 (маркеры): снимок (захваченный в solve) рисуется, пока трио не разобрано;
+            // без снимка (до solve новой руки) — живой план, но он в снимок не попадает.
+            MarkerSnap snap = markerSnap; // 1.0.72: снимок пишется только в solve; onDraw его не снимает и не переснимает
+            boolean fromSnap = drawSteps && snap != null;
+            List<int[]> srcSteps = new ArrayList<>();
+            int mHam = 0, mEmpty = 0;
+            boolean mFatal = false, mHamShow = false;
+            if (fromSnap) {
+                srcSteps.addAll(snap.steps);
+                mHam = snap.hammer; mEmpty = snap.finalEmpty;
+                mFatal = snap.fatal; mHamShow = snap.hammerShow;
+            } else if (drawSteps && plan != null && plan.steps != null) {
+                for (SolverEngine.StepMove sm : plan.steps) srcSteps.add(new int[]{sm.targetCellId, sm.stepNum, sm.gainedScore});
+                mHam = plan.hammerCellId; mEmpty = plan.finalEmptyCells;
+                mFatal = !plan.partialBeforeReroll && plan.recommendReroll && plan.finalEmptyCells == 0;
+                mHamShow = mHam > 0 && (plan.deadlockStopAll || plan.finalEmptyCells <= 1 || plan.recommendReroll);
+            }
+            if (!srcSteps.isEmpty()) {
+                boolean fatal = mFatal;
                 // Group steps by targetCellId in case two moves land on the same cell
                 Map<Integer, Integer> cellFirstStep = new HashMap<>();
                 Map<Integer, Integer> cellGain = new HashMap<>();
-                for (SolverEngine.StepMove sm : plan.steps) {
-                    int cid = sm.targetCellId;
+                // 1.0.64 (п.4): все шаги по клетке — свой круг и своя подпись
+                Map<Integer, List<int[]>> cellStepList = new LinkedHashMap<>();
+                int ordIdx = 0;
+                for (int[] se : srcSteps) {
+                    int cid = se[0];
+                    ordIdx++;
                     String prev = cellStepLbl.get(cid);
-                    cellStepLbl.put(cid, prev == null ? String.valueOf(sm.stepNum) : (prev + "·" + sm.stepNum));
-                    if (!cellFirstStep.containsKey(cid)) cellFirstStep.put(cid, sm.stepNum);
-                    cellGain.put(cid, (cellGain.containsKey(cid) ? cellGain.get(cid) : 0) + sm.gainedScore);
+                    cellStepLbl.put(cid, prev == null ? String.valueOf(se[1]) : (prev + "·" + se[1]));
+                    // F1: цвет кольца — по порядку в оставшемся списке; подпись — исходный stepNum
+                    if (!cellFirstStep.containsKey(cid)) cellFirstStep.put(cid, ordIdx);
+                    cellGain.put(cid, (cellGain.containsKey(cid) ? cellGain.get(cid) : 0) + se[2]);
+                    cellStepList.computeIfAbsent(cid, k -> new ArrayList<>()).add(new int[]{se[1], ordIdx});
                 }
 
                 for (Map.Entry<Integer, String> e : cellStepLbl.entrySet()) {
                     int cid = e.getKey();
-                    String stepStr = e.getValue();
-                    int firstStep = cellFirstStep.get(cid);
                     int totGain = cellGain.get(cid);
-
+                    List<int[]> steps = cellStepList.get(cid);
                     float[] pt = geo.getCellScreenCenter(cid, realScreenW, realScreenH);
                     float cx = pt[0] - offX;
                     float cy = pt[1] - offY;
                     float outerR = Math.max(dp(17), Math.min(dp(26), pt[2] * 0.68f));
                     float innerR = outerR * 0.58f;
+                    int nSteps = steps.size();
+                    // 1.0.64 (п.4): один шаг — круг ровно в центре клетки; несколько шагов в одну клетку —
+                    // отдельный круг на каждый шаг, разнесённые по X, с подписью своего шага
+                    float spacing = outerR * 1.25f;
+                    for (int k = 0; k < nSteps; k++) {
+                        int stepNo = steps.get(k)[0];
+                        int ord = steps.get(k)[1];
+                        float sx = (nSteps > 1) ? cx + (k - (nSteps - 1) * 0.5f) * spacing : cx;
+                        int accent = fatal ? 0xFFF87171
+                                : (ord == 1 ? 0xFF34D399 : (ord == 2 ? 0xFF38BDF8 : 0xFFF59E0B));
+                        int halo = (accent & 0x00FFFFFF) | 0x38000000;
+                        fillPaint.setColor(halo);
+                        canvas.drawCircle(sx, cy, outerR, fillPaint);
+                        strokePaint.setColor(accent);
+                        strokePaint.setStrokeWidth(dp(2.5f));
+                        canvas.drawCircle(sx, cy, outerR, strokePaint);
+                        fillPaint.setColor(0xE60F172A);
+                        canvas.drawCircle(sx, cy, innerR, fillPaint);
+                        strokePaint.setColor(0xEEFFFFFF);
+                        strokePaint.setStrokeWidth(dp(1.4f));
+                        canvas.drawCircle(sx, cy, innerR, strokePaint);
+                        String label = String.valueOf(stepNo);
+                        textPaint.setColor(Color.WHITE);
+                        textPaint.setTextSize(label.length() > 1 ? innerR * 0.92f : innerR * 1.22f);
+                        canvas.drawText(label, sx, cy + innerR * 0.40f, textPaint);
+                    }
 
-                    int accent = fatal ? 0xFFF87171
-                            : (firstStep == 1 ? 0xFF34D399 : (firstStep == 2 ? 0xFF38BDF8 : 0xFFF59E0B));
-                    int halo = (accent & 0x00FFFFFF) | 0x38000000;
-
-                    // Outer translucent target ring
-                    fillPaint.setColor(halo);
-                    canvas.drawCircle(cx, cy, outerR, fillPaint);
-                    strokePaint.setColor(accent);
-                    strokePaint.setStrokeWidth(dp(2.5f));
-                    canvas.drawCircle(cx, cy, outerR, strokePaint);
-
-                    // Crisp inner badge with bold step number
-                    fillPaint.setColor(0xE60F172A);
-                    canvas.drawCircle(cx, cy, innerR, fillPaint);
-                    strokePaint.setColor(0xEEFFFFFF);
-                    strokePaint.setStrokeWidth(dp(1.4f));
-                    canvas.drawCircle(cx, cy, innerR, strokePaint);
-
-                    textPaint.setColor(Color.WHITE);
-                    textPaint.setTextSize(stepStr.length() > 1 ? innerR * 0.92f : innerR * 1.22f);
-                    canvas.drawText(stepStr, cx, cy + innerR * 0.40f, textPaint);
-
-                    // Compact "#16 +10" tag right under circle (with "после Ш1" when cell currently has a stack/lock!)
+                    // Подпись клетки — одна на клетку, строго под центром (не уезжает на соседнюю стопку)
+                    int firstStep = steps.get(0)[1];
                     boolean currentlyOccupiedOrLocked = st.cells != null && cid >= 1 && cid < st.cells.length
                             && st.cells[cid] != null && !st.cells[cid].isEmptyPlaceable();
                     String afterHint = (firstStep > 1 && currentlyOccupiedOrLocked) ? ("·после Ш" + (firstStep - 1)) : "";
-                    boolean alsoHammerTarget = (plan.hammerCellId == cid) && (plan.finalEmptyCells <= 2);
+                    boolean alsoHammerTarget = (mHam == cid) && (mEmpty <= 2);
                     String tag = "#" + cid + afterHint + (totGain > 0 ? (" +" + totGain) : "") + (alsoHammerTarget ? " 🔨?" : "");
                     textPaint.setTextSize(Math.max(dp(9.2f), outerR * 0.44f));
                     float tw = textPaint.measureText(tag) + dp(9);
                     float th = Math.max(dp(14), outerR * 0.64f);
-                    pillRect.set(cx - tw * 0.5f, cy + innerR + dp(2), cx + tw * 0.5f, cy + innerR + dp(2) + th);
+                    float tagTop = cy + innerR + dp(2);
+                    pillRect.set(cx - tw * 0.5f, tagTop, cx + tw * 0.5f, tagTop + th);
                     fillPaint.setColor(0xE60F172A);
                     canvas.drawRoundRect(pillRect, dp(5), dp(5), fillPaint);
-                    strokePaint.setColor(accent);
+                    strokePaint.setColor(firstStep == 1 ? 0xFF34D399 : (firstStep == 2 ? 0xFF38BDF8 : 0xFFF59E0B));
                     strokePaint.setStrokeWidth(dp(1.1f));
                     canvas.drawRoundRect(pillRect, dp(5), dp(5), strokePaint);
                     textPaint.setColor(0xFFFEF9C3);
@@ -3068,10 +3502,8 @@ public final class CaptureOverlayService extends Service {
             }
 
             // 1b. Draw Violet-Gold Hammer Target Badge (🔨#cid) when board is critical / deadlocked (even when steps is empty!)
-            if (drawSteps && plan != null && plan.hammerCellId > 0
-                    && (plan.deadlockStopAll || plan.finalEmptyCells <= 1 || plan.recommendReroll)
-                    && !cellStepLbl.containsKey(plan.hammerCellId)) {
-                int hCid = plan.hammerCellId;
+            if (drawSteps && mHam > 0 && mHamShow && !cellStepLbl.containsKey(mHam)) {
+                int hCid = mHam;
                 float[] pt = geo.getCellScreenCenter(hCid, realScreenW, realScreenH);
                 float cx = pt[0] - offX;
                 float cy = pt[1] - offY;
@@ -3125,10 +3557,13 @@ public final class CaptureOverlayService extends Service {
 
     @Override
     public void onDestroy() {
+        stopTrafficCapture();
+        // Аудит №6: снять ВСЕ отложенные колбэки (не только analysisPollRunnable),
+        // чтобы колбэки не сработали после смерти сервиса.
+        analysisHandler.removeCallbacksAndMessages(null);
         if (sActiveService == this) {
             sActiveService = null;
         }
-        analysisHandler.removeCallbacks(analysisPollRunnable);
         AnalysisChannel.cancel();
         releaseCaptureResources();
         if (windowManager != null) {
@@ -3147,5 +3582,1002 @@ public final class CaptureOverlayService extends Service {
         }
         worker.shutdownNow();
         super.onDestroy();
+    }
+
+    private boolean trafficStarted = false;
+    private boolean trafficStopLogged = false;
+    private boolean levelSessionActive = false;
+    private boolean sessionSkipLogged = false;
+
+    /** 1.0.66 (п.1): solve разрешён только в активной сессии; иначе — одна строка на активацию. */
+    private boolean solveAllowed(AppState st) {
+        if (st.sessionActive) return true;
+        if (!sessionSkipLogged) {
+            sessionSkipLogged = true;
+            st.enqueueLogEvent("save", "ТРАФИК", "solve пропущен: сессия не начата", null, false);
+        }
+        return false;
+    }
+    private long lastHandledTrafficSeq = -1L;
+    // M1: сигнатура окна последнего решённого плана (solve трафика — только на новую руку)
+    private volatile String lastSolvedWindowSig = null;
+    // M1.1: сколько записей placeLog уже снято со плана (step-down); сброс там же, где lastSolvedWindowSig
+    private int handledPlaceCount = 0;
+    // F7(а): seq'ы, уже учтённые в плане (step-down или свежий solve); дубль seq не снимает второй шаг
+    private final java.util.Set<Integer> consumedSeqs = new java.util.HashSet<>();
+    // 1.0.70 (D70-1): seq-ы замороженного трио (окно на момент его solve); пока не все обработаны — solve запрещён
+    // 1.0.72 (маркеры): снимок плана руки. Пишется только при присвоении st.lastPlan в solve; onDraw его не трогает.
+    static final class MarkerSnap {
+        final String src;
+        final String sig;
+        final List<int[]> steps; // {cellId, stepNum, gainedScore} в порядке плана
+        final int hammer, finalEmpty;
+        final boolean fatal, hammerShow;
+        MarkerSnap(String src, String sig, List<int[]> steps, int hammer, int finalEmpty,
+                   boolean fatal, boolean hammerShow) {
+            this.src = src; this.sig = sig; this.steps = steps; this.hammer = hammer;
+            this.finalEmpty = finalEmpty; this.fatal = fatal; this.hammerShow = hammerShow;
+        }
+    }
+    private volatile MarkerSnap markerSnap = null;
+
+    private static String winSigNow() {
+        synchronized (TrafficState.class) { return TrafficState.windowSignature(); }
+    }
+
+    /** 1.0.72: снимок — только из solve; без окна руки (screen-only) снимка нет. */
+    private void captureMarkerSnap(SolverEngine.SolvePlan p, String src, String sig) {
+        boolean hasWin = sig != null && !sig.endsWith(":");
+        if (p == null || p.steps == null || p.steps.isEmpty()) { clearMarkerSnap("no-steps"); return; }
+        if (!hasWin) { clearMarkerSnap("no-window"); return; }
+        List<int[]> steps = new ArrayList<>();
+        for (SolverEngine.StepMove sm : p.steps) steps.add(new int[]{sm.targetCellId, sm.stepNum, sm.gainedScore});
+        markerSnap = new MarkerSnap(src, sig, steps, p.hammerCellId, p.finalEmptyCells,
+                !p.partialBeforeReroll && p.recommendReroll && p.finalEmptyCells == 0,
+                p.hammerCellId > 0 && (p.deadlockStopAll || p.finalEmptyCells <= 1 || p.recommendReroll));
+        AppState.get().enqueueLogEvent("save", "МАРКЕРЫ",
+                "MARKER SNAP capture src=" + src + " sig=" + sig + " steps=" + steps.size(), null, false);
+    }
+
+    private void clearMarkerSnap(String reason) {
+        MarkerSnap old = markerSnap;
+        if (old == null) return;
+        markerSnap = null;
+        AppState.get().enqueueLogEvent("save", "МАРКЕРЫ",
+                "MARKER SNAP clear reason=" + reason + " (src=" + old.src + ")", null, false);
+    }
+
+    /** 1.0.72: трио заморожено и не все seq consumed, окно всё ещё содержит трио. */
+    private boolean trioFrozenActive() {
+        if (frozenRefreezeOnce) return false; // разрешённый пересчёт после Сверки
+        if (frozenTrioSeqs.isEmpty() || replayHandledSeqs.containsAll(frozenTrioSeqs)) return false;
+        java.util.Set<Integer> w = parseTrioSeqs(winSigNow());
+        return !w.isEmpty() && !java.util.Collections.disjoint(w, frozenTrioSeqs);
+    }
+
+    /** 1.0.72: заморозка трио от ПЕРВОГО solve текущего окна (любой источник). */
+    private void freezeTrioAtSolve(String sig, String src) {
+        if (TrafficState.windowSize() != 3) return;
+        java.util.Set<Integer> w = parseTrioSeqs(sig);
+        if (w.isEmpty()) return;
+        if (!frozenTrioSeqs.isEmpty() && !java.util.Collections.disjoint(w, frozenTrioSeqs)) return;
+        frozenTrioSeqs.clear();
+        frozenTrioSeqs.addAll(w);
+        frozenRefreezeOnce = false;
+        consumedSeqs.clear();
+        for (Integer fs : frozenTrioSeqs) if (replayHandledSeqs.contains(fs)) consumedSeqs.add(fs);
+        AppState.get().enqueueLogEvent("save", "ТРАФИК",
+                "ПЛАН frozen trio seqs=" + new java.util.TreeSet<>(frozenTrioSeqs) + " (solve=" + src + ")", null, false);
+    }
+
+    private final java.util.Set<Integer> frozenTrioSeqs = new java.util.HashSet<>();
+    // 1.0.70 (D70-1 г): после baselineAdopt — один разрешённый пересчёт трио и новая заморозка
+    private boolean frozenRefreezeOnce = false;
+
+    /** 1.0.70 (D70-1): seq-ы окна из сигнатуры «passId:seq,seq,…». */
+    private static java.util.Set<Integer> parseTrioSeqs(String sig) {
+        java.util.Set<Integer> out = new java.util.HashSet<>();
+        if (sig == null) return out;
+        int colon = sig.indexOf(':');
+        if (colon < 0) return out;
+        for (String p : sig.substring(colon + 1).split(",")) {
+            try { out.add(Integer.parseInt(p.trim())); } catch (NumberFormatException ignored) {}
+        }
+        return out;
+    }
+    // G2(а): seq записей placeLog, которые уже обработаны replay (применены или отвергнуты как невалидные)
+    private final java.util.Set<Integer> replayHandledSeqs = new java.util.HashSet<>();
+    private String lastBoardSource = "screen";
+    private int lastFreshResetStageNo = -1;
+    // аудит: источник руки для ПЛАН-лога (waits=screen|traffic-window) и баннера неполного экрана
+    private String lastWaitsSource = "screen";
+    private int lastScreenSeenSlots = 3;
+    // M1.1: сколько слотов дало трафиковое окно при последнем resolve (1..3; 0 = screen)
+    private int lastTrafficWindowSlots = 0;
+    // аудит v2: сколько будущих рук реально взято от сервера (f11) для ПЛАН-лога future=N
+    private int lastFutureQueueLen = 0;
+
+    private static long modeBudgetMs(String mode) {
+        return SolverEngine.getSearchBudgetMs(mode); // аудит: единый источник бюджетов режимов
+    }
+
+    // аудит v2 (server-first): состояние replay'а доски из трафика
+    private int serverFirstPassId = 0;
+    // 1.0.62 (2/4): модель базы — сколько серверных ходов отражено в st.cells (не номер seq!)
+    private int replayBaseMoveCount = 0;
+    private int replayBaseScore = 0; // 1.0.72 (B): счёт базы replayBaseMoveCount
+    // 1.0.62 (3/4): исход последнего прохода buildBoardFromTraffic: commit | adopt | none
+    private volatile String lastReplayOutcome = "none";
+    private boolean serverBaseAdopted = false;
+
+    /**
+     * Аудит v2.1 (Ф1): ход применяется так, как сказал СЕРВЕР. Порядок игры: сначала карта
+     * кладётся на pr.cellId (simulatePlaceCard), ПОСЛЕ этого применяются пары слияния mergeStr
+     * "a_b" через SolverEngine.applyMergePairs — поэтому работают все случаи: перелив только
+     * что положенной стопки (from==cellId, напр. "10_2"), долив на неё (to==cellId, напр.
+     * "32_31") и чистые перестановки стопок доски. ТИХОГО fallback нет: каждая пара слияния
+     * либо применена серверным путём, либо получает одну строку лога с причиной (логи
+     * дедуплицированы по seq+парe+исходу, т.к. replay пересчитывается на каждом тике трафика).
+     */
+    private final java.util.Set<String> serverMergeLogged = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    // 1.0.61 (3/3): merge-события прохода буферизуются и пишутся/сжигают ключи ТОЛЬКО после коммита прохода
+    private static final class PendingMerge {
+        final String key;
+        final String text;
+        PendingMerge(String key, String text) { this.key = key; this.text = text; }
+    }
+    private final List<PendingMerge> pendingFull = new ArrayList<>();
+    private final List<PendingMerge> pendingTail = new ArrayList<>();
+    private List<PendingMerge> pendingMerge = pendingFull; // куда пишет logServerMergeOnce текущий проход
+    private String lastDiscardSig = "";
+
+    private SolverEngine.SimResult applyServerMergeAndPlace(
+            AppState st, SolverEngine.CellState[] board, TrafficState.PlaceLogEntry pr,
+            List<SolverEngine.Layer> layers, int simScore, boolean logMerges) {
+        boolean hasMerge = pr.mergeStr != null && !pr.mergeStr.trim().isEmpty();
+        // G2(б): при mergeStr кладка чистая (без цепочки, съедающей источник слияния)
+        SolverEngine.SimResult place = hasMerge
+                ? SolverEngine.simulatePlaceCardClean(board, layers, pr.cellId, simScore)
+                : SolverEngine.simulatePlaceCard(board, layers, pr.cellId, simScore);
+        if (place == null || !place.valid || place.newCells == null) {
+            if (logMerges && hasMerge) {
+                logServerMergeOnce(st, pr.seq, pr.mergeStr, null, false, "кладка карты на клетку " + pr.cellId + " не удалась");
+            }
+            return place;
+        }
+        if (hasMerge) {
+            // F4: снимок ПОСЛЕ кладки и ДО пар — чтобы в логе отличить «src опустошён кладкой» от «src пуст при паре»
+            SolverEngine.CellState[] afterPlace = logMerges ? SolverEngine.cloneBoard(place.newCells) : null;
+            List<SolverEngine.MergePairResult> mrs = SolverEngine.applyMergePairs(place.newCells, pr.mergeStr);
+            for (SolverEngine.MergePairResult mpA : mrs) {
+                if (mpA.applied) { place.appliedMergeCells.add(mpA.from); place.appliedMergeCells.add(mpA.to); }
+            }
+            // 1.0.59 (Вариант B): исключения и счёт — только по реально затронутым dst-клеткам (+ целевая клетка)
+            List<Integer> touched = new ArrayList<>();
+            for (SolverEngine.MergePairResult mp : mrs) {
+                if (mp.applied && mp.to >= 1 && mp.to <= SolverEngine.MAX_POS_COUNT) {
+                    touched.add(mp.to);
+                }
+            }
+            if (pr.cellId >= 1 && pr.cellId <= SolverEngine.MAX_POS_COUNT && !touched.contains(pr.cellId)) {
+                touched.add(pr.cellId);
+            }
+            SolverEngine.resolveEliminationsOnTouched(place.newCells, touched, simScore, place);
+            if (logMerges) {
+                StringBuilder appliedList = new StringBuilder();
+                // G5-3: src до кладки (из входной доски), счёт до→после, режим (auto = полная симуляция)
+                String diagTail = " score=" + simScore + "->" + place.finalScore + " auto=" + !hasMerge;
+                for (SolverEngine.MergePairResult mp : mrs) {
+                    String srcPre = (board != null && mp.from >= 1 && mp.from < board.length && board[mp.from] != null)
+                            ? SolverEngine.formatLayersPlain(board[mp.from].layers) : "нет клетки";
+                    if (mp.applied) {
+                        if (appliedList.length() > 0) appliedList.append(", ");
+                        appliedList.append(mp.from).append("→").append(mp.to).append(" srcPre=").append(srcPre).append(diagTail);
+                    } else {
+                        String afterSrc = (afterPlace != null && mp.from >= 1 && mp.from < afterPlace.length && afterPlace[mp.from] != null)
+                                ? SolverEngine.formatLayersPlain(afterPlace[mp.from].layers) : "нет клетки";
+                        String placedPlain = SolverEngine.formatLayersPlain(layers);
+                        String pairKey = mp.from + "_" + mp.to;
+                        String pairDetail = "укладка=" + placedPlain + "; src после кладки=" + afterSrc
+                                + "; src до пары=" + mp.srcBefore + "; dst до пары=" + mp.dstBefore
+                                + "; srcPre=" + srcPre + diagTail;
+                        if ("srcEmpty".equals(mp.reason)) {
+                            logMergePairSkipOnce(pr.seq, pairKey, mp.reason, pairDetail);
+                        } else {
+                            logServerMergeOnce(st, pr.seq, null, pairKey, false, mp.reason + "; " + pairDetail);
+                        }
+                    }
+                }
+                if (appliedList.length() > 0) {
+                    logServerMergeOnce(st, pr.seq, pr.mergeStr, null, true, appliedList.toString());
+                }
+            }
+        }
+        return place;
+    }
+
+    /**
+     * F2: утверждение сверки (applySelectedPendingDiffs) — доска теперь = скан, все ходы трафика,
+     * уже записанные в placeLog, считаются учтёнными: watermark replay — max seq снимка,
+     * шаги руки — все записи placeLog, дедуп слияний сбрасывается, сигнатура трио — текущая.
+     * Вызывается на worker под замком st (как и сам apply).
+     */
+    /**
+     * F10: клетки, известные серверу — клетка кладки и обе стороны слияний из placeLog,
+     * плюс клетки рук из placedHands. Для них вижн-срез сливается, а не затирает слои.
+     */
+    /** 1.0.63: трафиковые слои по клеткам — последняя применённая (replay) запись placeLog на клетку. */
+    private Map<Integer, List<SolverEngine.Layer>> trafficLayersByCell() {
+        Map<Integer, List<SolverEngine.Layer>> out = new java.util.HashMap<>();
+        for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {
+            if (pe == null || !replayHandledSeqs.contains(pe.seq)) continue;
+            if (pe.cellId < 1 || pe.cellId > SolverEngine.MAX_POS_COUNT) continue;
+            if (pe.layers == null || pe.layers.isEmpty()) continue;
+            List<SolverEngine.Layer> cp = new ArrayList<>();
+            for (SolverEngine.Layer l : pe.layers) if (l != null) cp.add(l.copy());
+            out.put(pe.cellId, cp);
+        }
+        // 1.0.64 (п.3): клетки рук из placedHands — фолбэк, если placeLog по клетке не дал слоёв
+        Map<Integer, TrafficState.HandEntry> ph = TrafficState.placedHands;
+        if (ph != null) {
+            for (TrafficState.HandEntry he : ph.values()) {
+                if (he == null || he.cellId < 1 || he.cellId > SolverEngine.MAX_POS_COUNT) continue;
+                if (out.containsKey(he.cellId) || he.layers == null || he.layers.isEmpty()) continue;
+                List<SolverEngine.Layer> cp = new ArrayList<>();
+                for (SolverEngine.Layer l : he.layers) if (l != null) cp.add(l.copy());
+                out.put(he.cellId, cp);
+            }
+        }
+        return out;
+    }
+
+    private java.util.Set<Integer> serverCoveredFromTraffic() {
+        java.util.Set<Integer> out = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry pe : TrafficState.snapshotPlaceLog()) {
+            // 1.0.62 (4/4): только записи, реально учтённые replay (seq ∈ replayHandledSeqs)
+            if (pe == null || !replayHandledSeqs.contains(pe.seq)) continue;
+            if (pe.cellId >= 1 && pe.cellId <= SolverEngine.MAX_POS_COUNT) out.add(pe.cellId);
+            if (pe.mergeStr == null || pe.mergeStr.trim().isEmpty()) continue;
+            for (String part : pe.mergeStr.trim().split("\\|")) {
+                String[] ab = part.trim().split("_");
+                if (ab.length != 2) continue;
+                try {
+                    int a = Integer.parseInt(ab[0].trim()), b = Integer.parseInt(ab[1].trim());
+                    if (a >= 1 && a <= SolverEngine.MAX_POS_COUNT) out.add(a);
+                    if (b >= 1 && b <= SolverEngine.MAX_POS_COUNT) out.add(b);
+                } catch (NumberFormatException ignored) { }
+            }
+        }
+        return out;
+    }
+
+    /** 1.0.62 (4/4): baseline-adopt после Сверки — база = текущий moveCounter, handled = все hand-ID снимка, без maxSeq; план не трогаем. */
+    private void baselineAdoptAfterDiff() {
+        List<TrafficState.PlaceLogEntry> snap = TrafficState.snapshotPlaceLog();
+        replayBaseMoveCount = TrafficState.moveCounter;
+        replayBaseScore = Math.max(0, TrafficState.score); // 1.0.72 (B)
+        handledPlaceCount = snap.size();
+        replayHandledSeqs.clear();
+        consumedSeqs.clear();
+        for (TrafficState.PlaceLogEntry e : snap) {
+            if (e != null) { replayHandledSeqs.add(e.seq); consumedSeqs.add(e.seq); }
+        }
+        serverMergeLogged.clear();
+        // 1.0.70 (D70-1 г): доска заменена Сверкой — заморозка снимается, один разрешённый пересчёт трио
+        frozenTrioSeqs.clear();
+        frozenRefreezeOnce = (TrafficState.windowSize() == 3);
+        if (TrafficState.windowSize() == 3) {
+            lastSolvedWindowSig = TrafficState.windowSignature();
+        }
+    }
+
+    /** 1.0.62: reject записи replay — всегда, с seq-ID, причиной и счётчиками. */
+    private void logReplayReject(AppState st, TrafficState.PlaceLogEntry pr, String reason, int applied, int base, int moveCounter) {
+        st.enqueueLogEvent("save", "ТРАФИК", "REPLAY reject seq=" + pr.seq + " reason=" + reason
+                + " applied=" + applied + " base=" + base + " moveCounter=" + moveCounter, null, false);
+    }
+
+    /** 1.0.65 (п.2): touched минус known; пусто — «нет». */
+    private static String suspectList(java.util.Set<Integer> touched, java.util.Set<Integer> known) {
+        StringBuilder sb = new StringBuilder();
+        for (Integer cid : touched) {
+            if (cid == null || cid < 1 || cid > SolverEngine.MAX_POS_COUNT || known.contains(cid)) continue;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(cid);
+        }
+        return sb.length() == 0 ? "нет" : "[" + sb + "]";
+    }
+
+    /** 1.0.64 (п.1): reject только при невалидной кладке — причина с занятой клеткой, не «mergeFail». */
+    private static String replayRejectReason(TrafficState.PlaceLogEntry pr, SolverEngine.CellState[] board) {
+        int cid = pr.cellId;
+        if (board != null && cid >= 1 && cid < board.length && board[cid] != null && !board[cid].isEmptyPlaceable()) {
+            return "placeInvalid cell=" + cid + " occupied=" + SolverEngine.formatLayersPlain(board[cid].layers);
+        }
+        return "placeInvalid cell=" + cid;
+    }
+
+    private static List<SolverEngine.Layer> resolveReplayLayers(TrafficState.PlaceLogEntry pr,
+                                                                Map<Integer, TrafficState.HandEntry> placedHandsSnap) {
+        List<SolverEngine.Layer> layers = (pr.layers != null && !pr.layers.isEmpty()) ? pr.layers : null;
+        if (layers == null) {
+            TrafficState.HandEntry he = placedHandsSnap.get(pr.seq);
+            if (he != null && he.layers != null && !he.layers.isEmpty()) layers = he.layers;
+        }
+        return layers;
+    }
+
+    /** 1.0.62: сброс модели базы (новый pass / свежий этап / рестарт). */
+    private void resetReplayState() {
+        replayBaseMoveCount = 0;
+        replayBaseScore = 0; // 1.0.72 (B)
+        replayHandledSeqs.clear();
+        serverBaseAdopted = false;
+        serverMergeLogged.clear();
+        lastSolvedWindowSig = null;
+        frozenTrioSeqs.clear(); // 1.0.70 (D70-1 в)
+        clearMarkerSnap("reset");
+        frozenRefreezeOnce = false;
+        handledPlaceCount = 0;
+        consumedSeqs.clear();
+    }
+
+    /** 1.0.62: после успешного commit/adopt план пересчитывается целиком (по st.cells и актуальному окну). */
+    private void markBaseChanged(int prevBase, java.util.Set<Integer> prevHandled) {
+        lastSolvedWindowSig = null;
+    }
+
+    /** G5-2: одна строка на исход replay (mode=full|tail|adopt). */
+    private void logReplay(AppState st, String mode, int applied, int moveCounter, int wmBefore, int wmAfter,
+                           int calc, boolean commit, List<Integer> order) {
+        st.enqueueLogEvent("save", "ТРАФИК", "REPLAY pass=" + TrafficState.passId + " mode=" + mode
+                + " applied=" + applied + "/" + moveCounter
+                + " wm=" + wmBefore + "->" + wmAfter
+                + " calc=" + calc + " traffic=" + TrafficState.score
+                + " commit=" + (commit ? "yes" : "no")
+                + " order=" + order, null, false);
+    }
+
+    /** Аудит v2.1 (Ф1): одна строка лога на пару/ход слияния, без повторов на тиках replay. */
+    /** 1.0.64 (п.1): пара пропущена (no-op) — отдельная строка, ключ по seq+паре. */
+    private void logMergePairSkipOnce(int seq, String pair, String reason, String detail) {
+        String key = seq + ":" + pair + ":skip";
+        if (serverMergeLogged.contains(key)) return;
+        pendingMerge.add(new PendingMerge(key, "merge pair skipped seq=" + seq + " pair=" + pair + ": " + reason + "; " + detail));
+    }
+
+    private void logServerMergeOnce(AppState st, int seq, String mergeStr, String pair,
+                                    boolean applied, String detail) {
+        // G2(в): ключ без detail — одна пара не логируется ни провалом, ни успехом с разных проходов
+        String key = seq + ":" + (pair != null ? pair : String.valueOf(mergeStr));
+        if (serverMergeLogged.contains(key)) return; // уже закоммичено прошлым проходом
+        String text = applied
+                ? "СЛИЯНИЕ seq" + seq + " применено (сервер): " + detail
+                : "СЛИЯНИЕ seq" + seq + (pair != null ? " " + pair : " \"" + mergeStr + "\"") + " не применено: " + detail;
+        pendingMerge.add(new PendingMerge(key, text));
+    }
+
+    /** 1.0.61: коммит прохода — пишем буфер и сжигаем ключи (без повторов уже закоммиченных). */
+    private void flushPendingMerges(AppState st, List<PendingMerge> buf) {
+        for (PendingMerge pm : buf) {
+            if (serverMergeLogged.add(pm.key)) st.enqueueLogEvent("save", "ТРАФИК", pm.text, null, false);
+        }
+        buf.clear();
+    }
+
+    /** 1.0.61: буфер симуляции без коммита — отбрасываем; одна diag-строка, ключи не сжигаются. */
+    private void dropPendingMerges(AppState st, List<PendingMerge> buf) {
+        if (buf.isEmpty()) return;
+        StringBuilder sig = new StringBuilder();
+        for (PendingMerge pm : buf) sig.append(pm.key).append(';');
+        if (!sig.toString().equals(lastDiscardSig)) {
+            lastDiscardSig = sig.toString();
+            st.enqueueLogEvent("save", "ТРАФИК", "merge simulation discarded (commit=no): " + buf.size() + " событ.", null, false);
+        }
+        buf.clear();
+    }
+
+    private boolean buildBoardFromTraffic(AppState st, SolverEngine.StageCfg scfg, boolean isBattle) {
+        // Аудит 0.5-2: placeLog читаем только через снимок под замком; placedHands — volatile, читаем один раз в локалку.
+        Map<Integer, TrafficState.HandEntry> placedHandsSnap = TrafficState.placedHands;
+        List<TrafficState.PlaceLogEntry> placeLogSnap = TrafficState.snapshotPlaceLog();
+        if (scfg == null || placedHandsSnap == null) {
+            return false;
+        }
+        if (placedHandsSnap.isEmpty() && placeLogSnap.isEmpty()) {
+            if (TrafficState.moveCounter == 0) {
+                // аудит: свежий бой в трафике (placedHands/placeLog пусты, ходов 0) —
+                // доска сбрасывается в начальную, чтобы фантомные стопки прошлого боя не приписывались новой доске.
+                SolverEngine.CellState[] fresh = SolverEngine.createStageBoard(scfg, 0);
+                if (fresh == null) return false;
+                int occupiedBefore = 0;
+                if (st.cells != null) {
+                    for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
+                        if (st.cells[cid] != null && !st.cells[cid].isEmptyPlaceable()) occupiedBefore++;
+                    }
+                }
+                st.cells = fresh;
+                st.approxCells.removeAll(trafficKnownCellIds()); // 1.0.68 D68-3: перезапись трафиком
+                TrafficState.incomplete = false;
+                serverFirstPassId = TrafficState.passId;
+                AppState.get().lastPlan = null; // G4(а): новый pass — прежний план невалиден
+                clearMarkerSnap("pass");
+                resetReplayState();
+                lastReplayOutcome = "adopt";
+                if (occupiedBefore > 0 || lastFreshResetStageNo != st.stageNo) {
+                    lastFreshResetStageNo = st.stageNo;
+                    st.enqueueLogEvent("save", "ТРАФИК", "этап начат (ходов 0) — доска сброшена в начальную", null, false);
+                }
+                return true;
+            }
+            return false;
+        }
+        // аудит v2 (server-first): новый passId — состояние replay'а сбрасывается
+        if (TrafficState.passId != serverFirstPassId) {
+            serverFirstPassId = TrafficState.passId;
+            st.lastPlan = null; // G4(а): смена passId на том же этапе — старые кольца не живут
+            clearMarkerSnap("pass");
+            resetReplayState();
+            lastReplayOutcome = "none";
+        }
+        dropPendingMerges(st, pendingFull);
+        dropPendingMerges(st, pendingTail);
+        pendingMerge = pendingFull;
+
+        // 1.0.62: seq — ID стопки в окне руки, НЕ номер хода. Порядок = порядок прибытия в placeLog;
+        // дедуп по ID с сохранением первого появления; числовых сортировок и watermark'ов нет.
+        List<TrafficState.PlaceLogEntry> arrival = new ArrayList<>();
+        java.util.Set<Integer> seenIds = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry pe : placeLogSnap) {
+            if (pe != null && seenIds.add(pe.seq)) arrival.add(pe);
+        }
+        final int moveCounter = TrafficState.moveCounter;
+        final int prevBase = replayBaseMoveCount;
+        final java.util.Set<Integer> prevHandled = new java.util.HashSet<>(replayHandledSeqs);
+
+        // ПОЛНЫЙ replay с нуля (каждый тик): коммит только если все записи снимка применились
+        SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
+        if (board == null) return false;
+        int simScore = 0;
+        int applied = 0;
+        boolean fullReject = false;
+        List<Integer> appliedOrder = new ArrayList<>(); // REPLAY order = фактический порядок применения
+        boolean fullLogMerges = !serverBaseAdopted && arrival.size() == moveCounter;
+        for (TrafficState.PlaceLogEntry pr : arrival) {
+            List<SolverEngine.Layer> layers = resolveReplayLayers(pr, placedHandsSnap);
+            if (layers == null) {
+                logReplayReject(st, pr, "noLayers", applied, prevBase, moveCounter);
+                fullReject = true;
+                break;
+            }
+            SolverEngine.SimResult sr = applyServerMergeAndPlace(st, board, pr, layers, simScore, fullLogMerges);
+            if (sr == null || !sr.valid || sr.newCells == null) {
+                logReplayReject(st, pr, replayRejectReason(pr, board), applied, prevBase, moveCounter);
+                fullReject = true;
+                break;
+            }
+            board = sr.newCells;
+            simScore = sr.finalScore;
+            applied++;
+            appliedOrder.add(pr.seq);
+        }
+        boolean scoreGate = (TrafficState.score < 0 || simScore == TrafficState.score);
+        if (!fullReject && applied > 0 && applied == moveCounter && scoreGate) {
+            flushPendingMerges(st, pendingFull); // merge-события полного прохода — только после коммита
+            st.cells = board;
+            st.approxCells.removeAll(trafficKnownCellIds()); // 1.0.68 D68-3: перезапись трафиком
+            st.curScore = Math.max(0, simScore); // G2(г): счёт — из принятого replay
+            logReplay(st, "full", applied, moveCounter, prevBase, moveCounter, simScore, true, appliedOrder);
+            replayBaseMoveCount = moveCounter;
+            replayBaseScore = simScore; // 1.0.72 (B)
+            replayHandledSeqs.clear();
+            replayHandledSeqs.addAll(appliedOrder);
+            markBaseChanged(prevBase, prevHandled);
+            TrafficState.incomplete = false;
+            lastReplayOutcome = "commit";
+            return true;
+        }
+        dropPendingMerges(st, pendingFull); // полный проход не закоммичен
+
+        // СЕРЕДИНА ЭТАПА: полный replay с нуля неприменим — экранная доска принимается базой ОДИН раз
+        if (!serverBaseAdopted) {
+            serverBaseAdopted = true;
+            replayBaseMoveCount = moveCounter;
+            replayBaseScore = Math.max(0, TrafficState.score); // 1.0.72 (B)
+            replayHandledSeqs.clear();
+            for (TrafficState.PlaceLogEntry pe : arrival) replayHandledSeqs.add(pe.seq);
+            markBaseChanged(prevBase, prevHandled);
+            logReplay(st, "adopt", applied, moveCounter, prevBase, moveCounter, simScore, false, appliedOrder);
+            TrafficState.incomplete = false;
+            lastReplayOutcome = "adopt";
+            st.enqueueLogEvent("save", "ТРАФИК", "adopt: доска принята с экрана (база=" + moveCounter
+                    + ", replay с нуля applied=" + applied + "/" + moveCounter + ", calc=" + simScore
+                    + " vs traffic=" + TrafficState.score + ") — далее ходы только от сервера", null, false);
+            return false;
+        }
+
+        // ХВОСТ: кандидаты = записи снимка минус уже учтённые ID, в порядке прибытия; первый reject = стоп
+        SolverEngine.CellState[] tail = st.cells != null ? SolverEngine.cloneBoard(st.cells) : null;
+        if (tail == null) return false;
+        pendingMerge = pendingTail;
+        int tailScore = replayBaseScore; // 1.0.72 (B): база хвоста — счёт базы replay, не экрана
+        final int tailBase = replayBaseScore; // 1.0.64 (п.2): база счёта для разбивки рассинхрона
+        int tailElimSum = 0, tailComboSum = 0; // elim = waveBase (без комбо), combo = комбо-бонус
+        int candidates = 0;
+        for (TrafficState.PlaceLogEntry pe : arrival) if (!replayHandledSeqs.contains(pe.seq)) candidates++;
+        List<Integer> tailOrder = new ArrayList<>();
+        boolean tailReject = false;
+        // 1.0.65 (п.2): клетки, известные трафику (placement с слоями из трафика + placedHands) — для suspectScanOnly
+        java.util.Set<Integer> tailKnown = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry pe : arrival) {
+            if (pe != null && pe.cellId >= 1 && resolveReplayLayers(pe, placedHandsSnap) != null) tailKnown.add(pe.cellId);
+        }
+        for (TrafficState.HandEntry he : placedHandsSnap.values()) {
+            if (he != null && he.cellId >= 1 && he.layers != null && !he.layers.isEmpty()) tailKnown.add(he.cellId);
+        }
+        // 1.0.68 (D68-3): approx-клетки (adopt со скана) — не «известные трафику» на старте хвоста → попадают в suspect
+        tailKnown.removeAll(st.approxCells);
+        // клетки, которых касались применённые хвостовые записи (кладка + стороны пар)
+        java.util.TreeSet<Integer> tailTouched = new java.util.TreeSet<>();
+        for (TrafficState.PlaceLogEntry pr : arrival) {
+            if (replayHandledSeqs.contains(pr.seq)) continue;
+            List<SolverEngine.Layer> layers = resolveReplayLayers(pr, placedHandsSnap);
+            if (layers == null) {
+                logReplayReject(st, pr, "noLayers", tailOrder.size(), replayBaseMoveCount, moveCounter);
+                tailReject = true;
+                break;
+            }
+            SolverEngine.SimResult sr = applyServerMergeAndPlace(st, tail, pr, layers, tailScore, true);
+            if (sr == null || !sr.valid || sr.newCells == null) {
+                logReplayReject(st, pr, replayRejectReason(pr, tail), tailOrder.size(), replayBaseMoveCount, moveCounter);
+                tailReject = true;
+                break;
+            }
+            tail = sr.newCells;
+            tailScore = sr.finalScore;
+            tailElimSum += sr.gainedScore - sr.comboBonusScore;
+            tailComboSum += sr.comboBonusScore;
+            tailOrder.add(pr.seq);
+            if (pr.cellId >= 1) tailTouched.add(pr.cellId);
+            tailTouched.addAll(sr.appliedMergeCells); // 1.0.66 (п.5): только реально применённые пары
+        }
+        int tailApplied = tailOrder.size();
+        boolean tailScoreOk = (TrafficState.score < 0 || tailScore == TrafficState.score);
+        if (!tailReject && tailApplied > 0 && replayBaseMoveCount + tailApplied == moveCounter && tailScoreOk) {
+            flushPendingMerges(st, pendingTail); // merge-события хвоста — только после коммита
+            st.cells = tail;
+            st.approxCells.removeAll(trafficKnownCellIds()); // 1.0.68 D68-3: перезапись трафиком
+            st.curScore = Math.max(0, tailScore);
+            logReplay(st, "tail", tailApplied, moveCounter, prevBase, moveCounter, tailScore, true, tailOrder);
+            replayBaseMoveCount = moveCounter;
+            replayBaseScore = tailScore; // 1.0.72 (B)
+            replayHandledSeqs.addAll(tailOrder);
+            markBaseChanged(prevBase, prevHandled);
+            TrafficState.incomplete = false;
+            lastReplayOutcome = "commit";
+            return true;
+        }
+        lastReplayOutcome = "none";
+        if (replayBaseMoveCount + candidates < moveCounter) {
+            // coverage deficit: снимок не покрывает ходы сервера — база с экрана переякоривается (без skip по seq)
+            st.enqueueLogEvent("save", "ТРАФИК", "coverage deficit: base=" + replayBaseMoveCount
+                    + " candidates=" + candidates + " moveCounter=" + moveCounter, null, false);
+            replayBaseMoveCount = moveCounter;
+            replayBaseScore = Math.max(0, TrafficState.score); // 1.0.72 (B)
+            replayHandledSeqs.clear();
+            for (TrafficState.PlaceLogEntry pe : arrival) replayHandledSeqs.add(pe.seq);
+            markBaseChanged(prevBase, prevHandled);
+            dropPendingMerges(st, pendingTail);
+            TrafficState.incomplete = false;
+            lastReplayOutcome = "adopt";
+            st.enqueueLogEvent("save", "ТРАФИК", "adopt-refresh: база с экрана переякорена (база=" + moveCounter + ")", null, false);
+            return false;
+        }
+        logReplay(st, "tail", tailApplied, moveCounter, prevBase, prevBase, tailScore, false, tailOrder);
+        if (tailApplied > 0 && !tailReject && !tailScoreOk) {
+            // рассинхрон: последнюю валидную серверную доску не трогаем
+            TrafficState.incomplete = true;
+            // 1.0.64 (п.2): разбивка — база + слияния (0 по конструкции) + исключения + комбо = calc
+            st.enqueueLogEvent("save", "ТРАФИК", "рассинхрон: score calc=" + tailScore + " vs traffic=" + TrafficState.score
+                    + " | base=" + tailBase + " mergeScore=0 elimScore=" + tailElimSum + " combo=" + tailComboSum
+                    + " seqs=" + tailOrder + " suspectScanOnly=" + suspectList(tailTouched, tailKnown), null, false);
+        }
+        return false;
+    }
+
+    /**
+     * 1.0.71 (D71-2): кросс-чек верхов стопок руки скана с трафиковым окном руки.
+     * Несовпадение верхнего цвета в слоте, который есть в обоих источниках → WARN «traffic hands mismatch».
+     * Без трафикового окна проверки нет (ничего не пишем).
+     */
+    private void checkHandsVsTraffic(AppState st, Map<Integer, List<SolverEngine.Layer>> screenHands) {
+        if (screenHands == null) return;
+        Map<Integer, List<SolverEngine.Layer>> tw = TrafficState.snapshotWindowWaits();
+        if (tw == null || tw.isEmpty() || st == null) return;
+        StringBuilder bad = new StringBuilder();
+        for (int i = 1; i <= 3; i++) {
+            List<SolverEngine.Layer> t = tw.get(i);
+            List<SolverEngine.Layer> sc = screenHands.get(i);
+            if (t == null || t.isEmpty() || sc == null || sc.isEmpty()) continue;
+            int tTop = t.get(t.size() - 1).colour;
+            int sTop = sc.get(sc.size() - 1).colour;
+            if (tTop != sTop) {
+                if (bad.length() > 0) bad.append("; ");
+                bad.append("слот ").append(i).append(": экран ").append(sTop).append(" ↔ трафик ").append(tTop);
+            }
+        }
+        if (bad.length() > 0) {
+            st.enqueueLogEvent("save", "РУКА", "WARN traffic hands mismatch: " + bad, null, false);
+        }
+    }
+
+    private Map<Integer, List<SolverEngine.Layer>> resolveWaitsFromTrafficOrScreen(AppState st) {
+        // M1.1: окно руки ЛЮБОГО размера (1..3 непустых стопок) — трафиковый источник.
+        // Окно сжимается внутри руки ([7,8,9] -> [7,9] -> [9]): ждём столько слотов, сколько
+        // реально осталось, вместо протухших экранных трёх. Экранный fallback — только при
+        // пустом окне (нет руки в трафике).
+        Map<Integer, List<SolverEngine.Layer>> tw = TrafficState.snapshotWindowWaits();
+        if (!tw.isEmpty()) {
+            int seen = 0;
+            for (int i = 1; i <= 3; i++) {
+                List<SolverEngine.Layer> sl = st.waits.get(i);
+                if (sl != null && !sl.isEmpty()) seen++;
+            }
+            lastWaitsSource = "traffic-window";
+            lastScreenSeenSlots = seen;
+            lastTrafficWindowSlots = tw.size();
+            return tw;
+        }
+        lastWaitsSource = "screen";
+        lastScreenSeenSlots = 3;
+        lastTrafficWindowSlots = 0;
+        return st.waits;
+    }
+
+    /**
+     * Очередь реальных будущих рук из трафика (f11 futureGroups) для предиктора.
+     * Каждая группа futureGroups — одна будущая рука (3 стопки слоёв).
+     * Возвращает null, если захват остановлен, passId не соответствует текущему этапу
+     * (passId != stageNo + 1000), или трафик не дал будущих рук (предиктор — табличный).
+     */
+    private List<List<SolverEngine.Layer>>[] resolveFutureQueueFromTraffic(AppState st) {
+        lastFutureQueueLen = 0;
+        if (!isRunning()) return null;
+        if (st == null) return null;
+        // Аудит 0.5-3: passId и futureGroups читаем одним снимком под synchronized(TrafficState.class) —
+        // между раздельными чтениями мог прилететь updateBattle следующего боя.
+        final int pidSnap;
+        final List<List<TrafficState.HandEntry>> groupsSnap;
+        synchronized (TrafficState.class) {
+            pidSnap = TrafficState.passId;
+            groupsSnap = TrafficState.futureGroups == null ? null : new ArrayList<>(TrafficState.futureGroups);
+        }
+        if (pidSnap != st.stageNo + 1000) return null;
+        if (groupsSnap == null || groupsSnap.isEmpty()) return null;
+        List<List<List<SolverEngine.Layer>>> hands = new ArrayList<>();
+        for (List<TrafficState.HandEntry> grp : groupsSnap) {
+            if (grp == null || grp.size() != 3) continue;
+            List<List<SolverEngine.Layer>> hand = new ArrayList<>(3);
+            boolean ok = true;
+            for (TrafficState.HandEntry hi : grp) {
+                if (hi == null || hi.layers == null || hi.layers.isEmpty()) { ok = false; break; }
+                hand.add(new ArrayList<>(hi.layers));
+            }
+            if (ok) hands.add(hand);
+        }
+        if (hands.isEmpty()) return null;
+        @SuppressWarnings("unchecked")
+        List<List<SolverEngine.Layer>>[] queue = hands.toArray(new List[0]);
+        lastFutureQueueLen = queue.length;
+        return queue;
+    }
+
+    /** 1.0.66 (п.4): waits по слотам 1..3 одной строкой, «-» — пустой слот. */
+    private static String formatWaitsSlots(Map<Integer, List<SolverEngine.Layer>> w) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int sid = 1; sid <= 3; sid++) {
+            if (sid > 1) sb.append(",");
+            List<SolverEngine.Layer> l = (w != null) ? w.get(sid) : null;
+            sb.append(sid).append(":").append((l == null || l.isEmpty()) ? "-" : SolverEngine.formatLayersPlain(l));
+        }
+        return sb.append("]").toString();
+    }
+
+    private void logPlanLine(AppState st, String mode, String src, SolverEngine.SolvePlan p, long elapsedMs) {
+        StringBuilder steps = new StringBuilder();
+        if (p != null && p.steps != null && !p.steps.isEmpty()) {
+            for (int i = 0; i < p.steps.size(); i++) {
+                if (i > 0) steps.append(",");
+                SolverEngine.StepMove s = p.steps.get(i);
+                steps.append("s").append(s.slotId).append("->").append(s.targetCellId);
+            }
+        } else {
+            steps.append("нет");
+        }
+        int fs = (p != null) ? p.finalScore : st.curScore;
+        int fe = (p != null) ? p.finalEmptyCells : -1;
+        long budgetMs = modeBudgetMs(mode);
+        String tail = (elapsedMs >= budgetMs)
+                ? (elapsedMs + " мс, упёрся в лимит")
+                : ("Рассчитал: " + elapsedMs + " мс");
+        String line = "Эт." + st.stageNo + " счёт=" + st.curScore + " режим=" + mode
+                + " источник=" + src + " waits=" + lastWaitsSource + " waitsSlots=" + formatWaitsSlots(st.lastSolveWaits)
+                + " future=" + lastFutureQueueLen + " шаги: " + steps
+                + " итог=" + fs + " пусто=" + fe
+                + " " + tail;
+        st.enqueueLogEvent("save", "ПЛАН", line, null, false);
+    }
+
+    private void syncFromTrafficState(boolean isBattle) {
+        // аудит: passId/score/moveCounter/updateSeq одним снимком под замком TrafficState.class
+        final int passIdSnap, scoreSnap, moveCounterSnap;
+        final long updateSeqSnap;
+        final String windowSigSnap; // M1
+        final int windowSizeSnap;   // M1.1
+        synchronized (TrafficState.class) {
+            passIdSnap = TrafficState.passId;
+            scoreSnap = TrafficState.score;
+            moveCounterSnap = TrafficState.moveCounter;
+            updateSeqSnap = TrafficState.updateSeq;
+            windowSigSnap = TrafficState.windowSignature();
+            windowSizeSnap = TrafficState.windowSize();
+        }
+        if (passIdSnap < 1001 || passIdSnap > 1016) return;
+        int targetStage = passIdSnap - 1000;
+        AppState st = AppState.get();
+        boolean changed = false;
+        if (targetStage != st.stageNo) {
+            synchronized (st) {
+                try { st.changeStage(this, targetStage); } catch (Throwable t) { st.stageNo = targetStage; }
+                st.curScore = Math.max(0, scoreSnap);
+                st.lastPlan = null;
+                clearMarkerSnap("stage");
+                lastSolvedWindowSig = null; // M1: смена этапа — прежняя рука невалидна
+                frozenTrioSeqs.clear(); // 1.0.70 (D70-1 в)
+                frozenRefreezeOnce = false;
+                handledPlaceCount = 0;
+                consumedSeqs.clear();
+                changed = true;
+                st.enqueueLogEvent("save", "ТРАФИК", "этап из трафика: Эт." + targetStage + " (score=" + st.curScore + ")", null, false);
+                if (moveCounterSnap > 0) {
+                    TrafficState.incomplete = true;
+                    st.enqueueLogEvent("save", "ТРАФИК", "доска неполная, привязка по экрану ещё не сделана", null, false);
+                }
+            }
+        } else if (scoreSnap >= 0 && scoreSnap != st.curScore) {
+            synchronized (st) {
+                st.curScore = scoreSnap;
+                changed = true;
+            }
+        }
+        long seq = updateSeqSnap;
+        if (seq != lastHandledTrafficSeq && st.cells != null) {
+            lastHandledTrafficSeq = seq;
+            changed = true;
+            // Аудит 0.5-1: solve трафикового пути — на worker (как экранный скан и режим-совет), не на главном/analysis-потоке.
+            // Аудит №6: при остановленном/переполненном worker — одна строка в лог и без падения потока.
+            try {
+                worker.execute(() -> {
+                    synchronized (st) {
+                        try {
+                            Map<Integer, SolverEngine.StageCfg> sMap = SolverEngine.getStages(this);
+                            SolverEngine.StageCfg scfg = sMap != null ? sMap.get(st.stageNo) : null;
+                            boolean builtFromTraffic = buildBoardFromTraffic(st, scfg, isBattle);
+                            lastBoardSource = builtFromTraffic ? "traffic" : "screen";
+                            Map<Integer, List<SolverEngine.Layer>> waits = resolveWaitsFromTrafficOrScreen(st);
+                            // M1.1: solve — только на НОВОЕ ТРИО (окно 3 стопки и сигнатура новая).
+                            // Сжатие окна внутри руки ([7,8,9] -> [7,9] -> [9], size 1..2) — НЕ solve:
+                            // по st.lastPlan снимается сделанный шаг (step-down), метки 3->2->1,
+                            // refresh проходит без ПЛАН-лога. F1-replay доски выше — как раньше,
+                            // на каждый тик updateSeq.
+                            String sigSeqs = (windowSigSnap != null && windowSigSnap.indexOf(':') >= 0)
+                                    ? windowSigSnap.substring(windowSigSnap.indexOf(':') + 1) : "";
+                            boolean windowEmpty = sigSeqs.isEmpty();
+                            boolean trioNew = (windowSizeSnap == 3 && !windowEmpty
+                                    && !windowSigSnap.equals(lastSolvedWindowSig));
+                            // 1.0.62 (3/4): после успешного COMMIT или ADOPT — план пересчитывается целиком по st.cells и окну;
+                            // STEPDOWN в этом тике не выполняется (доска уже включает ходы replay).
+                            String replayOutcome = lastReplayOutcome;
+                            boolean replanAfterReplay = !windowEmpty && ("commit".equals(replayOutcome) || "adopt".equals(replayOutcome));
+                            List<TrafficState.PlaceLogEntry> placeSnap = TrafficState.snapshotPlaceLog();
+                            if (windowEmpty) {
+                                handledPlaceCount = placeSnap.size(); // руки нет — шаги нечему снимать
+                                // 1.0.70 (D70-1 б): окно пусто — потерянные seq не держат план вечно
+                                frozenTrioSeqs.clear();
+                                frozenRefreezeOnce = false;
+                                lastSolvedWindowSig = null;
+                                clearMarkerSnap("window-empty");
+                                return;
+                            }
+                            // 1.0.70 (D70-1): окно ушло на другую руку (ни один seq заморозки не в окне) — заморозка снимается
+                            java.util.Set<Integer> winSeqs = parseTrioSeqs(windowSigSnap);
+                            if (!frozenTrioSeqs.isEmpty() && java.util.Collections.disjoint(winSeqs, frozenTrioSeqs)) {
+                                frozenTrioSeqs.clear();
+                                clearMarkerSnap("new-hand");
+                            }
+                            if (!frozenTrioSeqs.isEmpty() && replayHandledSeqs.containsAll(frozenTrioSeqs)) {
+                                clearMarkerSnap("consumed");
+                            }
+                            // 1.0.70 (D70-1 гейт): замороженное трио не досчитано — solve запрещён полностью (trioNew и replanAfterReplay)
+                            boolean frozenActive = !frozenTrioSeqs.isEmpty() && !replayHandledSeqs.containsAll(frozenTrioSeqs);
+                            if (frozenActive) {
+                                trioNew = false;
+                                replanAfterReplay = false;
+                            } else if (frozenRefreezeOnce && windowSizeSnap == 3) {
+                                trioNew = true; // 1.0.70 (D70-1 г): один разрешённый пересчёт после baselineAdopt
+                            }
+                            if (!st.sessionActive) {
+                                // 1.0.66 (п.1): до «Начать» план не считаем и решённость окна не помечаем
+                                solveAllowed(st);
+                                return;
+                            }
+                            if (trioNew || replanAfterReplay) {
+                                int tgt = (scfg != null) ? scfg.targetScore : 0;
+                                long t0 = System.nanoTime();
+                                st.lastSolveWaits = waits; // 1.0.66 (п.3)
+                                st.lastPlan = SolverEngine.solveBestPlan(
+                                        st.cells, waits, st.curScore, tgt, st.mode, st.stageNo, false,
+                                        resolveFutureQueueFromTraffic(st)
+                                );
+                                long ms = (System.nanoTime() - t0) / 1_000_000L;
+                                logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
+                                lastSolvedWindowSig = windowSigSnap;
+                                if (!trioNew) freezeTrioAtSolve(windowSigSnap, "traffic"); // 1.0.72: первый solve окна заморожен
+                                captureMarkerSnap(st.lastPlan, "traffic", windowSigSnap);
+                                handledPlaceCount = placeSnap.size(); // шаги этой руки уже учтены свежим планом
+                                if (trioNew) {
+                                    // 1.0.70 (D70-1 1): заморозка трио — seq окна на момент solve
+                                    frozenTrioSeqs.clear();
+                                    frozenTrioSeqs.addAll(winSeqs);
+                                    frozenRefreezeOnce = false;
+                                    consumedSeqs.clear();
+                                    for (Integer fs : frozenTrioSeqs) if (replayHandledSeqs.contains(fs)) consumedSeqs.add(fs);
+                                    StringBuilder fsb = new StringBuilder("[");
+                                    boolean fFirst = true;
+                                    for (Integer fs : new java.util.TreeSet<>(frozenTrioSeqs)) {
+                                        if (!fFirst) fsb.append(',');
+                                        fsb.append(fs);
+                                        fFirst = false;
+                                    }
+                                    fsb.append(']');
+                                    st.enqueueLogEvent("save", "ТРАФИК", "ПЛАН frozen trio seqs=" + fsb, null, false);
+                                } else {
+                                    consumedSeqs.clear();
+                                    consumedSeqs.addAll(replayHandledSeqs); // только реально применённые replay ID
+                                }
+                            } else {
+                                // сжатие окна внутри руки: снимаем с текущего плана сделанные шаги
+                                boolean stepped = false;
+                                // G2(а): фильтр по consumedSeqs (seq), не по индексу — поздняя вставка не выпадает
+                                List<TrafficState.PlaceLogEntry> stepOrder = new ArrayList<>();
+                                for (TrafficState.PlaceLogEntry pe : placeSnap) if (pe != null && frozenTrioSeqs.contains(pe.seq) && replayHandledSeqs.contains(pe.seq)) stepOrder.add(pe); // 1.0.70 (D70-1 3) // 1.0.62: step-down только по применённым replay записям
+                                // 1.0.62: порядок step-down = порядок прибытия (без сортировки по seq)
+                                for (int pi = 0; pi < stepOrder.size(); pi++) {
+                                    TrafficState.PlaceLogEntry pr = stepOrder.get(pi);
+                                    if (pr == null || st.lastPlan == null) continue;
+                                    if (!consumedSeqs.add(pr.seq)) continue; // F7(а): дубль seq — шаг уже снят
+                                                    boolean removedHere = SolverEngine.applyPlacedStepDown(st.lastPlan, pr.slotId, pr.layers);
+                                    if (removedHere) {
+                                        stepped = true;
+                                    }
+                                    // G5-6: STEPDOWN — seq, слот, источник слота, снят ли шаг, остаток плана, учтено seq
+                                    StringBuilder remSb = new StringBuilder("[");
+                                    if (st.lastPlan.steps != null) {
+                                        for (int ri = 0; ri < st.lastPlan.steps.size(); ri++) {
+                                            SolverEngine.StepMove rsm = st.lastPlan.steps.get(ri);
+                                            if (ri > 0) remSb.append(",");
+                                            remSb.append(rsm != null ? rsm.slotId : 0).append("->#")
+                                                    .append(rsm != null ? rsm.targetCellId : 0);
+                                        }
+                                    }
+                                    remSb.append("]");
+                                    st.enqueueLogEvent("save", "ТРАФИК", "STEPDOWN seq=" + pr.seq
+                                            + " slot=" + pr.slotId + " src=" + (pr.slotFromMap ? "map" : "window")
+                                            + " removed=" + removedHere
+                                            + " rem=" + remSb
+                                            + " consumed=" + consumedSeqs.size(),
+                                            null, false);
+                                }
+                                handledPlaceCount = placeSnap.size();
+                                if (!stepped) {
+                                    return; // ни solve, ни step-down — скип как в a0bc794 (без refresh меток)
+                                }
+                                // step-down применён: БЕЗ раннего return — refresh меток ниже пройдёт (3->2->1)
+                            }
+                        } catch (Throwable t) {
+                            st.enqueueLogEvent("save", "ТРАФИК", "solve error: " + t.getMessage(), null, false);
+                        }
+                    }
+                    mainHandler.post(() -> { refreshOverlayUi(); });
+                });
+            } catch (java.util.concurrent.RejectedExecutionException rej) {
+                st.enqueueLogEvent("save", "ТРАФИК", "worker остановлен, solve пропущен", null, false);
+            }
+        }
+        if (changed) {
+            try { refreshOverlayUi(); } catch (Throwable ignored) {}
+        }
+    }
+
+    private void startTrafficCaptureOnce(boolean vpnGranted) {
+        if (trafficStarted) return;
+        trafficStopLogged = false;
+        if (!vpnGranted) {
+            TrafficState.reset();
+            TrafficState.markStopped();
+            AppState.get().enqueueLogEvent("save", "ТРАФИК", "VPN запрещён — работа только по экрану", null, false);
+            return;
+        }
+        trafficStarted = true;
+        TrafficState.reset();
+        AppState.get().enqueueLogEvent("save", "ТРАФИК", "старт захвата трафика", null, false);
+        // G5-1: паспорт сессии — версия, экран, pass, режим, VPN (commit не штампуется — не пишем)
+        {
+            String verName = "?";
+            try {
+                verName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Throwable ignored) { }
+            AppState sst = AppState.get();
+            AppState.get().enqueueLogEvent("save", "ТРАФИК", "SESSION ver=" + verName
+                    + " screen=" + realScreenW + "x" + realScreenH
+                    + " pass=" + (TrafficState.passId > 0 ? String.valueOf(TrafficState.passId) : "-")
+                    + " mode=" + sst.mode + " vpn=on", null, false);
+        }
+        ru.snowy.traptest.GateDecoder.setCardMasterListener(new ru.snowy.traptest.GateDecoder.CardMasterListener() {
+            @Override
+            public void onPacket(String dir, String name, byte[] raw) {
+                try {
+                    String summary = CardMasterParser.dispatch(name, raw, System.currentTimeMillis());
+                    if (summary != null) {
+                        AppState.get().enqueueLogEvent("save", "ТРАФИК", summary, null, false);
+                        if (name != null && (name.contains("ViewResp") || name.contains("PlaceResp"))) {
+                            final boolean isBattle = name.contains("ViewResp");
+                            analysisHandler.post(() -> syncFromTrafficState(isBattle));
+                        }
+                    }
+                } catch (Throwable t) {
+                    String msg = "CardMasterParser error: " + t.getMessage();
+                    android.util.Log.w("DoubleJoy", msg);
+                    AppState.get().enqueueLogEvent("save", "ТРАФИК", msg, null, false);
+                }
+            }
+        });
+        try {
+            Intent vpn = new Intent(this, ru.snowy.traptest.TunnelService.class);
+            vpn.setAction("ru.snowy.traptest.START");
+            startService(vpn);
+        } catch (Throwable t) {
+            String msg = "TunnelService start failed: " + t.getMessage();
+            android.util.Log.w("DoubleJoy", msg);
+            AppState.get().enqueueLogEvent("save", "ТРАФИК", msg, null, false);
+        }
+        // F1: автоскан по таймеру удалён — скан этапа/руки только по кнопке «▶ Начать».
+    }
+
+    private void stopTrafficCapture() {
+        AppState.get().lastPlan = null; // G4(а): стоп захвата — план и метки сбрасываются
+        clearMarkerSnap("stop");
+        trafficStarted = false;
+        ru.snowy.traptest.GateDecoder.setCardMasterListener(null);
+        TrafficState.markStopped();
+        try {
+            // аудит: явный ACTION_STOP дёргает TunnelService.onStartCommand -> stopAll() на control-потоке
+            // (закрытие TUN-интерфейса, TProxyStopService, socksServer.stop(), stopSelf),
+            // а не только от.unbind сервиса без остановки VPN/hev/SOCKS
+            Intent stop = new Intent(this, ru.snowy.traptest.TunnelService.class);
+            stop.setAction("ru.snowy.traptest.STOP");
+            startService(stop);
+            // аудит: stopService с тем же action, что у старта ("ru.snowy.traptest.START");
+            // возвращаемый boolean — диагностика в лог «ТРАФИК» на будущее
+            Intent stopSvc = new Intent(this, ru.snowy.traptest.TunnelService.class);
+            stopSvc.setAction("ru.snowy.traptest.START");
+            boolean svcStopped = stopService(stopSvc);
+            AppState.get().enqueueLogEvent("save", "ТРАФИК", "stopService вернул " + svcStopped, null, false);
+        } catch (Throwable ignored) {}
+        if (!trafficStopLogged) {
+            trafficStopLogged = true;
+            android.util.Log.i("DoubleJoy", "трафик остановлен (плашка закрыта)");
+            AppState.get().enqueueLogEvent("save", "ТРАФИК", "трафик остановлен (плашка закрыта)", null, false);
+        }
     }
 }
