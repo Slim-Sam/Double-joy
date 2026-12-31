@@ -1,0 +1,191 @@
+=== ЛОГ РЕШАЛКИ «ДВОЙНАЯ РАДОСТЬ» С ПРИКРЕПЛЁННЫМИ СКРИНАМИ ===
+Этап: 4 | Текущий счёт: 89 | Режим расчёта: balanced | Ручной ракурс: 0° | Записей: 172 | Скриншотов: 6
+================================================================
+[2026-12-31 14:41:10] [#1] [ТРАФИК] старт захвата трафика
+[2026-12-31 14:41:10] [#2] [ТРАФИК] SESSION ver=1.0.75 screen=1080x1920 pass=- mode=balanced vpn=on
+[2026-12-31 14:42:11] [#3] [ТРАФИК] battle pass=1004 move=25 score=89 win=[#25,#26]
+[2026-12-31 14:42:11] [#4] [ЭТАП] 🔄 Загружен Этап 4 (цель 350, Счёт 0)
+[2026-12-31 14:42:11] [#5] [ТРАФИК] этап из трафика: Эт.4 (score=89)
+[2026-12-31 14:42:11] [#6] [ТРАФИК] доска неполная, привязка по экрану ещё не сделана
+[2026-12-31 14:42:11] [#7] [ТРАФИК] REPLAY pass=1004 mode=adopt applied=0/25 wm=0->25 calc=0 traffic=89 commit=no order=[]
+[2026-12-31 14:42:11] [#8] [ТРАФИК] adopt: доска принята с экрана (база=25, replay с нуля applied=0/25, calc=0 vs traffic=89) — далее ходы только от сервера
+[2026-12-31 14:42:11] [#9] [ТРАФИК] solve пропущен: сессия не начата
+[2026-12-31 14:42:14] [#10] [ТРАФИК] Старт сессии уровня: скан этапа и руки
+[2026-12-31 14:42:15] [#11] [ЧИСТЫЙ КАДР] clean frame: drained=1 waitMs=144 fallback=0
+[2026-12-31 14:42:16] [#12] [СКАН-ДБГ] SCANDBG #1 color=0 segTop=-1 cy=286.78 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#13] [СКАН-ДБГ] SCANDBG #2 color=0 segTop=366 cy=359.96 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:16] [#14] [СКАН-ДБГ] SCANDBG #3 color=3 segTop=366 cy=433.14 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#15] [СКАН-ДБГ] SCANDBG #4 color=0 segTop=-1 cy=506.32 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=4 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#16] [СКАН-ДБГ] SCANDBG #9 color=3 segTop=261 cy=323.37 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#17] [СКАН-ДБГ] SCANDBG #10 color=0 segTop=-1 cy=396.55 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=3 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#18] [СКАН-ДБГ] SCANDBG #11 color=0 segTop=-1 cy=469.73 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#19] [СКАН-ДБГ] SCANDBG #12 color=0 segTop=-1 cy=542.91 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#20] [СКАН-ДБГ] SCANDBG #15 color=0 segTop=-1 cy=286.78 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#21] [СКАН-ДБГ] SCANDBG #16 color=0 segTop=379 cy=359.96 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:16] [#22] [СКАН-ДБГ] SCANDBG #17 color=6 segTop=379 cy=433.14 hexPx=77.42 pitchPx=6.30 nTopRaw=3.447 nTop=3 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:16] [#23] [СКАН-ДБГ] SCANDBG #18 color=0 segTop=-1 cy=506.32 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=6 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#24] [СКАН-ДБГ] SCANDBG #19 color=0 segTop=-1 cy=579.50 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#25] [СКАН-ДБГ] SCANDBG #23 color=3 segTop=274 cy=323.37 hexPx=77.42 pitchPx=6.30 nTopRaw=2.691 nTop=3 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:16] [#26] [СКАН-ДБГ] SCANDBG #24 color=5 segTop=404 cy=396.55 hexPx=77.42 pitchPx=6.30 nTopRaw=1.000 nTop=1 aboveBot=3 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:16] [#27] [СКАН-ДБГ] SCANDBG #25 color=3 segTop=301 cy=469.73 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=5 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#28] [СКАН-ДБГ] SCANDBG #26 color=0 segTop=-1 cy=542.91 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=4 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#29] [СКАН-ДБГ] SCANDBG #29 color=0 segTop=-1 cy=286.78 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#30] [СКАН-ДБГ] SCANDBG #30 color=0 segTop=-1 cy=359.96 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#31] [СКАН-ДБГ] SCANDBG #31 color=0 segTop=-1 cy=433.14 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:16] [#32] [СКАН-ДБГ] SCANDBG #32 color=0 segTop=-1 cy=506.32 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#33] [СКАН-ДБГ] SCANDBG #1 color=0 segTop=-1 cy=494.08 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#34] [СКАН-ДБГ] SCANDBG #2 color=0 segTop=-1 cy=524.68 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#35] [СКАН-ДБГ] SCANDBG #3 color=5 segTop=523 cy=555.28 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#36] [СКАН-ДБГ] SCANDBG #4 color=5 segTop=468 cy=585.88 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=5 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#37] [СКАН-ДБГ] SCANDBG #9 color=0 segTop=-1 cy=463.80 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#38] [СКАН-ДБГ] SCANDBG #10 color=0 segTop=474 cy=494.40 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:17] [#39] [СКАН-ДБГ] SCANDBG #11 color=6 segTop=384 cy=525.00 hexPx=64.75 pitchPx=5.27 nTopRaw=21.606 nTop=22 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:17] [#40] [СКАН-ДБГ] SCANDBG #12 color=0 segTop=-1 cy=555.60 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=5 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#41] [СКАН-ДБГ] SCANDBG #15 color=0 segTop=-1 cy=402.92 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#42] [СКАН-ДБГ] SCANDBG #16 color=6 segTop=380 cy=433.52 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#43] [СКАН-ДБГ] SCANDBG #17 color=0 segTop=-1 cy=464.12 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=6 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#44] [СКАН-ДБГ] SCANDBG #18 color=0 segTop=-1 cy=494.72 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#45] [СКАН-ДБГ] SCANDBG #19 color=0 segTop=-1 cy=525.32 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#46] [СКАН-ДБГ] SCANDBG #23 color=0 segTop=380 cy=372.64 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:17] [#47] [СКАН-ДБГ] SCANDBG #24 color=6 segTop=379 cy=403.24 hexPx=64.75 pitchPx=5.27 nTopRaw=1.000 nTop=1 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:17] [#48] [СКАН-ДБГ] SCANDBG #25 color=3 segTop=293 cy=433.84 hexPx=64.75 pitchPx=5.27 nTopRaw=21.576 nTop=22 aboveBot=6 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:17] [#49] [СКАН-ДБГ] SCANDBG #26 color=0 segTop=-1 cy=464.44 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=5 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#50] [СКАН-ДБГ] SCANDBG #29 color=3 segTop=273 cy=311.77 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#51] [СКАН-ДБГ] SCANDBG #30 color=3 segTop=292 cy=342.36 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=3 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#52] [СКАН-ДБГ] SCANDBG #31 color=3 segTop=274 cy=372.96 hexPx=64.75 pitchPx=5.27 nTopRaw=13.632 nTop=14 aboveBot=3 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:17] [#53] [СКАН-ДБГ] SCANDBG #32 color=0 segTop=-1 cy=403.56 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=3 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#54] [СКАН-ДБГ] SCANDBG #1 color=0 segTop=290 cy=311.77 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:17] [#55] [СКАН-ДБГ] SCANDBG #2 color=3 segTop=274 cy=342.36 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#56] [СКАН-ДБГ] SCANDBG #3 color=3 segTop=261 cy=372.96 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=3 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#57] [СКАН-ДБГ] SCANDBG #4 color=3 segTop=366 cy=403.56 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=3 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#58] [СКАН-ДБГ] SCANDBG #9 color=0 segTop=378 cy=372.64 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:17] [#59] [СКАН-ДБГ] SCANDBG #10 color=6 segTop=379 cy=403.24 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#60] [СКАН-ДБГ] SCANDBG #11 color=0 segTop=-1 cy=433.84 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=6 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#61] [СКАН-ДБГ] SCANDBG #12 color=3 segTop=366 cy=464.44 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#62] [СКАН-ДБГ] SCANDBG #15 color=0 segTop=-1 cy=402.92 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#63] [СКАН-ДБГ] SCANDBG #16 color=6 segTop=378 cy=433.52 hexPx=64.75 pitchPx=5.27 nTopRaw=5.391 nTop=5 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:17] [#64] [СКАН-ДБГ] SCANDBG #17 color=6 segTop=379 cy=464.12 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=6 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#65] [СКАН-ДБГ] SCANDBG #18 color=0 segTop=-1 cy=494.72 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=6 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#66] [СКАН-ДБГ] SCANDBG #19 color=0 segTop=-1 cy=525.32 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#67] [СКАН-ДБГ] SCANDBG #23 color=0 segTop=-1 cy=463.80 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#68] [СКАН-ДБГ] SCANDBG #24 color=0 segTop=-1 cy=494.40 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#69] [СКАН-ДБГ] SCANDBG #25 color=0 segTop=-1 cy=525.00 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#70] [СКАН-ДБГ] SCANDBG #26 color=0 segTop=-1 cy=555.60 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#71] [СКАН-ДБГ] SCANDBG #29 color=0 segTop=-1 cy=494.08 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#72] [СКАН-ДБГ] SCANDBG #30 color=0 segTop=-1 cy=524.68 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#73] [СКАН-ДБГ] SCANDBG #31 color=5 segTop=435 cy=555.28 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#74] [СКАН-ДБГ] SCANDBG #32 color=5 segTop=524 cy=585.88 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=5 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#75] [СКАН-ДБГ] SCANDBG #1 color=0 segTop=-1 cy=409.45 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#76] [СКАН-ДБГ] SCANDBG #2 color=3 segTop=274 cy=378.86 hexPx=64.75 pitchPx=5.27 nTopRaw=14.750 nTop=15 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:17] [#77] [СКАН-ДБГ] SCANDBG #3 color=0 segTop=-1 cy=348.26 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=3 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#78] [СКАН-ДБГ] SCANDBG #4 color=3 segTop=273 cy=317.66 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#79] [СКАН-ДБГ] SCANDBG #9 color=0 segTop=-1 cy=439.73 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#80] [СКАН-ДБГ] SCANDBG #10 color=6 segTop=379 cy=409.14 hexPx=64.75 pitchPx=5.27 nTopRaw=1.000 nTop=1 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:17] [#81] [СКАН-ДБГ] SCANDBG #11 color=0 segTop=379 cy=378.54 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=6 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:17] [#82] [СКАН-ДБГ] SCANDBG #12 color=3 segTop=261 cy=347.94 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#83] [СКАН-ДБГ] SCANDBG #15 color=0 segTop=-1 cy=500.61 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#84] [СКАН-ДБГ] SCANDBG #16 color=5 segTop=468 cy=470.01 hexPx=64.75 pitchPx=5.27 nTopRaw=1.000 nTop=1 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:17] [#85] [СКАН-ДБГ] SCANDBG #17 color=6 segTop=379 cy=439.41 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=5 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#86] [СКАН-ДБГ] SCANDBG #18 color=0 segTop=-1 cy=408.82 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=6 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#87] [СКАН-ДБГ] SCANDBG #19 color=0 segTop=366 cy=378.22 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:17] [#88] [СКАН-ДБГ] SCANDBG #23 color=6 segTop=390 cy=530.89 hexPx=64.75 pitchPx=5.27 nTopRaw=21.585 nTop=22 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:17] [#89] [СКАН-ДБГ] SCANDBG #24 color=0 segTop=-1 cy=500.29 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=5 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#90] [СКАН-ДБГ] SCANDBG #25 color=0 segTop=-1 cy=469.69 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#91] [СКАН-ДБГ] SCANDBG #26 color=3 segTop=366 cy=439.09 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#92] [СКАН-ДБГ] SCANDBG #29 color=5 segTop=451 cy=591.77 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#93] [СКАН-ДБГ] SCANDBG #30 color=5 segTop=523 cy=561.17 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=5 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#94] [СКАН-ДБГ] SCANDBG #31 color=0 segTop=-1 cy=530.57 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=5 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#95] [СКАН-ДБГ] SCANDBG #32 color=0 segTop=-1 cy=499.97 hexPx=64.75 pitchPx=5.27 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#96] [СКАН-ДБГ] SCANDBG #1 color=0 segTop=-1 cy=286.78 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#97] [СКАН-ДБГ] SCANDBG #2 color=0 segTop=366 cy=359.96 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:17] [#98] [СКАН-ДБГ] SCANDBG #3 color=3 segTop=366 cy=433.14 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#99] [СКАН-ДБГ] SCANDBG #4 color=0 segTop=-1 cy=506.32 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=4 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#100] [СКАН-ДБГ] SCANDBG #9 color=3 segTop=261 cy=323.37 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#101] [СКАН-ДБГ] SCANDBG #10 color=0 segTop=-1 cy=396.55 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=3 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#102] [СКАН-ДБГ] SCANDBG #11 color=0 segTop=-1 cy=469.73 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#103] [СКАН-ДБГ] SCANDBG #12 color=0 segTop=-1 cy=542.91 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#104] [СКАН-ДБГ] SCANDBG #15 color=0 segTop=-1 cy=286.78 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#105] [СКАН-ДБГ] SCANDBG #16 color=0 segTop=379 cy=359.96 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:17] [#106] [СКАН-ДБГ] SCANDBG #17 color=6 segTop=379 cy=433.14 hexPx=77.42 pitchPx=6.30 nTopRaw=3.447 nTop=3 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:17] [#107] [СКАН-ДБГ] SCANDBG #18 color=0 segTop=-1 cy=506.32 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=6 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#108] [СКАН-ДБГ] SCANDBG #19 color=0 segTop=-1 cy=579.50 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#109] [СКАН-ДБГ] SCANDBG #23 color=3 segTop=274 cy=323.37 hexPx=77.42 pitchPx=6.30 nTopRaw=2.691 nTop=3 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:17] [#110] [СКАН-ДБГ] SCANDBG #24 color=5 segTop=404 cy=396.55 hexPx=77.42 pitchPx=6.30 nTopRaw=1.000 nTop=1 aboveBot=3 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:17] [#111] [СКАН-ДБГ] SCANDBG #25 color=3 segTop=301 cy=469.73 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=5 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#112] [СКАН-ДБГ] SCANDBG #26 color=0 segTop=-1 cy=542.91 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=4 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#113] [СКАН-ДБГ] SCANDBG #29 color=0 segTop=-1 cy=286.78 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#114] [СКАН-ДБГ] SCANDBG #30 color=0 segTop=-1 cy=359.96 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#115] [СКАН-ДБГ] SCANDBG #31 color=0 segTop=-1 cy=433.14 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#116] [СКАН-ДБГ] SCANDBG #32 color=0 segTop=-1 cy=506.32 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:17] [#117] [АВТО-ПОЛЕ] 📋 Считаны стопки на поле игры при скане руки: 5 кл.
+    -> 📸 СКРИН С ОКОШКОМ #117 [АВТО-ПОЛЕ]: screens/117-120_144217_АВТО-ПОЛЕ_РУКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #117 [АВТО-ПОЛЕ]: screens/117-120_144217_АВТО-ПОЛЕ_РУКА.jpg
+[2026-12-31 14:42:18] [#118] [ПЛАН] Эт.4 счёт=89 режим=balanced источник=screen waits=traffic-window waitsSlots=[1:Петля×3,2:Молния×4→Знак×1,3:-] future=7 шаги: s2->31,s1->12 итог=102 пусто=13 600 мс, упёрся в лимит
+[2026-12-31 14:42:18] [#119] [МАРКЕРЫ] MARKER SNAP capture src=screen sig=1004:25,26 steps=2
+[2026-12-31 14:42:18] [#120] [РУКА] ✋ Скан руки (Этап 4, Счёт 89/350, экран: 89, режим: balanced): ⬅Петля×1 · ⬆Молния×2→Знак×1 · ➡пусто
+    -> 📸 СКРИН С ОКОШКОМ #120 [РУКА]: screens/117-120_144217_АВТО-ПОЛЕ_РУКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #120 [РУКА]: screens/117-120_144217_АВТО-ПОЛЕ_РУКА.jpg
+    -> Слот #1: Петля×1 | Слот #2: Молния×2→Знак×1 | Слот #3: пусто
+    -> handTraffic=[1:Петля×3,2:Молния×4→Знак×1,3:-]
+    -> ★ Лучший план: 1) Слот #2->#31 2) Слот #1->#12 | Итог 102, Пусто 13
+    -> 📋 Поле: Стопок: 5, Пусто: 14 | #3(Молния×2→Знак×3), #9(Знак×4), #17(Дв.Play×3), #23(Знак×2), #25(Молния×3→Змейка×13→Знак×5)
+    -> ⏱ Прогноз сл.руки: ⬅Play×2→Петля×2 · ⬆Play×2 · ➡Play×2→Петля×3
+    -> 🎮 Бустеры: 🔨-1 · ✚0 · 🔄0
+[2026-12-31 14:42:28] [#121] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=153 fallback=0
+[2026-12-31 14:42:28] [#122] [СВЕРКА] геометрия детект: cx=0.4958 cy=0.4505 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 14:42:28] [#123] [СВЕРКА] GEO src=detect cal=true cx=0.4958 cy=0.4505 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 14:42:28] [#124] [СКАН-ДБГ] SCANDBG #1 color=0 segTop=-1 cy=286.78 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#125] [СКАН-ДБГ] SCANDBG #2 color=0 segTop=366 cy=359.96 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:28] [#126] [СКАН-ДБГ] SCANDBG #3 color=3 segTop=366 cy=433.14 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#127] [СКАН-ДБГ] SCANDBG #4 color=0 segTop=-1 cy=506.32 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=4 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#128] [СКАН-ДБГ] SCANDBG #9 color=3 segTop=261 cy=323.37 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#129] [СКАН-ДБГ] SCANDBG #10 color=0 segTop=-1 cy=396.55 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=3 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#130] [СКАН-ДБГ] SCANDBG #11 color=0 segTop=-1 cy=469.73 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#131] [СКАН-ДБГ] SCANDBG #12 color=0 segTop=-1 cy=542.91 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#132] [СКАН-ДБГ] SCANDBG #15 color=0 segTop=-1 cy=286.78 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#133] [СКАН-ДБГ] SCANDBG #16 color=0 segTop=379 cy=359.96 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:28] [#134] [СКАН-ДБГ] SCANDBG #17 color=6 segTop=379 cy=433.14 hexPx=77.42 pitchPx=6.30 nTopRaw=3.447 nTop=3 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:28] [#135] [СКАН-ДБГ] SCANDBG #18 color=0 segTop=-1 cy=506.32 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=6 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#136] [СКАН-ДБГ] SCANDBG #19 color=0 segTop=-1 cy=579.50 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#137] [СКАН-ДБГ] SCANDBG #23 color=3 segTop=274 cy=323.37 hexPx=77.42 pitchPx=6.30 nTopRaw=2.691 nTop=3 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:28] [#138] [СКАН-ДБГ] SCANDBG #24 color=5 segTop=404 cy=396.55 hexPx=77.42 pitchPx=6.30 nTopRaw=1.000 nTop=1 aboveBot=3 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:28] [#139] [СКАН-ДБГ] SCANDBG #25 color=3 segTop=301 cy=469.73 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=5 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#140] [СКАН-ДБГ] SCANDBG #26 color=0 segTop=-1 cy=542.91 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=4 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#141] [СКАН-ДБГ] SCANDBG #29 color=0 segTop=-1 cy=286.78 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#142] [СКАН-ДБГ] SCANDBG #30 color=0 segTop=-1 cy=359.96 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#143] [СКАН-ДБГ] SCANDBG #31 color=0 segTop=-1 cy=433.14 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#144] [СКАН-ДБГ] SCANDBG #32 color=0 segTop=-1 cy=506.32 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:28] [#145] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 4, Счёт экрана: 89, в решалке: 89, доска: только экран, отличий: 0)
+    -> 📸 СКРИН С ОКОШКОМ #145 [СВЕРКА]: screens/145_144228_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #145 [СВЕРКА]: screens/145_144228_СВЕРКА.jpg
+    -> доска только экран — состав не подтверждён трафиком
+[2026-12-31 14:42:49] [#146] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=156 fallback=0
+[2026-12-31 14:42:49] [#147] [СВЕРКА] геометрия переиспользована: cx=0.4958 cy=0.4505 sx=0.1557 sy=0.0761 calibratedFromScreen=true
+[2026-12-31 14:42:49] [#148] [СВЕРКА] GEO src=reused cal=true cx=0.4958 cy=0.4505 sx=0.1557 sy=0.0761 rot=0 screen=720x1280
+[2026-12-31 14:42:50] [#149] [СКАН-ДБГ] SCANDBG #1 color=0 segTop=-1 cy=286.78 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#150] [СКАН-ДБГ] SCANDBG #2 color=0 segTop=366 cy=359.96 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:50] [#151] [СКАН-ДБГ] SCANDBG #3 color=3 segTop=366 cy=433.14 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#152] [СКАН-ДБГ] SCANDBG #4 color=0 segTop=-1 cy=506.32 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=4 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#153] [СКАН-ДБГ] SCANDBG #9 color=3 segTop=261 cy=323.37 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#154] [СКАН-ДБГ] SCANDBG #10 color=0 segTop=-1 cy=396.55 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=3 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#155] [СКАН-ДБГ] SCANDBG #11 color=0 segTop=-1 cy=469.73 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#156] [СКАН-ДБГ] SCANDBG #12 color=0 segTop=-1 cy=542.91 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#157] [СКАН-ДБГ] SCANDBG #15 color=0 segTop=-1 cy=286.78 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#158] [СКАН-ДБГ] SCANDBG #16 color=0 segTop=379 cy=359.96 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=true bocc=false raster=540x960
+[2026-12-31 14:42:50] [#159] [СКАН-ДБГ] SCANDBG #17 color=6 segTop=379 cy=433.14 hexPx=77.42 pitchPx=6.30 nTopRaw=3.447 nTop=3 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:50] [#160] [СКАН-ДБГ] SCANDBG #18 color=0 segTop=-1 cy=506.32 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=6 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#161] [СКАН-ДБГ] SCANDBG #19 color=0 segTop=-1 cy=579.50 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#162] [СКАН-ДБГ] SCANDBG #23 color=3 segTop=274 cy=323.37 hexPx=77.42 pitchPx=6.30 nTopRaw=2.691 nTop=3 aboveBot=0 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:50] [#163] [СКАН-ДБГ] SCANDBG #24 color=5 segTop=404 cy=396.55 hexPx=77.42 pitchPx=6.30 nTopRaw=1.000 nTop=1 aboveBot=3 occ=false bocc=true raster=540x960
+[2026-12-31 14:42:50] [#164] [СКАН-ДБГ] SCANDBG #25 color=3 segTop=301 cy=469.73 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=5 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#165] [СКАН-ДБГ] SCANDBG #26 color=0 segTop=-1 cy=542.91 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=4 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#166] [СКАН-ДБГ] SCANDBG #29 color=0 segTop=-1 cy=286.78 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#167] [СКАН-ДБГ] SCANDBG #30 color=0 segTop=-1 cy=359.96 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#168] [СКАН-ДБГ] SCANDBG #31 color=0 segTop=-1 cy=433.14 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#169] [СКАН-ДБГ] SCANDBG #32 color=0 segTop=-1 cy=506.32 hexPx=77.42 pitchPx=6.30 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2026-12-31 14:42:50] [#170] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 4, Счёт экрана: 89, в решалке: 89, доска: только экран, отличий: 0)
+    -> 📸 СКРИН С ОКОШКОМ #170 [СВЕРКА]: screens/170_144250_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #170 [СВЕРКА]: screens/170_144250_СВЕРКА.jpg
+    -> доска только экран — состав не подтверждён трафиком
+[2026-12-31 14:43:58] [#171] [МАРКЕРЫ] MARKER SNAP clear reason=session-end (src=screen)
+[2026-12-31 14:43:58] [#172] [ТРАФИК] Сессия уровня завершена вручную (сверка и план сброшены)
