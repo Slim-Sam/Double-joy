@@ -1688,7 +1688,8 @@ public final class CaptureOverlayService extends Service {
                         }
                     }
 
-                    if (vo.bannerBand != null) {
+                    final boolean handFrameUnreliable = (vo.bannerBand != null);
+                    if (handFrameUnreliable) {
                         // 1.0.71 (D71-4 п.2): кадр с тостом не перезаписывает waits руки
                         st.enqueueLogEvent("cv", "РУКА", "кадр ненадёжен: тост/перекрытие — рука не обновлена",
                                 null, false, screenId, uiScreenId);
@@ -1800,13 +1801,17 @@ public final class CaptureOverlayService extends Service {
                                 + (predChk >= 3 ? " ✓" : (predChk == 2 ? " ⚠" : " ✗")));
                     }
                     if (vo.boostHammer >= 0 || vo.boostMove >= 0 || vo.boostRefresh >= 0) {
-                        logSubs.add("🎮 Бустеры: 🔨" + vo.boostHammer + " · ✚" + vo.boostMove + " · 🔄" + vo.boostRefresh);
+                        String bh = vo.boostHammer >= 0 ? String.valueOf(vo.boostHammer) : "?";
+                        String bm = vo.boostMove >= 0 ? String.valueOf(vo.boostMove) : "?";
+                        String br = vo.boostRefresh >= 0 ? String.valueOf(vo.boostRefresh) : "?";
+                        logSubs.add("🎮 Бустеры: 🔨" + bh + " · ✚" + bm + " · 🔄" + br);
                     } else {
                         logSubs.add("🎮 Бустеры: панель не распознана");
                     }
 
                     String detScrInfo = (vo.detectedScore >= 0 ? (", экран: " + vo.detectedScore) : "")
-                            + ", режим: " + (st.mode != null ? st.mode : "balanced");
+                            + ", режим: " + (st.mode != null ? st.mode : "balanced")
+                            + (handFrameUnreliable ? ", рука: кэш" : "");
                     st.enqueueLogEvent(
                             "cv",
                             "РУКА",
@@ -3489,10 +3494,18 @@ public final class CaptureOverlayService extends Service {
                     }
 
                     // Подпись клетки — одна на клетку, строго под центром (не уезжает на соседнюю стопку)
-                    int firstStep = steps.get(0)[1];
+                    int firstStep = steps.get(0)[1]; // ordIdx — для цвета рамки
                     boolean currentlyOccupiedOrLocked = st.cells != null && cid >= 1 && cid < st.cells.length
                             && st.cells[cid] != null && !st.cells[cid].isEmptyPlaceable();
-                    String afterHint = (firstStep > 1 && currentlyOccupiedOrLocked) ? ("·после Ш" + (firstStep - 1)) : "";
+                    StringBuilder afterStepsSb = new StringBuilder();
+                    for (int k = 0; k < nSteps; k++) {
+                        int sNum = steps.get(k)[0]; // реальный stepNum, а не ordIdx
+                        if (sNum > 1 && (k > 0 || currentlyOccupiedOrLocked)) {
+                            if (afterStepsSb.length() > 0) afterStepsSb.append(",");
+                            afterStepsSb.append(sNum - 1);
+                        }
+                    }
+                    String afterHint = afterStepsSb.length() > 0 ? ("·после Ш" + afterStepsSb) : "";
                     boolean alsoHammerTarget = (mHam == cid) && (mEmpty <= 2);
                     String tag = "#" + cid + afterHint + (totGain > 0 ? (" +" + totGain) : "") + (alsoHammerTarget ? " 🔨?" : "");
                     textPaint.setTextSize(Math.max(dp(9.2f), outerR * 0.44f));

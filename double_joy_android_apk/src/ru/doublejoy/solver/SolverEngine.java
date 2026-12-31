@@ -7233,7 +7233,7 @@ public final class SolverEngine {
         }
         int[] pre = new int[H + 1];
         for (int y = 0; y < H; y++) pre[y + 1] = pre[y] + flag[y];
-        int lo = (int) (0.12 * H), hi = (int) (0.62 * H);
+        int lo = (int) (0.22 * H), hi = (int) (0.62 * H); // 1.0.81: skip yellow progress bar at ~0.16-0.18*H
         int bestLen = 0, bestY0 = -1, bestY1 = -1;
         int y = lo;
         while (y < hi) {
