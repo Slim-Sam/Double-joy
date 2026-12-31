@@ -189,6 +189,7 @@ public final class CaptureOverlayService extends Service {
         sActiveService = this;
         AppState st = AppState.get();
         st.lastPlan = null; // G4(а): старт сервиса — старые метки (кольца) не переживают сессию
+        clearMarkerSnap("start");
         st.ensureInitialized(getApplicationContext());
         loadOverlayPrefs(st);
         updateScreenMetrics();
@@ -982,6 +983,7 @@ public final class CaptureOverlayService extends Service {
             st.sessionActive = false;
             st.discardPendingDiffs();
             st.lastPlan = null;
+            clearMarkerSnap("session-end");
             st.enqueueLogEvent("save", "ТРАФИК", "Сессия уровня завершена вручную (сверка и план сброшены)", null, false);
             st.hasPendingNativeUpdate = true;
             refreshOverlayUi();
@@ -1099,8 +1101,12 @@ public final class CaptureOverlayService extends Service {
                             "⚠ Анализ: " + note + " — оставлен локальный план", null, false);
                 } else if (!solveAllowed(st)) {
                     // 1.0.66 (п.1): план анализа до «Начать» не принимаем
+                } else if (trioFrozenActive()) {
+                    st.enqueueLogEvent("save", "АНАЛИЗ", "план анализа не применён: трио заморожено", null, false);
                 } else {
                     st.lastPlan = plan;
+                    freezeTrioAtSolve(winSigNow(), "screen");
+                    captureMarkerSnap(plan, "screen", winSigNow());
                     st.lastPredHandText = (plan.predictedHandText != null) ? plan.predictedHandText : "";
                     List<String> subs = new ArrayList<>();
                     int pSc = st.curScore;
@@ -1381,6 +1387,7 @@ public final class CaptureOverlayService extends Service {
                     levelSessionActive = false;
                     st.sessionActive = false;
                     st.lastPlan = null; // 1.0.66 (п.6): неопределённый этап — прежний план не живёт
+                    clearMarkerSnap("unknown-stage");
                     st.enqueueLogEvent("save", "ТРАФИК", "Этап не определён — сессия уровня не начата", null, false);
                     st.hasPendingNativeUpdate = true;
                     mainHandler.post(() -> {
@@ -1416,6 +1423,7 @@ public final class CaptureOverlayService extends Service {
                         st.cells = SolverEngine.createStageBoard(stages.get(st.stageNo), initSc);
                         st.approxCells.clear(); // 1.0.68 D68-3
                         st.lastPlan = null;
+                        clearMarkerSnap("stage-switch");
                         AnalysisChannel.cancel();
                         st.causalHistory.clear();
                         st.scoreMismatchWarning = "";
@@ -1439,6 +1447,7 @@ public final class CaptureOverlayService extends Service {
                         st.rotationDeg = 0;
                         if (st.screenGeo != null) st.screenGeo.rotationDeg = 0;
                         st.lastPlan = null;
+                        clearMarkerSnap("stage-switch");
                         AnalysisChannel.cancel();
                         st.causalHistory.clear();
                         st.scoreMismatchWarning = "";
@@ -1700,18 +1709,26 @@ public final class CaptureOverlayService extends Service {
                         }
                     }
                     long t0_1 = System.nanoTime();
-                    final boolean planOk = solveAllowed(st); // 1.0.66 (п.1): без сессии план не ставим
+                    final boolean frozenHold1 = trioFrozenActive(); // 1.0.72: трио заморожено — screen-solve не заменяет план
+                    if (frozenHold1) st.enqueueLogEvent("save", "РУКА", "трио заморожено — screen-solve план не заменяет", null, false);
+                    final boolean planOk = solveAllowed(st) && !frozenHold1; // 1.0.66 (п.1): без сессии план не ставим
                     if (planOk) st.lastSolveWaits = waits1; // 1.0.66 (п.3)
                     st.lastPlan = planOk ? SolverEngine.solveBestPlan(
                             st.cells, waits1, st.curScore, stg.targetScore, effectiveMode, st.stageNo, st.justScannedStage,
                             resolveFutureQueueFromTraffic(st)
-                    ) : null;
+                    ) : (frozenHold1 ? st.lastPlan : null);
                     long ms1 = (System.nanoTime() - t0_1) / 1_000_000L;
                     logPlanLine(st, effectiveMode, "screen", st.lastPlan, ms1);
                     // M1.1: рука решена ручным сканом — трафик не должен пересчитывать то же ТРИО;
                     // при окне < 3 (сжатие внутри руки) трио-сигнатуру не ставим
                     if (planOk && TrafficState.windowSize() == 3) {
                         lastSolvedWindowSig = TrafficState.windowSignature();
+                    }
+                    if (planOk) {
+                        freezeTrioAtSolve(winSigNow(), "screen");
+                        captureMarkerSnap(st.lastPlan, "screen", winSigNow());
+                    } else if (!frozenHold1) {
+                        clearMarkerSnap("no-plan");
                     }
                     // Прогноз следующей руки — обновляется при каждом расчёте (все режимы).
                     st.lastPredHandText = (st.lastPlan != null && st.lastPlan.predictedHandText != null)
@@ -2265,13 +2282,18 @@ public final class CaptureOverlayService extends Service {
                             if (st.cells != null) {
                                 Map<Integer, List<SolverEngine.Layer>> waits2 = resolveWaitsFromTrafficOrScreen(st);
                                 long t0_2 = System.nanoTime();
-                                if (solveAllowed(st)) st.lastSolveWaits = waits2; // 1.0.66 (п.3)
-                                st.lastPlan = solveAllowed(st) ? SolverEngine.solveBestPlan(
+                                final boolean hold2 = trioFrozenActive(); // 1.0.72: трио заморожено — план не заменяем
+                                if (solveAllowed(st) && !hold2) st.lastSolveWaits = waits2; // 1.0.66 (п.3)
+                                st.lastPlan = (solveAllowed(st) && !hold2) ? SolverEngine.solveBestPlan(
                                         st.cells, waits2, st.curScore, stgTarget, st.mode, st.stageNo, false,
                                         resolveFutureQueueFromTraffic(st)
-                                ) : null;
+                                ) : (hold2 ? st.lastPlan : null);
                                 long ms2 = (System.nanoTime() - t0_2) / 1_000_000L;
                                 logPlanLine(st, st.mode, "screen", st.lastPlan, ms2);
+                                if (!hold2) {
+                                    freezeTrioAtSolve(winSigNow(), "screen");
+                                    captureMarkerSnap(st.lastPlan, "screen", winSigNow());
+                                }
                             }
                             st.hasPendingNativeUpdate = true;
                         }
@@ -2434,6 +2456,7 @@ public final class CaptureOverlayService extends Service {
         st.rotationDeg = det;
         st.screenGeo = null;
         st.lastPlan = null;
+        clearMarkerSnap("rotation");
         scanSnaps.clear(); // снимки другой ротации несравнимы
         st.enqueueLogEvent("cv", "СВЕРКА", "rotation changed: " + old + "->" + det, null, false);
     }
@@ -3357,33 +3380,6 @@ public final class CaptureOverlayService extends Service {
         private final Path hexPath = new Path();
         private final RectF pillRect = new RectF();
         private final int[] winLoc = new int[2];
-        // 1.0.72 (маркеры): снимок шагов руки — рисуется вместо плана, пока рука не разобрана целиком
-        List<int[]> markerSnap = null;          // {targetCellId, stepNum, gainedScore} в порядке плана
-        int markerSnapHammer = 0, markerSnapFinalEmpty = 0;
-        boolean markerSnapFatal = false, markerSnapHammerShow = false;
-        String markerSnapSig = null;            // windowSignature на момент снимка
-
-        /** 1.0.72: есть ли общие seq у двух сигнатур окна ("passId:seq,seq"). */
-        private boolean markerSeqsIntersect(String a, String b) {
-            java.util.Set<String> sa = new java.util.HashSet<>();
-            for (String x : a.substring(a.indexOf(':') + 1).split(",")) if (!x.isEmpty()) sa.add(x);
-            for (String y : b.substring(b.indexOf(':') + 1).split(",")) if (!y.isEmpty() && sa.contains(y)) return true;
-            return false;
-        }
-
-        /** 1.0.72: снимок шагов и флагов руки из плана (вызывается только при пустом снимке и непустом плане). */
-        private void takeMarkerSnap(SolverEngine.SolvePlan p, String sig) {
-            List<int[]> snap = new ArrayList<>();
-            for (SolverEngine.StepMove sm : p.steps) snap.add(new int[]{sm.targetCellId, sm.stepNum, sm.gainedScore});
-            markerSnap = snap;
-            markerSnapHammer = p.hammerCellId;
-            markerSnapFinalEmpty = p.finalEmptyCells;
-            markerSnapFatal = !p.partialBeforeReroll && p.recommendReroll && p.finalEmptyCells == 0;
-            markerSnapHammerShow = p.hammerCellId > 0
-                    && (p.deadlockStopAll || p.finalEmptyCells <= 1 || p.recommendReroll);
-            markerSnapSig = sig;
-        }
-
         ArTargetsCanvasView(Context ctx) {
             super(ctx);
             fillPaint.setStyle(Paint.Style.FILL);
@@ -3411,29 +3407,17 @@ public final class CaptureOverlayService extends Service {
                     && geo.calibratedFromScreen && geo.rotationDeg == st.rotationDeg; // 1.0.68 D68-1
             SolverEngine.SolvePlan plan = st.lastPlan;
             Map<Integer, String> cellStepLbl = new LinkedHashMap<>();
-            // 1.0.72 (маркеры): окно руки пусто (рука разобрана / экран-only) — снимка нет, маркеры по плану;
-            // окно есть, seq-ы пересекаются со снимком — снимок держит кружки; иначе — новая рука, снимок заново.
-            String winSig;
-            synchronized (TrafficState.class) { winSig = TrafficState.windowSignature(); }
-            boolean winEmpty = (winSig == null) || winSig.endsWith(":");
-            if (winEmpty) {
-                markerSnap = null;
-            } else if (markerSnap != null && markerSnapSig != null && !markerSnapSig.equals(winSig)
-                    && !markerSeqsIntersect(markerSnapSig, winSig)) {
-                markerSnap = null;
-            }
-            if (drawSteps && markerSnap == null && !winEmpty && plan != null && plan.steps != null
-                    && !plan.steps.isEmpty()) {
-                takeMarkerSnap(plan, winSig);
-            }
-            boolean fromSnap = drawSteps && markerSnap != null;
+            // 1.0.72 (маркеры): снимок (захваченный в solve) рисуется, пока трио не разобрано;
+            // без снимка (до solve новой руки) — живой план, но он в снимок не попадает.
+            MarkerSnap snap = markerSnap; // 1.0.72: снимок пишется только в solve; onDraw его не снимает и не переснимает
+            boolean fromSnap = drawSteps && snap != null;
             List<int[]> srcSteps = new ArrayList<>();
             int mHam = 0, mEmpty = 0;
             boolean mFatal = false, mHamShow = false;
             if (fromSnap) {
-                srcSteps.addAll(markerSnap);
-                mHam = markerSnapHammer; mEmpty = markerSnapFinalEmpty;
-                mFatal = markerSnapFatal; mHamShow = markerSnapHammerShow;
+                srcSteps.addAll(snap.steps);
+                mHam = snap.hammer; mEmpty = snap.finalEmpty;
+                mFatal = snap.fatal; mHamShow = snap.hammerShow;
             } else if (drawSteps && plan != null && plan.steps != null) {
                 for (SolverEngine.StepMove sm : plan.steps) srcSteps.add(new int[]{sm.targetCellId, sm.stepNum, sm.gainedScore});
                 mHam = plan.hammerCellId; mEmpty = plan.finalEmptyCells;
@@ -3622,6 +3606,70 @@ public final class CaptureOverlayService extends Service {
     // F7(а): seq'ы, уже учтённые в плане (step-down или свежий solve); дубль seq не снимает второй шаг
     private final java.util.Set<Integer> consumedSeqs = new java.util.HashSet<>();
     // 1.0.70 (D70-1): seq-ы замороженного трио (окно на момент его solve); пока не все обработаны — solve запрещён
+    // 1.0.72 (маркеры): снимок плана руки. Пишется только при присвоении st.lastPlan в solve; onDraw его не трогает.
+    static final class MarkerSnap {
+        final String src;
+        final String sig;
+        final List<int[]> steps; // {cellId, stepNum, gainedScore} в порядке плана
+        final int hammer, finalEmpty;
+        final boolean fatal, hammerShow;
+        MarkerSnap(String src, String sig, List<int[]> steps, int hammer, int finalEmpty,
+                   boolean fatal, boolean hammerShow) {
+            this.src = src; this.sig = sig; this.steps = steps; this.hammer = hammer;
+            this.finalEmpty = finalEmpty; this.fatal = fatal; this.hammerShow = hammerShow;
+        }
+    }
+    private volatile MarkerSnap markerSnap = null;
+
+    private static String winSigNow() {
+        synchronized (TrafficState.class) { return TrafficState.windowSignature(); }
+    }
+
+    /** 1.0.72: снимок — только из solve; без окна руки (screen-only) снимка нет. */
+    private void captureMarkerSnap(SolverEngine.SolvePlan p, String src, String sig) {
+        boolean hasWin = sig != null && !sig.endsWith(":");
+        if (p == null || p.steps == null || p.steps.isEmpty()) { clearMarkerSnap("no-steps"); return; }
+        if (!hasWin) { clearMarkerSnap("no-window"); return; }
+        List<int[]> steps = new ArrayList<>();
+        for (SolverEngine.StepMove sm : p.steps) steps.add(new int[]{sm.targetCellId, sm.stepNum, sm.gainedScore});
+        markerSnap = new MarkerSnap(src, sig, steps, p.hammerCellId, p.finalEmptyCells,
+                !p.partialBeforeReroll && p.recommendReroll && p.finalEmptyCells == 0,
+                p.hammerCellId > 0 && (p.deadlockStopAll || p.finalEmptyCells <= 1 || p.recommendReroll));
+        AppState.get().enqueueLogEvent("save", "МАРКЕРЫ",
+                "MARKER SNAP capture src=" + src + " sig=" + sig + " steps=" + steps.size(), null, false);
+    }
+
+    private void clearMarkerSnap(String reason) {
+        MarkerSnap old = markerSnap;
+        if (old == null) return;
+        markerSnap = null;
+        AppState.get().enqueueLogEvent("save", "МАРКЕРЫ",
+                "MARKER SNAP clear reason=" + reason + " (src=" + old.src + ")", null, false);
+    }
+
+    /** 1.0.72: трио заморожено и не все seq consumed, окно всё ещё содержит трио. */
+    private boolean trioFrozenActive() {
+        if (frozenRefreezeOnce) return false; // разрешённый пересчёт после Сверки
+        if (frozenTrioSeqs.isEmpty() || replayHandledSeqs.containsAll(frozenTrioSeqs)) return false;
+        java.util.Set<Integer> w = parseTrioSeqs(winSigNow());
+        return !w.isEmpty() && !java.util.Collections.disjoint(w, frozenTrioSeqs);
+    }
+
+    /** 1.0.72: заморозка трио от ПЕРВОГО solve текущего окна (любой источник). */
+    private void freezeTrioAtSolve(String sig, String src) {
+        if (TrafficState.windowSize() != 3) return;
+        java.util.Set<Integer> w = parseTrioSeqs(sig);
+        if (w.isEmpty()) return;
+        if (!frozenTrioSeqs.isEmpty() && !java.util.Collections.disjoint(w, frozenTrioSeqs)) return;
+        frozenTrioSeqs.clear();
+        frozenTrioSeqs.addAll(w);
+        frozenRefreezeOnce = false;
+        consumedSeqs.clear();
+        for (Integer fs : frozenTrioSeqs) if (replayHandledSeqs.contains(fs)) consumedSeqs.add(fs);
+        AppState.get().enqueueLogEvent("save", "ТРАФИК",
+                "ПЛАН frozen trio seqs=" + new java.util.TreeSet<>(frozenTrioSeqs) + " (solve=" + src + ")", null, false);
+    }
+
     private final java.util.Set<Integer> frozenTrioSeqs = new java.util.HashSet<>();
     // 1.0.70 (D70-1 г): после baselineAdopt — один разрешённый пересчёт трио и новая заморозка
     private boolean frozenRefreezeOnce = false;
@@ -3868,6 +3916,7 @@ public final class CaptureOverlayService extends Service {
         serverMergeLogged.clear();
         lastSolvedWindowSig = null;
         frozenTrioSeqs.clear(); // 1.0.70 (D70-1 в)
+        clearMarkerSnap("reset");
         frozenRefreezeOnce = false;
         handledPlaceCount = 0;
         consumedSeqs.clear();
@@ -3952,6 +4001,7 @@ public final class CaptureOverlayService extends Service {
                 TrafficState.incomplete = false;
                 serverFirstPassId = TrafficState.passId;
                 AppState.get().lastPlan = null; // G4(а): новый pass — прежний план невалиден
+                clearMarkerSnap("pass");
                 resetReplayState();
                 lastReplayOutcome = "adopt";
                 if (occupiedBefore > 0 || lastFreshResetStageNo != st.stageNo) {
@@ -3966,6 +4016,7 @@ public final class CaptureOverlayService extends Service {
         if (TrafficState.passId != serverFirstPassId) {
             serverFirstPassId = TrafficState.passId;
             st.lastPlan = null; // G4(а): смена passId на том же этапе — старые кольца не живут
+            clearMarkerSnap("pass");
             resetReplayState();
             lastReplayOutcome = "none";
         }
@@ -4280,6 +4331,7 @@ public final class CaptureOverlayService extends Service {
                 try { st.changeStage(this, targetStage); } catch (Throwable t) { st.stageNo = targetStage; }
                 st.curScore = Math.max(0, scoreSnap);
                 st.lastPlan = null;
+                clearMarkerSnap("stage");
                 lastSolvedWindowSig = null; // M1: смена этапа — прежняя рука невалидна
                 frozenTrioSeqs.clear(); // 1.0.70 (D70-1 в)
                 frozenRefreezeOnce = false;
@@ -4334,12 +4386,17 @@ public final class CaptureOverlayService extends Service {
                                 frozenTrioSeqs.clear();
                                 frozenRefreezeOnce = false;
                                 lastSolvedWindowSig = null;
+                                clearMarkerSnap("window-empty");
                                 return;
                             }
                             // 1.0.70 (D70-1): окно ушло на другую руку (ни один seq заморозки не в окне) — заморозка снимается
                             java.util.Set<Integer> winSeqs = parseTrioSeqs(windowSigSnap);
                             if (!frozenTrioSeqs.isEmpty() && java.util.Collections.disjoint(winSeqs, frozenTrioSeqs)) {
                                 frozenTrioSeqs.clear();
+                                clearMarkerSnap("new-hand");
+                            }
+                            if (!frozenTrioSeqs.isEmpty() && replayHandledSeqs.containsAll(frozenTrioSeqs)) {
+                                clearMarkerSnap("consumed");
                             }
                             // 1.0.70 (D70-1 гейт): замороженное трио не досчитано — solve запрещён полностью (trioNew и replanAfterReplay)
                             boolean frozenActive = !frozenTrioSeqs.isEmpty() && !replayHandledSeqs.containsAll(frozenTrioSeqs);
@@ -4365,6 +4422,8 @@ public final class CaptureOverlayService extends Service {
                                 long ms = (System.nanoTime() - t0) / 1_000_000L;
                                 logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
                                 lastSolvedWindowSig = windowSigSnap;
+                                if (!trioNew) freezeTrioAtSolve(windowSigSnap, "traffic"); // 1.0.72: первый solve окна заморожен
+                                captureMarkerSnap(st.lastPlan, "traffic", windowSigSnap);
                                 handledPlaceCount = placeSnap.size(); // шаги этой руки уже учтены свежим планом
                                 if (trioNew) {
                                     // 1.0.70 (D70-1 1): заморозка трио — seq окна на момент solve
@@ -4497,6 +4556,7 @@ public final class CaptureOverlayService extends Service {
 
     private void stopTrafficCapture() {
         AppState.get().lastPlan = null; // G4(а): стоп захвата — план и метки сбрасываются
+        clearMarkerSnap("stop");
         trafficStarted = false;
         ru.snowy.traptest.GateDecoder.setCardMasterListener(null);
         TrafficState.markStopped();
