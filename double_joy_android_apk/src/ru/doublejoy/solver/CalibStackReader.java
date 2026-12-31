@@ -323,6 +323,13 @@ final class CalibStackReader {
             return out;
         }
 
+        // EXP: верх сегмента слишком далеко над гранью клетки — это высокая чужая стопка сзади, не своя
+        if (cy - segTop > 0.5 * hexPx + 10.5 * pitchPx) {
+            out.occluded = true;
+            out.dSegTop = segTop;
+            return out;
+        }
+
         int segBotRaw = segBot;
 
         // Обрезка переросшего низа
