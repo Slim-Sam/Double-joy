@@ -4825,6 +4825,26 @@ public final class SolverEngine {
 
         Map<Integer, double[]> samplePts = new HashMap<>();
         Map<Integer, Integer> calibBottomByCell = new HashMap<>(); // 1.0.72: низ стопки клетки (цвет верх-рана→нижнего)
+        // 1.0.72 (порядок): предпроход по возрастанию cellId — верхняя соседка (cid-1) читается раньше cid,
+        // как в эталоне calib2.py; read() — чистая функция от пикселей, основной цикл порядок не меняет.
+        Map<Integer, CalibStackReader.Read> calibReads = new HashMap<>();
+        List<StageCellCfg> cellsById = new ArrayList<>(effStageCfg.cells);
+        cellsById.sort(Comparator.comparingInt(a -> a.cellId));
+        for (StageCellCfg scItem2 : cellsById) {
+            int cid2 = scItem2.cellId;
+            double[] cp2 = centered.get(cid2);
+            if (cp2 == null) continue;
+            double bx2 = cx0 + (cp2[0] / 100.0) * sc;
+            double cy2 = cy0 + (cp2[1] / 100.0) * sy;
+            int aboveBot2 = 0;
+            int row2 = (cid2 - 1) % MAX_ROW + 1;
+            if (row2 > 1 && calibBottomByCell.containsKey(cid2 - 1)) aboveBot2 = calibBottomByCell.get(cid2 - 1);
+            CalibStackReader.Read r2 = CalibStackReader.read(px, W, H, bx2, cy2, sc, sy, aboveBot2);
+            calibReads.put(cid2, r2);
+            if (!r2.occluded && !r2.locked && !r2.layersTopFirst.isEmpty()) {
+                calibBottomByCell.put(cid2, r2.layersTopFirst.get(r2.layersTopFirst.size() - 1)[0]);
+            }
+        }
 
         for (StageCellCfg scItem : sortedCells) {
             int cid = scItem.cellId;
@@ -5224,12 +5244,12 @@ public final class SolverEngine {
             // 1.0.71 (D71-1): подсчёт стопки по эталону calib2.py (CalibStackReader — построчный порт).
             // Перекрытую фронтом клетку не трогаем (остаётся прежняя логика popupCovered);
             // замок и пустая клетка берутся из порта. Слои порта — сверху вниз, cs.layers — снизу вверх.
-            int aboveBot = 0;
-            int calibRow = (cid - 1) % MAX_ROW + 1;
-            if (calibRow > 1 && calibBottomByCell.containsKey(cid - 1)) aboveBot = calibBottomByCell.get(cid - 1);
-            CalibStackReader.Read calibRead = CalibStackReader.read(px, W, H, bx, cy0 + (cp[1] / 100.0) * sy, sc, sy, aboveBot);
-            if (!calibRead.occluded && !calibRead.locked && !calibRead.layersTopFirst.isEmpty()) {
-                calibBottomByCell.put(cid, calibRead.layersTopFirst.get(calibRead.layersTopFirst.size() - 1)[0]);
+            CalibStackReader.Read calibRead = calibReads.get(cid);
+            if (calibRead == null) {
+                int aboveBot = 0;
+                int calibRow = (cid - 1) % MAX_ROW + 1;
+                if (calibRow > 1 && calibBottomByCell.containsKey(cid - 1)) aboveBot = calibBottomByCell.get(cid - 1);
+                calibRead = CalibStackReader.read(px, W, H, bx, cy0 + (cp[1] / 100.0) * sy, sc, sy, aboveBot);
             }
             if (!calibRead.occluded) {
                 cs.layers.clear();
