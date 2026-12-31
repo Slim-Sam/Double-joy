@@ -333,15 +333,26 @@ public final class AppState {
         }
         int scanTotal = sumCount(d.gameLayers);
         if (trafficOk) {
-            if (!colourSet(d.gameLayers).equals(colourSet(traffic)) && warnedColour.add(cid)) {
+            boolean colourMismatch = !colourSet(d.gameLayers).equals(colourSet(traffic));
+            int trafTotal = sumCount(traffic);
+            if (colourMismatch && warnedColour.add(cid)) {
                 lastApplyWarns.add("SVERKA WARN: цвет скан≠трафик cell=" + cid
                         + " scan=" + SolverEngine.formatLayersPlain(d.gameLayers)
-                        + " traffic=" + SolverEngine.formatLayersPlain(traffic) + " → трафик");
+                        + " traffic=" + SolverEngine.formatLayersPlain(traffic)
+                        + (d.occludedHint ? " → трафик (перекрыта)" : " → скан"));
             }
-            int trafTotal = sumCount(traffic);
             if (scanTotal != trafTotal) lastApplyCalib.add("#" + cid + " scan=" + scanTotal + " traffic=" + trafTotal);
             if (scanTotal > trafTotal && warnedCount.add(cid)) {
                 lastApplyWarns.add("ADOPT scanCount>traffic: cell=" + cid + " scan=" + scanTotal + " traffic=" + trafTotal);
+            }
+            // 1.0.82: на НЕперекрытой клетке при расхождении цвета или большей высоте скана
+            // кнопка «Привести к игре» обязана применить скан, а не вернуть залипший трафик.
+            if (!d.occludedHint && (colourMismatch || scanTotal > trafTotal)) {
+                for (SolverEngine.Layer l : d.gameLayers) cs.layers.add(l.copy());
+                forceIntended = copyLayers(d.gameLayers);
+                approxCells.add(cid);
+                lastApplyApprox++;
+                return " (скан применён поверх трафика)";
             }
             cs.layers.addAll(traffic);
             forceIntended = copyLayers(traffic); // 1.0.69 D69-2а: намерено — трафик

@@ -3312,6 +3312,35 @@ public final class CaptureOverlayService extends Service {
                             st.enqueueLogEvent("save", "СВЕРКА", "SVERKA verify failed: " + vfSv
                                     + " — replay-база не переключена", null, false);
                         }
+                        // 1.0.82: сразу после «Привести к игре» сбрасываем старый снимок меток
+                        // и пересчитываем план по обновлённой доске, чтобы метки переставлялись сразу.
+                        if (hadPending && !rejectSv) {
+                            clearMarkerSnap("sverka");
+                            if (solveAllowed(st)) {
+                                Map<Integer, SolverEngine.StageCfg> stgsSv = SolverEngine.getStages(getApplicationContext());
+                                SolverEngine.StageCfg stgSv = stgsSv.containsKey(st.stageNo) ? stgsSv.get(st.stageNo) : stgsSv.get(1);
+                                Map<Integer, List<SolverEngine.Layer>> waitsSv = resolveWaitsFromTrafficOrScreen(st);
+                                int emptySv = 0;
+                                for (int cidSv = 1; cidSv <= SolverEngine.MAX_POS_COUNT; cidSv++) {
+                                    if (st.cells[cidSv] != null && st.cells[cidSv].isEmptyPlaceable()) emptySv++;
+                                }
+                                String modeSv = st.mode != null ? st.mode : "balanced";
+                                if (!"survival".equals(modeSv) && emptySv <= 5) modeSv = "survival";
+                                long t0Sv = System.nanoTime();
+                                st.lastSolveWaits = waitsSv;
+                                st.lastPlan = SolverEngine.solveBestPlan(
+                                        st.cells, waitsSv, st.curScore, stgSv != null ? stgSv.targetScore : 0,
+                                        modeSv, st.stageNo, false, resolveFutureQueueFromTraffic(st));
+                                long msSv = (System.nanoTime() - t0Sv) / 1_000_000L;
+                                logPlanLine(st, modeSv, "sverka", st.lastPlan, msSv);
+                                if (TrafficState.windowSize() == 3) {
+                                    freezeTrioAtSolve(winSigNow(), "sverka");
+                                }
+                                captureMarkerSnap(st.lastPlan, "sverka", winSigNow());
+                            } else {
+                                st.lastPlan = null;
+                            }
+                        }
                         if (hadPending && !rejectSv) {
                             // 1.0.60 F5(а): диагностика — клетка, куда ход положен < 2 с назад, пуста после сверки
                             long nowSv = System.currentTimeMillis();
