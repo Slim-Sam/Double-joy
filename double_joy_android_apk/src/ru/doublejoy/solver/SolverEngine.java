@@ -2746,6 +2746,8 @@ public final class SolverEngine {
         public double[] cellCentreY = new double[MAX_POS_COUNT + 1];
         public double cellScPx = 0.0;
         public boolean[] unreliableCell = new boolean[MAX_POS_COUNT + 1];
+        // 1.0.76 fix4: confidence readBoardExt (STACK/LOCKED) для оценки углов в detectBoardAnglePreScan
+        public double[] cellReadConf = new double[MAX_POS_COUNT + 1];
         public int[] bannerBand = null; // 1.0.71 D71-4: полоса тоста на кадре (null — нет)
         public boolean isUnstableRedVignette = false;
         public JSONObject webCompatibleJson;
@@ -4987,6 +4989,7 @@ public final class SolverEngine {
                     }
                     if (extReadEarly.kind == CalibStackReader.EXT_LOCKED) {
                         cs.layers.clear();
+                        out.cellReadConf[cid] = extReadEarly.conf;
                         if (cs.lockScore == 0 && scItem.unlockCellScore > 0) {
                             cs.lockScore = scItem.unlockCellScore;
                         }
@@ -4995,6 +4998,7 @@ public final class SolverEngine {
                     cs.layers.clear();
                     if (extReadEarly.kind == CalibStackReader.EXT_STACK) {
                         cs.lockScore = 0;
+                        out.cellReadConf[cid] = extReadEarly.conf;
                         for (int[] l : extReadEarly.layersBottomFirst) {
                             cs.layers.add(new Layer(l[0], l[1]));
                         }
@@ -5327,11 +5331,13 @@ public final class SolverEngine {
                     } else {
                         cs.layers.clear();
                         if (extRead.kind == CalibStackReader.EXT_LOCKED) {
+                            out.cellReadConf[cid] = extRead.conf;
                             if (cs.lockScore == 0 && scItem.unlockCellScore > 0) {
                                 cs.lockScore = scItem.unlockCellScore;
                             }
                         } else if (extRead.kind == CalibStackReader.EXT_STACK) {
                             cs.lockScore = 0;
+                            out.cellReadConf[cid] = extRead.conf;
                             for (int[] l : extRead.layersBottomFirst) {
                                 cs.layers.add(new Layer(l[0], l[1]));
                             }
@@ -6400,7 +6406,7 @@ public final class SolverEngine {
                     cScore += obsLock ? 3.2 : (obsOcc ? -2.0 : 0.3);
                 } else if (scItem.unlockCardScore > effScore) {
                     cScore += obsOcc ? 3.0 : -1.8;
-                } else {
+                } else if (refStacks > 0) {
                     List<Layer> refL = (prevMultiScan != null && prevMultiScan.fullScannedBoard != null
                             && prevMultiScan.fullScannedBoard.containsKey(cid))
                             ? prevMultiScan.fullScannedBoard.get(cid)
@@ -6410,6 +6416,10 @@ public final class SolverEngine {
                     if (refOcc && obsOcc) cScore += 2.2;
                     else if (!refOcc && !obsOcc && !obsLock) cScore += 1.4;
                     else cScore -= 1.2;
+                } else if (obsLock) {
+                    // 1.0.76 fix4: при refStacks == 0 не штрафуем реальные стопки и не награждаем пустоту,
+                    // штрафуем только ложные замки на уже открытых клетках.
+                    cScore -= 1.5;
                 }
             }
             coarseScores[ai] = cScore;
@@ -6442,8 +6452,14 @@ public final class SolverEngine {
                 if (cand.popupCovered != null && cand.popupCovered[cid]) continue;
                 CellState gcs = cand.cells[cid];
                 if (item.unlockCellScore > effScore) {
-                    if (gcs != null && gcs.isLocked()) sc += 2.8;
-                    else sc -= 1.2;
+                    double lockConf = (cand.cellReadConf != null && cid < cand.cellReadConf.length)
+                            ? cand.cellReadConf[cid] : 0.0;
+                    if (gcs != null && gcs.isLocked()) {
+                        // 1.0.76 fix4: слабый замок (например, conf=0.25/0.39 на чужом ракурсе) не равен уверенному
+                        sc += (lockConf <= 0.0 || lockConf >= 0.60) ? 2.8 : 0.0;
+                    } else {
+                        sc -= 1.2;
+                    }
                     continue;
                 }
                 if (item.unlockCardScore > effScore) {
@@ -6470,6 +6486,20 @@ public final class SolverEngine {
                 List<Layer> candL = (gcs != null && !gcs.isLocked()) ? gcs.layers : Collections.emptyList();
                 boolean refHas = refL != null && !refL.isEmpty();
                 boolean candHas = candL != null && !candL.isEmpty();
+                boolean candFalseLock = gcs != null && gcs.isLocked();
+                if (candFalseLock) {
+                    // 1.0.76 fix4: ложный замок на уже открытой клетке — штраф, а не «совпадающая пустая»
+                    sc -= 1.5;
+                    continue;
+                }
+                if (refStacks == 0) {
+                    // 1.0.76 fix4: при пустом currentBoard не штрафуем найденные стопки и не поощряем пустоту;
+                    // слегка предпочитаем ракурсы с уверенно прочитанными стопками.
+                    double stackConf = (cand.cellReadConf != null && cid < cand.cellReadConf.length)
+                            ? cand.cellReadConf[cid] : 0.0;
+                    if (candHas && stackConf >= 0.70) sc += 0.25;
+                    continue;
+                }
                 if (refHas && candHas) {
                     int rTop = refL.get(refL.size() - 1).colour;
                     int cTop = candL.get(candL.size() - 1).colour;
