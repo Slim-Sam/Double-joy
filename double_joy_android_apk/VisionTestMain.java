@@ -888,7 +888,7 @@ public class VisionTestMain {
         if (g28 != 0) fails.add("GREY_7_COUNT 028 expected 0, got " + g28 + " cells=" + g28Cells);
         if (!fails.isEmpty()) {
             for (String fmsg : fails) System.out.println("VISION_ASSERT_FAIL: " + fmsg);
-            throw new AssertionError("VISION FAIL (" + fails.size() + " assertion(s))");
+            throw new AssertionError("VISION FAIL (" + fails.size() + " assertion(s)): " + String.join(" | ", fails));
         }
         System.out.println("VISION_TEST_PASS=1");
     }
