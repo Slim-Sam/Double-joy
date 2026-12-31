@@ -1,0 +1,350 @@
+=== ЛОГ РЕШАЛКИ «ДВОЙНАЯ РАДОСТЬ» С ПРИКРЕПЛЁННЫМИ СКРИНАМИ ===
+Этап: 4 | Текущий счёт: 89 | Режим расчёта: balanced | Ручной ракурс: 300° | Записей: 328 | Скриншотов: 8
+================================================================
+[2026-12-31 14:45:03] [#1] [ТРАФИК] stopService вернул true
+[2026-12-31 14:45:03] [#2] [ТРАФИК] трафик остановлен (плашка закрыта)
+[2026-12-31 14:45:03] [#3] [ТРАФИК] stopService вернул true
+[2026-12-31 16:16:40] [#4] [ПОЛЕ] Очищены все незаблокированные стопки на поле
+[2026-12-31 16:16:43] [#5] [ТРАФИК] старт захвата трафика
+[2026-12-31 16:16:43] [#6] [ТРАФИК] SESSION ver=1.0.76 screen=1080x1920 pass=- mode=balanced vpn=on
+[2026-12-31 16:18:02] [#7] [ТРАФИК] battle pass=1004 move=25 score=89 win=[#25,#26]
+[2026-12-31 16:18:02] [#8] [ЭТАП] 🔄 Загружен Этап 4 (цель 350, Счёт 0)
+[2026-12-31 16:18:02] [#9] [ТРАФИК] этап из трафика: Эт.4 (score=89)
+[2026-12-31 16:18:02] [#10] [ТРАФИК] доска неполная, привязка по экрану ещё не сделана
+[2026-12-31 16:18:02] [#11] [ТРАФИК] REPLAY pass=1004 mode=adopt applied=0/25 wm=0->25 calc=0 traffic=89 commit=no order=[]
+[2026-12-31 16:18:02] [#12] [ТРАФИК] adopt: доска принята с экрана (база=25, replay с нуля applied=0/25, calc=0 vs traffic=89) — далее ходы только от сервера
+[2026-12-31 16:18:02] [#13] [ТРАФИК] solve пропущен: сессия не начата
+[2026-12-31 16:18:07] [#14] [ТРАФИК] Старт сессии уровня: скан этапа и руки
+[2026-12-31 16:18:07] [#15] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=148 fallback=0
+[2026-12-31 16:18:08] [#16] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:08] [#17] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:08] [#18] [СКАН-ДБГ] cid=3 kind=STACK conf=0.91 cap=3 kcap=5 layers(b->t)=4x2,3x4
+[2026-12-31 16:18:08] [#19] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:08] [#20] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=3 kcap=5 layers(b->t)=3x5
+[2026-12-31 16:18:08] [#21] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:08] [#22] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:08] [#23] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:08] [#24] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:08] [#25] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:08] [#26] [СКАН-ДБГ] cid=17 kind=STACK conf=0.91 cap=6 kcap=3 layers(b->t)=6x4
+[2026-12-31 16:18:08] [#27] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.96 cap=0 kcap=0
+[2026-12-31 16:18:08] [#28] [СКАН-ДБГ] cid=19 kind=STACK conf=0.90 cap=5 kcap=4 layers(b->t)=5x5
+[2026-12-31 16:18:08] [#29] [СКАН-ДБГ] cid=23 kind=STACK conf=0.91 cap=3 kcap=3 layers(b->t)=3x4
+[2026-12-31 16:18:08] [#30] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.99 cap=0 kcap=0
+[2026-12-31 16:18:08] [#31] [СКАН-ДБГ] cid=25 kind=STACK conf=0.90 cap=5 kcap=6 layers(b->t)=4x3,5x3
+[2026-12-31 16:18:08] [#32] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:08] [#33] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:08] [#34] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:08] [#35] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:08] [#36] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#37] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#38] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#39] [СКАН-ДБГ] cid=3 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#40] [СКАН-ДБГ] cid=4 kind=STACK conf=0.57 cap=5 kcap=6 layers(b->t)=5x6
+[2026-12-31 16:18:09] [#41] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#42] [СКАН-ДБГ] cid=10 kind=LOCKED conf=0.98 cap=0 kcap=0
+[2026-12-31 16:18:09] [#43] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#44] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#45] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#46] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#47] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#48] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.25 cap=0 kcap=0
+[2026-12-31 16:18:09] [#49] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#50] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#51] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.39 cap=0 kcap=0
+[2026-12-31 16:18:09] [#52] [СКАН-ДБГ] cid=25 kind=STACK conf=0.89 cap=5 kcap=1 layers(b->t)=5x1
+[2026-12-31 16:18:09] [#53] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#54] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#55] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#56] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#57] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#58] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#59] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#60] [СКАН-ДБГ] cid=3 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#61] [СКАН-ДБГ] cid=4 kind=STACK conf=0.88 cap=3 kcap=2 layers(b->t)=3x1
+[2026-12-31 16:18:09] [#62] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#63] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#64] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#65] [СКАН-ДБГ] cid=12 kind=STACK conf=0.66 cap=3 kcap=5 layers(b->t)=3x5
+[2026-12-31 16:18:09] [#66] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#67] [СКАН-ДБГ] cid=16 kind=STACK conf=0.51 cap=5 kcap=3 layers(b->t)=6x3,5x1
+[2026-12-31 16:18:09] [#68] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#69] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.97 cap=0 kcap=0
+[2026-12-31 16:18:09] [#70] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#71] [СКАН-ДБГ] cid=23 kind=STACK conf=0.93 cap=5 kcap=6 layers(b->t)=4x2,5x5
+[2026-12-31 16:18:09] [#72] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.63 cap=0 kcap=0
+[2026-12-31 16:18:09] [#73] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#74] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#75] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#76] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#77] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:09] [#78] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#79] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#80] [СКАН-ДБГ] cid=2 kind=STACK conf=0.69 cap=3 kcap=11 layers(b->t)=7x9,3x2
+[2026-12-31 16:18:10] [#81] [СКАН-ДБГ] cid=3 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#82] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#83] [СКАН-ДБГ] cid=9 kind=STACK conf=0.94 cap=5 kcap=2 layers(b->t)=5x3
+[2026-12-31 16:18:10] [#84] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#85] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#86] [СКАН-ДБГ] cid=12 kind=STACK conf=0.90 cap=3 kcap=11 layers(b->t)=3x11
+[2026-12-31 16:18:10] [#87] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#88] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#89] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#90] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.76 cap=0 kcap=0
+[2026-12-31 16:18:10] [#91] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#92] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#93] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.96 cap=0 kcap=0
+[2026-12-31 16:18:10] [#94] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#95] [СКАН-ДБГ] cid=26 kind=STACK conf=0.82 cap=3 kcap=8 layers(b->t)=4x3,3x7
+[2026-12-31 16:18:10] [#96] [СКАН-ДБГ] cid=29 kind=STACK conf=0.56 cap=5 kcap=7 layers(b->t)=5x7
+[2026-12-31 16:18:10] [#97] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#98] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#99] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#100] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#101] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#102] [СКАН-ДБГ] cid=3 kind=STACK conf=0.91 cap=3 kcap=5 layers(b->t)=4x2,3x4
+[2026-12-31 16:18:10] [#103] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#104] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=3 kcap=5 layers(b->t)=3x5
+[2026-12-31 16:18:10] [#105] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#106] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#107] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#108] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#109] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#110] [СКАН-ДБГ] cid=17 kind=STACK conf=0.91 cap=6 kcap=3 layers(b->t)=6x4
+[2026-12-31 16:18:10] [#111] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.96 cap=0 kcap=0
+[2026-12-31 16:18:10] [#112] [СКАН-ДБГ] cid=19 kind=STACK conf=0.90 cap=5 kcap=4 layers(b->t)=5x5
+[2026-12-31 16:18:10] [#113] [СКАН-ДБГ] cid=23 kind=STACK conf=0.91 cap=3 kcap=3 layers(b->t)=3x4
+[2026-12-31 16:18:10] [#114] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.99 cap=0 kcap=0
+[2026-12-31 16:18:10] [#115] [СКАН-ДБГ] cid=25 kind=STACK conf=0.90 cap=5 kcap=6 layers(b->t)=4x3,5x3
+[2026-12-31 16:18:10] [#116] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#117] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#118] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#119] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#120] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:10] [#121] [СВЕРКА] rotation changed: 0->300
+[2026-12-31 16:18:10] [#122] [АВТО-ПОЛЕ] 📋 Считаны стопки на поле игры при скане руки: 2 кл.
+    -> 📸 СКРИН С ОКОШКОМ #122 [АВТО-ПОЛЕ]: screens/122-125_161810_АВТО-ПОЛЕ_РУКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #122 [АВТО-ПОЛЕ]: screens/122-125_161810_АВТО-ПОЛЕ_РУКА.jpg
+[2026-12-31 16:18:11] [#123] [ПЛАН] Эт.4 счёт=89 режим=balanced источник=screen waits=traffic-window waitsSlots=[1:Петля×3,2:Молния×4→Знак×1,3:-] future=7 шаги: s1->10,s2->1 итог=89 пусто=15 601 мс, упёрся в лимит
+[2026-12-31 16:18:11] [#124] [МАРКЕРЫ] MARKER SNAP capture src=screen sig=1004:25,26 steps=2
+[2026-12-31 16:18:11] [#125] [РУКА] ✋ Скан руки (Этап 4, Счёт 89/350, экран: 89, режим: balanced): ⬅Петля×1 · ⬆Молния×2→Знак×1 · ➡пусто
+    -> 📸 СКРИН С ОКОШКОМ #125 [РУКА]: screens/122-125_161810_АВТО-ПОЛЕ_РУКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #125 [РУКА]: screens/122-125_161810_АВТО-ПОЛЕ_РУКА.jpg
+    -> Слот #1: Петля×1 | Слот #2: Молния×2→Знак×1 | Слот #3: пусто
+    -> handTraffic=[1:Петля×3,2:Молния×4→Знак×1,3:-]
+    -> ★ Лучший план: 1) Слот #1->#10 2) Слот #2->#1 | Итог 89, Пусто 15
+    -> 📋 Поле: Стопок: 2, Пусто: 17 | #4(Змейка×6), #25(Змейка×1)
+    -> ⏱ Прогноз сл.руки: ⬅Play×2→Петля×2 · ⬆Play×2 · ➡Play×2→Петля×3
+    -> 🎮 Бустеры: 🔨-1 · ✚0 · 🔄0
+[2026-12-31 16:18:23] [#126] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=152 fallback=0
+[2026-12-31 16:18:23] [#127] [СВЕРКА] геометрия детект: cx=0.4958 cy=0.4667 sx=0.1302 sy=0.0637 calibratedFromScreen=true
+[2026-12-31 16:18:23] [#128] [СВЕРКА] GEO src=detect cal=true cx=0.4958 cy=0.4667 sx=0.1302 sy=0.0637 rot=300 screen=720x1280
+[2026-12-31 16:18:24] [#129] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#130] [СКАН-ДБГ] cid=2 kind=STACK conf=0.69 cap=3 kcap=11 layers(b->t)=7x9,3x2
+[2026-12-31 16:18:24] [#131] [СКАН-ДБГ] cid=3 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#132] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#133] [СКАН-ДБГ] cid=9 kind=STACK conf=0.94 cap=5 kcap=2 layers(b->t)=5x3
+[2026-12-31 16:18:24] [#134] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#135] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#136] [СКАН-ДБГ] cid=12 kind=STACK conf=0.90 cap=3 kcap=11 layers(b->t)=3x11
+[2026-12-31 16:18:24] [#137] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#138] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#139] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#140] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.76 cap=0 kcap=0
+[2026-12-31 16:18:24] [#141] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#142] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#143] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.96 cap=0 kcap=0
+[2026-12-31 16:18:24] [#144] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#145] [СКАН-ДБГ] cid=26 kind=STACK conf=0.82 cap=3 kcap=8 layers(b->t)=4x3,3x7
+[2026-12-31 16:18:24] [#146] [СКАН-ДБГ] cid=29 kind=STACK conf=0.56 cap=5 kcap=7 layers(b->t)=5x7
+[2026-12-31 16:18:24] [#147] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#148] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#149] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#150] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#151] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#152] [СКАН-ДБГ] cid=3 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#153] [СКАН-ДБГ] cid=4 kind=STACK conf=0.57 cap=5 kcap=6 layers(b->t)=5x6
+[2026-12-31 16:18:24] [#154] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#155] [СКАН-ДБГ] cid=10 kind=LOCKED conf=0.98 cap=0 kcap=0
+[2026-12-31 16:18:24] [#156] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#157] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#158] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#159] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#160] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#161] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.25 cap=0 kcap=0
+[2026-12-31 16:18:24] [#162] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#163] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#164] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.39 cap=0 kcap=0
+[2026-12-31 16:18:24] [#165] [СКАН-ДБГ] cid=25 kind=STACK conf=0.89 cap=5 kcap=1 layers(b->t)=5x1
+[2026-12-31 16:18:24] [#166] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#167] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#168] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#169] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:24] [#170] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#171] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#172] [СКАН-ДБГ] cid=2 kind=STACK conf=0.68 cap=5 kcap=1 layers(b->t)=5x2
+[2026-12-31 16:18:25] [#173] [СКАН-ДБГ] cid=3 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#174] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#175] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#176] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#177] [СКАН-ДБГ] cid=11 kind=STACK conf=0.94 cap=5 kcap=6 layers(b->t)=4x2,5x5
+[2026-12-31 16:18:25] [#178] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#179] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#180] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#181] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#182] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.98 cap=0 kcap=0
+[2026-12-31 16:18:25] [#183] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#184] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#185] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.41 cap=0 kcap=0
+[2026-12-31 16:18:25] [#186] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#187] [СКАН-ДБГ] cid=26 kind=STACK conf=0.93 cap=3 kcap=7 layers(b->t)=7x3,3x6
+[2026-12-31 16:18:25] [#188] [СКАН-ДБГ] cid=29 kind=STACK conf=0.88 cap=3 kcap=2 layers(b->t)=3x3
+[2026-12-31 16:18:25] [#189] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#190] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#191] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:25] [#192] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 4, Счёт экрана: 89, в решалке: 89, доска: только экран, отличий: 0)
+    -> 📸 СКРИН С ОКОШКОМ #192 [СВЕРКА]: screens/192_161825_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #192 [СВЕРКА]: screens/192_161825_СВЕРКА.jpg
+    -> доска только экран — состав не подтверждён трафиком
+[2026-12-31 16:18:32] [#193] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=156 fallback=0
+[2026-12-31 16:18:32] [#194] [СВЕРКА] геометрия переиспользована: cx=0.4958 cy=0.4667 sx=0.1302 sy=0.0637 calibratedFromScreen=true
+[2026-12-31 16:18:32] [#195] [СВЕРКА] GEO src=reused cal=true cx=0.4958 cy=0.4667 sx=0.1302 sy=0.0637 rot=300 screen=720x1280
+[2026-12-31 16:18:33] [#196] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#197] [СКАН-ДБГ] cid=2 kind=STACK conf=0.69 cap=3 kcap=11 layers(b->t)=7x9,3x2
+[2026-12-31 16:18:33] [#198] [СКАН-ДБГ] cid=3 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#199] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#200] [СКАН-ДБГ] cid=9 kind=STACK conf=0.94 cap=5 kcap=2 layers(b->t)=5x3
+[2026-12-31 16:18:33] [#201] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#202] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#203] [СКАН-ДБГ] cid=12 kind=STACK conf=0.90 cap=3 kcap=11 layers(b->t)=3x11
+[2026-12-31 16:18:33] [#204] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#205] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#206] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#207] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.76 cap=0 kcap=0
+[2026-12-31 16:18:33] [#208] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#209] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#210] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.96 cap=0 kcap=0
+[2026-12-31 16:18:33] [#211] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#212] [СКАН-ДБГ] cid=26 kind=STACK conf=0.82 cap=3 kcap=8 layers(b->t)=4x3,3x7
+[2026-12-31 16:18:33] [#213] [СКАН-ДБГ] cid=29 kind=STACK conf=0.56 cap=5 kcap=7 layers(b->t)=5x7
+[2026-12-31 16:18:33] [#214] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#215] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#216] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#217] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#218] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#219] [СКАН-ДБГ] cid=3 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#220] [СКАН-ДБГ] cid=4 kind=STACK conf=0.57 cap=5 kcap=6 layers(b->t)=5x6
+[2026-12-31 16:18:33] [#221] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#222] [СКАН-ДБГ] cid=10 kind=LOCKED conf=0.98 cap=0 kcap=0
+[2026-12-31 16:18:33] [#223] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#224] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#225] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#226] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#227] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#228] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.25 cap=0 kcap=0
+[2026-12-31 16:18:33] [#229] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#230] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#231] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.39 cap=0 kcap=0
+[2026-12-31 16:18:33] [#232] [СКАН-ДБГ] cid=25 kind=STACK conf=0.89 cap=5 kcap=1 layers(b->t)=5x1
+[2026-12-31 16:18:33] [#233] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#234] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#235] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#236] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:33] [#237] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#238] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#239] [СКАН-ДБГ] cid=2 kind=STACK conf=0.68 cap=5 kcap=1 layers(b->t)=5x2
+[2026-12-31 16:18:34] [#240] [СКАН-ДБГ] cid=3 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#241] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#242] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#243] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#244] [СКАН-ДБГ] cid=11 kind=STACK conf=0.94 cap=5 kcap=6 layers(b->t)=4x2,5x5
+[2026-12-31 16:18:34] [#245] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#246] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#247] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#248] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#249] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.98 cap=0 kcap=0
+[2026-12-31 16:18:34] [#250] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#251] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#252] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.41 cap=0 kcap=0
+[2026-12-31 16:18:34] [#253] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#254] [СКАН-ДБГ] cid=26 kind=STACK conf=0.93 cap=3 kcap=7 layers(b->t)=7x3,3x6
+[2026-12-31 16:18:34] [#255] [СКАН-ДБГ] cid=29 kind=STACK conf=0.88 cap=3 kcap=2 layers(b->t)=3x3
+[2026-12-31 16:18:34] [#256] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#257] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#258] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:34] [#259] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 4, Счёт экрана: 89, в решалке: 89, доска: только экран, отличий: 0)
+    -> 📸 СКРИН С ОКОШКОМ #259 [СВЕРКА]: screens/259_161834_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #259 [СВЕРКА]: screens/259_161834_СВЕРКА.jpg
+    -> доска только экран — состав не подтверждён трафиком
+[2026-12-31 16:18:41] [#260] [ЧИСТЫЙ КАДР] clean frame: drained=1 waitMs=153 fallback=0
+[2026-12-31 16:18:41] [#261] [СВЕРКА] геометрия переиспользована: cx=0.4958 cy=0.4667 sx=0.1302 sy=0.0637 calibratedFromScreen=true
+[2026-12-31 16:18:41] [#262] [СВЕРКА] GEO src=reused cal=true cx=0.4958 cy=0.4667 sx=0.1302 sy=0.0637 rot=300 screen=720x1280
+[2026-12-31 16:18:42] [#263] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#264] [СКАН-ДБГ] cid=2 kind=STACK conf=0.69 cap=3 kcap=11 layers(b->t)=7x9,3x2
+[2026-12-31 16:18:42] [#265] [СКАН-ДБГ] cid=3 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#266] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#267] [СКАН-ДБГ] cid=9 kind=STACK conf=0.94 cap=5 kcap=2 layers(b->t)=5x3
+[2026-12-31 16:18:42] [#268] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#269] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#270] [СКАН-ДБГ] cid=12 kind=STACK conf=0.90 cap=3 kcap=11 layers(b->t)=3x11
+[2026-12-31 16:18:42] [#271] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#272] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#273] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#274] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.76 cap=0 kcap=0
+[2026-12-31 16:18:42] [#275] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#276] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#277] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.96 cap=0 kcap=0
+[2026-12-31 16:18:42] [#278] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#279] [СКАН-ДБГ] cid=26 kind=STACK conf=0.82 cap=3 kcap=8 layers(b->t)=4x3,3x7
+[2026-12-31 16:18:42] [#280] [СКАН-ДБГ] cid=29 kind=STACK conf=0.56 cap=5 kcap=7 layers(b->t)=5x7
+[2026-12-31 16:18:42] [#281] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#282] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#283] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#284] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#285] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#286] [СКАН-ДБГ] cid=3 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#287] [СКАН-ДБГ] cid=4 kind=STACK conf=0.57 cap=5 kcap=6 layers(b->t)=5x6
+[2026-12-31 16:18:42] [#288] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#289] [СКАН-ДБГ] cid=10 kind=LOCKED conf=0.98 cap=0 kcap=0
+[2026-12-31 16:18:42] [#290] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#291] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#292] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#293] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#294] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#295] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.25 cap=0 kcap=0
+[2026-12-31 16:18:42] [#296] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#297] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#298] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.39 cap=0 kcap=0
+[2026-12-31 16:18:42] [#299] [СКАН-ДБГ] cid=25 kind=STACK conf=0.89 cap=5 kcap=1 layers(b->t)=5x1
+[2026-12-31 16:18:42] [#300] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#301] [СКАН-ДБГ] cid=29 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#302] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#303] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:42] [#304] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#305] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#306] [СКАН-ДБГ] cid=2 kind=STACK conf=0.68 cap=5 kcap=1 layers(b->t)=5x2
+[2026-12-31 16:18:43] [#307] [СКАН-ДБГ] cid=3 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#308] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#309] [СКАН-ДБГ] cid=9 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#310] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#311] [СКАН-ДБГ] cid=11 kind=STACK conf=0.94 cap=5 kcap=6 layers(b->t)=4x2,5x5
+[2026-12-31 16:18:43] [#312] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#313] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#314] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#315] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#316] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.98 cap=0 kcap=0
+[2026-12-31 16:18:43] [#317] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#318] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#319] [СКАН-ДБГ] cid=24 kind=LOCKED conf=0.41 cap=0 kcap=0
+[2026-12-31 16:18:43] [#320] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#321] [СКАН-ДБГ] cid=26 kind=STACK conf=0.93 cap=3 kcap=7 layers(b->t)=7x3,3x6
+[2026-12-31 16:18:43] [#322] [СКАН-ДБГ] cid=29 kind=STACK conf=0.88 cap=3 kcap=2 layers(b->t)=3x3
+[2026-12-31 16:18:43] [#323] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#324] [СКАН-ДБГ] cid=31 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#325] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2026-12-31 16:18:43] [#326] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 4, Счёт экрана: 89, в решалке: 89, доска: только экран, отличий: 0)
+    -> 📸 СКРИН С ОКОШКОМ #326 [СВЕРКА]: screens/326_161843_СВЕРКА_ВИД.jpg
+    -> 📸 СКРИН ДЕЙСТВИЯ #326 [СВЕРКА]: screens/326_161843_СВЕРКА.jpg
+    -> доска только экран — состав не подтверждён трафиком
+[2026-12-31 16:19:20] [#327] [МАРКЕРЫ] MARKER SNAP clear reason=session-end (src=screen)
+[2026-12-31 16:19:20] [#328] [ТРАФИК] Сессия уровня завершена вручную (сверка и план сброшены)
