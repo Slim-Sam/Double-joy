@@ -181,6 +181,11 @@ final class CalibStackReader {
     }
 
     static Read read(int[] px, int W, int H, double cx, double cy, double sc, double sy, int aboveBottomColour) {
+        return read(px, W, H, cx, cy, sc, sy, aboveBottomColour, false);
+    }
+
+    /** aboveLocked: клетка сверху — замок (низ неизвестен, цвет не сравниваем). */
+    static Read read(int[] px, int W, int H, double cx, double cy, double sc, double sy, int aboveBottomColour, boolean aboveLocked) {
         Read out = new Read();
         final double rowPitch = sy;              // rowPitch эталона (sy уже = scaleY*H)
         final double scPx = sc;                  // scPx эталона (sc уже = scaleX*W)
@@ -395,10 +400,13 @@ final class CalibStackReader {
 
         // 1.0.72 (правка): верхний ран клетки-соседки сверху (цвет aboveBottomColour) — чужой, режем.
         boolean bottomOccluded = dipDown;
-        if (aboveBottomColour != 0 && merged.size() > 1) {
+        if ((aboveBottomColour != 0 || aboveLocked) && merged.size() > 1) {
             int[] r0 = merged.get(0);
             double aboveBaseY = cy - rowPitch + 0.5 * hexPx;
-            if (r0[0] == aboveBottomColour && r0[2] <= aboveBaseY + 2
+            // SCANDBG-правка: ран целиком над границей соседа сверху; при замке сверху — любой цвет, кроме серого
+            boolean colourHit = aboveBottomColour != 0 && r0[0] == aboveBottomColour;
+            boolean lockedHit = aboveBottomColour == 0 && aboveLocked && r0[0] != LOCKED_GREY;
+            if ((colourHit || lockedHit) && r0[2] <= aboveBaseY + 2
                     && (r0[2] - r0[1] + 1) <= 1.9 * hexPx) {
                 segTop = merged.get(1)[1];
                 merged.remove(0);
@@ -474,7 +482,12 @@ final class CalibStackReader {
             int nTop = 1 + (int) Math.rint(Math.max(0.0, (cy - segTop - 0.5 * hexPx) / pitchPx));
             out.dNTopRaw = 1 + Math.max(0.0, (cy - segTop - 0.5 * hexPx) / pitchPx);
             out.dNTop = nTop;
-            if (merged.size() == 1) {
+            if (merged.size() == 1 && (merged.get(0)[2] - merged.get(0)[1] + 1) >= hexPx + pitchPx) {
+                // видимый ран покрывает грань и хотя бы один слой: счёт по рану (как в обычной ветке)
+                int rh1 = merged.get(0)[2] - merged.get(0)[1] + 1;
+                out.layersTopFirst.add(new int[]{merged.get(0)[0],
+                        Math.max(1, 1 + (int) Math.rint(Math.max(0.0, (rh1 - hexPx) / pitchPx)))});
+            } else if (merged.size() == 1) {
                 out.layersTopFirst.add(new int[]{merged.get(0)[0], Math.max(1, nTop)});
             } else {
                 int sumUpper = 0;

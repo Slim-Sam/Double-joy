@@ -4839,7 +4839,8 @@ public final class SolverEngine {
             int aboveBot2 = 0;
             int row2 = (cid2 - 1) % MAX_ROW + 1;
             if (row2 > 1 && calibBottomByCell.containsKey(cid2 - 1)) aboveBot2 = calibBottomByCell.get(cid2 - 1);
-            CalibStackReader.Read r2 = CalibStackReader.read(px, W, H, bx2, cy2, sc, sy, aboveBot2);
+            boolean aboveLocked2 = row2 > 1 && calibReads.containsKey(cid2 - 1) && calibReads.get(cid2 - 1).locked;
+            CalibStackReader.Read r2 = CalibStackReader.read(px, W, H, bx2, cy2, sc, sy, aboveBot2, aboveLocked2);
             calibReads.put(cid2, r2);
             if (CalibStackReader.SCANDBG_ON && AppState.get() != null) { // SCANDBG: диагностика, без влияния на результат
                 AppState.get().enqueueLogEvent("save", "СКАН-ДБГ", CalibStackReader.scanDbgLine(cid2, r2, W, H), null, false);
@@ -5252,7 +5253,8 @@ public final class SolverEngine {
                 int aboveBot = 0;
                 int calibRow = (cid - 1) % MAX_ROW + 1;
                 if (calibRow > 1 && calibBottomByCell.containsKey(cid - 1)) aboveBot = calibBottomByCell.get(cid - 1);
-                calibRead = CalibStackReader.read(px, W, H, bx, cy0 + (cp[1] / 100.0) * sy, sc, sy, aboveBot);
+                boolean aboveLockedF = calibRow > 1 && calibReads.containsKey(cid - 1) && calibReads.get(cid - 1).locked;
+                calibRead = CalibStackReader.read(px, W, H, bx, cy0 + (cp[1] / 100.0) * sy, sc, sy, aboveBot, aboveLockedF);
             }
             if (!calibRead.occluded) {
                 cs.layers.clear();
