@@ -122,20 +122,53 @@ public final class GitHubLogUploader {
         fileName = name;
 
         String pathPart = dir.isEmpty() ? "" : dir + "/";
-        String encName = URLEncoder.encode(name, "UTF-8").replace("+", "%20");
-        String apiUrl = "https://api.github.com/repos/" + repo + "/contents/" + pathPart + encName;
-
         int sizeKb = Math.max(1, zip.zipBytes.length / 1024);
+
+        // 1) Архив со скринами — основной файл, определяет состояние ok/error.
         message = "Кодирование " + sizeKb + " КБ…";
         String contentB64 = Base64.encodeToString(zip.zipBytes, Base64.NO_WRAP);
+        message = "Отправка в " + repo + " (" + sizeKb + " КБ)…";
+        String apiUrl = contentsUrl(repo, pathPart, name);
+        String err = putContents(apiUrl, name, contentB64, zip.attachedScreenCount, branch, pat);
+        if (err != null) {
+            state = "error";
+            fileUrl = "";
+            message = err;
+            return;
+        }
+        state = "ok";
+        fileUrl = lastHtmlUrl;
+        message = "✅ " + name + " · " + sizeKb + " КБ · скринов: " + zip.attachedScreenCount;
 
+        // 2) Plain session.log рядом с zip тем же Contents API: <base>_<ts>_session.log (текст, без архива).
+        if (zip.plainLogBytes != null && zip.plainLogBytes.length > 0) {
+            String plainName = cleanBase + "_" + ts + "_session.log";
+            String plainB64 = Base64.encodeToString(zip.plainLogBytes, Base64.NO_WRAP);
+            String plainErr = putContents(contentsUrl(repo, pathPart, plainName), plainName, plainB64,
+                    zip.attachedScreenCount, branch, pat);
+            if (plainErr == null) {
+                message += " · лог: " + plainName;
+            } else {
+                message += " · лог не сохранён (" + plainErr + ")";
+            }
+        }
+    }
+
+    private static String lastHtmlUrl = "";
+
+    private static String contentsUrl(String repo, String pathPart, String name) throws Exception {
+        return "https://api.github.com/repos/" + repo + "/contents/" + pathPart
+                + URLEncoder.encode(name, "UTF-8").replace("+", "%20");
+    }
+
+    /** PUT одного файла в Contents API. Возвращает null при успехе, иначе текст ошибки. */
+    private static String putContents(String apiUrl, String name, String contentB64, int screenCount,
+                                      String branch, String pat) throws Exception {
         JSONObject body = new JSONObject();
-        body.put("message", "Лог " + name + " — автоотправка из приложения (скринов: "
-                + zip.attachedScreenCount + ")");
+        body.put("message", "Лог " + name + " — автоотправка из приложения (скринов: " + screenCount + ")");
         body.put("content", contentB64);
         body.put("branch", branch);
 
-        message = "Отправка в " + repo + " (" + sizeKb + " КБ)…";
         HttpURLConnection conn = (HttpURLConnection) new URL(apiUrl).openConnection();
         try {
             conn.setConnectTimeout(30000);
@@ -160,32 +193,27 @@ public final class GitHubLogUploader {
             int code = conn.getResponseCode();
             String resp = readLimited(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
             if (code >= 200 && code < 300) {
-                String htmlUrl = "";
+                lastHtmlUrl = "";
                 try {
                     JSONObject r = new JSONObject(resp);
                     JSONObject c = r.optJSONObject("content");
-                    if (c != null) htmlUrl = c.optString("html_url", "");
+                    if (c != null) lastHtmlUrl = c.optString("html_url", "");
                 } catch (Exception ignored) {}
-                state = "ok";
-                fileUrl = htmlUrl;
-                message = "✅ " + name + " · " + sizeKb + " КБ · скринов: " + zip.attachedScreenCount;
-            } else {
-                String errMsg;
-                try {
-                    JSONObject r = new JSONObject(resp);
-                    errMsg = r.optString("message", resp);
-                } catch (Exception e) {
-                    errMsg = resp;
-                }
-                if (errMsg == null || errMsg.isEmpty()) errMsg = "нет тела ответа";
-                if (errMsg.length() > 240) errMsg = errMsg.substring(0, 240);
-                if (code == 401) errMsg += " (проверь PAT)";
-                else if (code == 403) errMsg += " (нет прав Contents: Read and write или rate limit)";
-                else if (code == 404) errMsg += " (репозиторий/ветка не найдены или PAT без доступа)";
-                state = "error";
-                fileUrl = "";
-                message = "HTTP " + code + ": " + errMsg;
+                return null;
             }
+            String errMsg;
+            try {
+                JSONObject r = new JSONObject(resp);
+                errMsg = r.optString("message", resp);
+            } catch (Exception e) {
+                errMsg = resp;
+            }
+            if (errMsg == null || errMsg.isEmpty()) errMsg = "нет тела ответа";
+            if (errMsg.length() > 240) errMsg = errMsg.substring(0, 240);
+            if (code == 401) errMsg += " (проверь PAT)";
+            else if (code == 403) errMsg += " (нет прав Contents: Read and write или rate limit)";
+            else if (code == 404) errMsg += " (репозиторий/ветка не найдены или PAT без доступа)";
+            return "HTTP " + code + ": " + errMsg;
         } finally {
             conn.disconnect();
         }

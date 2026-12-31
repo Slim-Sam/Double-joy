@@ -150,6 +150,7 @@ public final class LogScreenStore {
 
     public static final class ZipBundleResult {
         public byte[] zipBytes;
+        public byte[] plainLogBytes; // тот же session.log, что внутри zip (отдельный текстовый файл в uploads/)
         public int entryCount;
         public int attachedScreenCount;
     }
@@ -551,9 +552,11 @@ public final class LogScreenStore {
         manifestRoot.put("entries", manifestEntries);
 
         ByteArrayOutputStream baos = new ByteArrayOutputStream(262144);
+        byte[] plainLogBytes = null;
         int writtenScreens = 0;
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {
-            writeZipBytes(zos, "session.log", plainLog.toString().getBytes(StandardCharsets.UTF_8));
+            plainLogBytes = plainLog.toString().getBytes(StandardCharsets.UTF_8);
+            writeZipBytes(zos, "session.log", plainLogBytes);
             writeZipBytes(zos, "manifest.json", manifestRoot.toString(2).getBytes(StandardCharsets.UTF_8));
             writeZipBytes(zos, "viewer.html", htmlViewer.toString().getBytes(StandardCharsets.UTF_8));
 
@@ -572,6 +575,7 @@ public final class LogScreenStore {
 
         ZipBundleResult out = new ZipBundleResult();
         out.zipBytes = baos.toByteArray();
+        out.plainLogBytes = plainLogBytes;
         out.entryCount = entries.length();
         out.attachedScreenCount = writtenScreens;
         return out;
