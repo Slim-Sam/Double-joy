@@ -2732,6 +2732,9 @@ public final class SolverEngine {
         public int detectedTargetScore = -1;
         // Инвентарь бустеров игрока (снизу экрана): -1 = панель не распознана
         public int boostHammer = -1;
+        // EXP2: масштаб, по которому читалась доска (fitBoardCamera), и признак, что он из fit, а не из userCalib
+        public double fitSc = 0.0;
+        public boolean fitFromBoard = false;
         public int boostMove = -1;
         public int boostRefresh = -1;
         public CellState[] cells;
@@ -4716,6 +4719,7 @@ public final class SolverEngine {
         }
 
         double cx0, cy0, sc, sy;
+        boolean geoFromBoard = false;
         if (userCalib != null) {
             cx0 = userCalib.centerX * W;
             cy0 = userCalib.centerY * H;
@@ -4724,6 +4728,7 @@ public final class SolverEngine {
         } else {
             double[] fit = fitBoardCamera(px, activePts, minX - midX, maxX - midX, maxY - midY, chipMask, emptyMask, lockedMask, W, H);
             cx0 = fit[0]; cy0 = fit[1]; sc = fit[2]; sy = fit[3];
+            geoFromBoard = true;
         }
 
         double hexRx = 0.525 * sc;
@@ -4813,6 +4818,8 @@ public final class SolverEngine {
         }
 
         VisionOutput out = new VisionOutput();
+        out.fitSc = sc;
+        out.fitFromBoard = geoFromBoard;
         out.detectedStageNo = effStageCfg.stageNo;
         out.isUnstableRedVignette = (borderRedDominance(px, W, H) > 25.0);
         out.detectedScore = effScore;
@@ -6336,6 +6343,11 @@ public final class SolverEngine {
             VisionOutput cand = (rot == normBase && cachedNormVo != null)
                     ? cachedNormVo
                     : analyzeScreenshotArgb(px, W, H, stgCfg, effScore, rot, userCalib, customPalette, allStages);
+            // EXP2: кандидат поворота с масштабом, расходящимся с normBase больше 8%, — чужая геометрия, не оцениваем
+            if (rot != normBase && cachedNormVo != null && cachedNormVo.fitFromBoard && cand.fitFromBoard
+                    && cachedNormVo.fitSc > 0 && Math.abs(cand.fitSc / cachedNormVo.fitSc - 1.0) > 0.08) {
+                continue;
+            }
             double sc = (rot == normBase && prevMultiScan == null) ? 0.40 : 0.0;
             for (StageCellCfg item : stgCfg.cells) {
                 int cid = item.cellId;
