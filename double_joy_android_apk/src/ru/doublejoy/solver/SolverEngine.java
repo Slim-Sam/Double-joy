@@ -6236,7 +6236,8 @@ public final class SolverEngine {
         // Keep guidance ultra-clean: ZERO verbose cell-list text walls!
         if (out.hasPopupObstruction) {
             out.occlusionGuidanceRu = "⚠ На поле открыта плашка «Отбор» — закройте её для полного скана";
-        } else if (out.sameAngleNotRotated && !out.turnIconOnly.isEmpty()) {
+        } else if (!out.turnIconOnly.isEmpty()) {
+            // 1.0.82: показывать направление поворота сразу при перекрытии, не ждать повторного скана под тем же углом
             out.occlusionGuidanceRu = "⚠ Поверните поле: " + out.turnIconOnly;
         } else {
             out.occlusionGuidanceRu = "";

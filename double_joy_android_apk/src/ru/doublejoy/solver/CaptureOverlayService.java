@@ -983,6 +983,8 @@ public final class CaptureOverlayService extends Service {
             st.sessionActive = false;
             st.discardPendingDiffs();
             st.lastPlan = null;
+            frozenTrioSeqs.clear();
+            frozenRefreezeOnce = false;
             clearMarkerSnap("session-end");
             st.enqueueLogEvent("save", "ТРАФИК", "Сессия уровня завершена вручную (сверка и план сброшены)", null, false);
             st.hasPendingNativeUpdate = true;
@@ -1423,6 +1425,8 @@ public final class CaptureOverlayService extends Service {
                         st.cells = SolverEngine.createStageBoard(stages.get(st.stageNo), initSc);
                         st.approxCells.clear(); // 1.0.68 D68-3
                         st.lastPlan = null;
+                        frozenTrioSeqs.clear();
+                        frozenRefreezeOnce = false;
                         clearMarkerSnap("stage-switch");
                         AnalysisChannel.cancel();
                         st.causalHistory.clear();
@@ -1447,6 +1451,8 @@ public final class CaptureOverlayService extends Service {
                         st.rotationDeg = 0;
                         if (st.screenGeo != null) st.screenGeo.rotationDeg = 0;
                         st.lastPlan = null;
+                        frozenTrioSeqs.clear();
+                        frozenRefreezeOnce = false;
                         clearMarkerSnap("stage-switch");
                         AnalysisChannel.cancel();
                         st.causalHistory.clear();
@@ -4268,7 +4274,10 @@ public final class CaptureOverlayService extends Service {
         // Окно сжимается внутри руки ([7,8,9] -> [7,9] -> [9]): ждём столько слотов, сколько
         // реально осталось, вместо протухших экранных трёх. Экранный fallback — только при
         // пустом окне (нет руки в трафике).
-        Map<Integer, List<SolverEngine.Layer>> tw = TrafficState.snapshotWindowWaits();
+        boolean passMatchesStage = (TrafficState.passId <= 0) || (TrafficState.passId == st.stageNo + 1000);
+        Map<Integer, List<SolverEngine.Layer>> tw = passMatchesStage
+                ? TrafficState.snapshotWindowWaits()
+                : java.util.Collections.emptyMap();
         if (!tw.isEmpty()) {
             int seen = 0;
             for (int i = 1; i <= 3; i++) {
