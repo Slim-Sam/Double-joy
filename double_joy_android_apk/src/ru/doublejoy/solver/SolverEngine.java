@@ -4973,6 +4973,35 @@ public final class SolverEngine {
                 });
                 continue;
             }
+            // 1.0.76 fix3: на stage>=3 применяем extRead сразу (до всех старых continue на строках
+            // 4986/4992/5010/5199), чтобы старый цикл не мог молча отбросить валидный результат
+            // readBoardExt; визуальный EXT_LOCKED также корректно выставляет cs.lockScore.
+            if (effStageCfg.stageNo >= 3) {
+                CalibStackReader.ExtRead extReadEarly = extReads.get(Integer.valueOf(cid));
+                if (extReadEarly != null) {
+                    out.cellCentreY[cid] = by;
+                    out.cellScPx = sc;
+                    if (extReadEarly.kind == CalibStackReader.EXT_OCCLUDED) {
+                        out.unreliableCell[cid] = true;
+                        continue;
+                    }
+                    if (extReadEarly.kind == CalibStackReader.EXT_LOCKED) {
+                        cs.layers.clear();
+                        if (cs.lockScore == 0 && scItem.unlockCellScore > 0) {
+                            cs.lockScore = scItem.unlockCellScore;
+                        }
+                        continue;
+                    }
+                    cs.layers.clear();
+                    if (extReadEarly.kind == CalibStackReader.EXT_STACK) {
+                        cs.lockScore = 0;
+                        for (int[] l : extReadEarly.layersBottomFirst) {
+                            cs.layers.add(new Layer(l[0], l[1]));
+                        }
+                    }
+                    continue;
+                }
+            }
             // аудит 12.29 (кадр 005): замок не может быть снят, пока счёт игры не дошёл до порога
             // (Этап3 #16 lockScore=20 при счёте 0); пиксельный unlock работает только при reached-пороге
             if (cs.lockScore > 0 && cs.lockCardScore == 0 && effScore >= cs.lockScore
@@ -5297,7 +5326,12 @@ public final class SolverEngine {
                         out.unreliableCell[cid] = true; // 1.0.71 D71-4: клетка за высокой стопкой
                     } else {
                         cs.layers.clear();
-                        if (extRead.kind == CalibStackReader.EXT_STACK) {
+                        if (extRead.kind == CalibStackReader.EXT_LOCKED) {
+                            if (cs.lockScore == 0 && scItem.unlockCellScore > 0) {
+                                cs.lockScore = scItem.unlockCellScore;
+                            }
+                        } else if (extRead.kind == CalibStackReader.EXT_STACK) {
+                            cs.lockScore = 0;
                             for (int[] l : extRead.layersBottomFirst) {
                                 cs.layers.add(new Layer(l[0], l[1]));
                             }
