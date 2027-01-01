@@ -4750,6 +4750,7 @@ public final class CaptureOverlayService extends Service {
                     replayBaseMoveCount = TrafficState.moveCounter;
                     replayBaseScore = Math.max(0, TrafficState.score);
                     // 1.0.100: закладка импортированной доски — новые ходы идут поверх неё и переживают перезаход
+                    autosaveDonePass = 0; // 1.0.100: после выигрыша на этом passId закладка не должна теряться
                     replayBaseCells = SolverEngine.cloneBoard(st.cells);
                     replayBookmarkMove = TrafficState.moveCounter;
                     replayBookmarkScore = Math.max(0, TrafficState.score);
@@ -4879,11 +4880,24 @@ public final class CaptureOverlayService extends Service {
 
             // 1.0.88 AUTOSAVE: холодный вход — восстановление тетради ходов перед adopt
             autosaveSkipDiscardOnce = false;
-            if (tryRestoreAutosave(st, scfg, arrival, placedHandsSnap, prevBase, prevHandled)) return true;
+            if (tryRestoreAutosave(st, scfg, arrival, placedHandsSnap, prevBase, prevHandled)) {
+                st.boardImportedFromFile = false; // 1.0.100: флаг одноразовый, снимаем и при восстановлении
+                return true;
+            }
 
             // СЕРЕДИНА ЭТАПА: полный replay с нуля неприменим — экранная доска принимается базой ОДИН раз
             serverBaseAdopted = true;
             replayProvenance = false; // 1.0.88: adopt — тетрадь этой партии не доказуема
+            // 1.0.100: импорт на середине партии — создаём закладку доски и не удаляем автосейв
+            boolean importedMidAdopt = st.boardImportedFromFile && st.cells != null;
+            if (importedMidAdopt) {
+                st.boardImportedFromFile = false;
+                autosaveDonePass = 0;
+                replayBaseCells = SolverEngine.cloneBoard(st.cells);
+                replayBookmarkMove = moveCounter;
+                replayBookmarkScore = Math.max(0, TrafficState.score);
+                autosaveSkipDiscardOnce = true;
+            }
             if (!autosaveSkipDiscardOnce) {
                 autosaveDiscard(st, "provenance");
             }
@@ -4895,6 +4909,7 @@ public final class CaptureOverlayService extends Service {
             markBaseChanged(prevBase, prevHandled);
             logReplay(st, "adopt", applied, moveCounter, prevBase, moveCounter, simScore, false, appliedOrder);
             TrafficState.incomplete = false;
+            if (importedMidAdopt) autosaveWrite(st); // 1.0.100: закладка импорта записывается после обновления базы
             lastReplayOutcome = "adopt";
             st.enqueueLogEvent("save", "ТРАФИК", "adopt: доска принята с экрана (база=" + moveCounter
                     + ", replay с нуля applied=" + applied + "/" + moveCounter + ", calc=" + simScore
