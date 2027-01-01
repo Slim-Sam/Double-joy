@@ -1077,7 +1077,15 @@ public final class CaptureOverlayService extends Service {
                 synchronized (st) {
                     st.screenGeo = geo;
                     if (geo != null && geo.calibratedFromScreen) {
-                        saveCalibratedGeo(geo, finalBmp.getWidth(), finalBmp.getHeight());
+                        saveCalibratedGeo(geo, realScreenW, realScreenH);
+                        st.enqueueLogEvent("save", "ТРАФИК",
+                                "GEO сохранён в кэш: stage=" + geo.stageNo + " rot=" + geo.rotationDeg
+                                        + " " + realScreenW + "x" + realScreenH,
+                                null, false);
+                    } else {
+                        st.enqueueLogEvent("save", "ТРАФИК",
+                                "GEO НЕ сохранён: calibrated=false stage=" + st.stageNo,
+                                null, false);
                     }
                     manualRot = st.rotationDeg;
                     st.enqueueLogEvent(
@@ -1461,7 +1469,7 @@ public final class CaptureOverlayService extends Service {
                     if (geo != null && geo.calibratedFromScreen && !geoReused) {
                         st.geoScreenW = finalBmp.getWidth(); // 1.0.68 D68-1: W×H калибровки
                         st.geoScreenH = finalBmp.getHeight();
-                        saveCalibratedGeo(geo, st.geoScreenW, st.geoScreenH);
+                        saveCalibratedGeo(geo, realScreenW, realScreenH);
                     }
                     if (geo != null) {
                         // F6: cal-строка скана — видно по логу, что за геометрия легла в сверку
@@ -1674,7 +1682,7 @@ public final class CaptureOverlayService extends Service {
                     st.stateSeq++;
                     st.screenGeo = geo;
                     if (geo != null && geo.calibratedFromScreen) {
-                        saveCalibratedGeo(geo, finalBmp.getWidth(), finalBmp.getHeight());
+                        saveCalibratedGeo(geo, realScreenW, realScreenH);
                     }
                     boolean stageSwitched = false;
                     if (allowStageScan && vo.detectedStageNo >= 1 && stages.containsKey(vo.detectedStageNo) && vo.detectedStageNo != st.stageNo) {
@@ -1841,7 +1849,7 @@ public final class CaptureOverlayService extends Service {
                                     if (reGeo.calibratedFromScreen) {
                                         st.geoScreenW = finalBmp.getWidth();
                                         st.geoScreenH = finalBmp.getHeight();
-                                        saveCalibratedGeo(reGeo, st.geoScreenW, st.geoScreenH);
+                                        saveCalibratedGeo(reGeo, realScreenW, realScreenH);
                                     }
                                 }
                             }
@@ -4800,7 +4808,16 @@ public final class CaptureOverlayService extends Service {
             autosaveAfterCommit(st, scfg); // 1.0.88
             return true;
         }
-        lastReplayOutcome = "none";
+        // 1.0.96: дублирующийся/пустой battle-пакет (0 новых ходов, wm и счёт совпадают) —
+        // доска по-прежнему закоммичена от трафика, не сбрасываем lastReplayOutcome в "none".
+        boolean idleDuplicateOk = !tailReject
+                && tailApplied == 0
+                && replayBaseMoveCount == moveCounter
+                && tailScoreOk
+                && "commit".equals(lastReplayOutcome);
+        if (!idleDuplicateOk) {
+            lastReplayOutcome = "none";
+        }
         if (replayBaseMoveCount + candidates < moveCounter) {
             // coverage deficit: снимок не покрывает ходы сервера — база с экрана переякоривается (без skip по seq)
             st.enqueueLogEvent("save", "ТРАФИК", "coverage deficit: base=" + replayBaseMoveCount
