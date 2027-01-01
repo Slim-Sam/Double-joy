@@ -2,23 +2,23 @@
 BenchMain — Double-joy SolverEngine (gameId=2)
 position           | mode     |  time_ms | finalScore |      plans |     empty0 | best_move_sig               
 --------------------------------------------------------------------------------------------------------
-P1_stage2_open     | fast     |       74 |         22 |          3 |         15 | s1->3,s3->17,s2->9          
-P1_stage2_open     | balanced |      217 |         22 |          3 |         15 | s1->3,s3->17,s2->9          
-P1_stage2_open     | survival |      201 |         22 |          3 |         15 | s1->3,s3->17,s2->9          
-P1_stage2_open     | deep     |      138 |         22 |          3 |         15 | s1->3,s3->17,s2->9          
-P2_stage4_mid      | fast     |       20 |         95 |          3 |          9 | s2->10,s3->14,s1->3         
-P2_stage4_mid      | balanced |       66 |         95 |          3 |          9 | s2->10,s3->14,s1->3         
-P2_stage4_mid      | survival |      108 |         95 |          3 |          9 | s2->10,s3->14,s1->6         
-P2_stage4_mid      | deep     |       96 |         95 |          3 |          9 | s2->10,s3->14,s1->6         
-P3_stage7_tight    | fast     |       43 |        201 |          3 |          6 | s1->13,s2->10,s3->19        
-P3_stage7_tight    | balanced |       50 |        201 |          3 |          6 | s1->13,s2->10,s3->19        
-P3_stage7_tight    | survival |       47 |        201 |          3 |          6 | s1->13,s2->10,s3->19        
-P3_stage7_tight    | deep     |       63 |        201 |          3 |          6 | s1->13,s2->10,s3->19        
+P1_stage2_open     | fast     |       96 |         22 |          3 |         15 | s1->3,s3->17,s2->9          
+P1_stage2_open     | balanced |      273 |         22 |          3 |         15 | s1->3,s3->17,s2->9          
+P1_stage2_open     | survival |      280 |         22 |          3 |         15 | s1->3,s3->17,s2->9          
+P1_stage2_open     | deep     |      109 |         22 |          3 |         15 | s1->3,s3->17,s2->9          
+P2_stage4_mid      | fast     |       35 |         95 |          3 |          9 | s2->10,s3->14,s1->3         
+P2_stage4_mid      | balanced |      127 |         95 |          3 |          9 | s2->10,s3->14,s1->3         
+P2_stage4_mid      | survival |       87 |         95 |          3 |          9 | s2->10,s3->14,s1->6         
+P2_stage4_mid      | deep     |       80 |         95 |          3 |          9 | s2->10,s3->14,s1->6         
+P3_stage7_tight    | fast     |       35 |        201 |          3 |          6 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | balanced |       80 |        201 |          3 |          6 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | survival |       78 |        201 |          3 |          6 | s1->13,s2->10,s3->19        
+P3_stage7_tight    | deep     |       99 |        201 |          3 |          6 | s1->13,s2->10,s3->19        
 P4_stage7_vtight   | fast     |       17 |        320 |          3 |          4 | s3->16,s1->15,s2->9         
-P4_stage7_vtight   | balanced |       45 |        320 |          3 |          4 | s3->16,s1->15,s2->9         
-P4_stage7_vtight   | survival |       44 |        320 |          3 |          4 | s3->16,s1->15,s2->9         
-P4_stage7_vtight   | deep     |       50 |        320 |          3 |          4 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | balanced |       34 |        320 |          3 |          4 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | survival |       45 |        320 |          3 |          4 | s3->16,s1->15,s2->9         
+P4_stage7_vtight   | deep     |       58 |        320 |          3 |          4 | s3->16,s1->15,s2->9         
 --------------------------------------------------------------------------------------------------------
-TOTAL_MS=1279
+TOTAL_MS=1533
 ========================================================================================================
 HEAD_SHA=510fac233868a002d21e90e4c3851f0106e3b341
