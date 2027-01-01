@@ -4615,6 +4615,29 @@ public final class CaptureOverlayService extends Service {
         return false;
     }
 
+    /** 1.0.99: проверка, отличается ли текущая доска от стартового шаблона этапа. */
+    private static boolean boardsDifferFromTemplate(SolverEngine.CellState[] cur, SolverEngine.CellState[] tpl) {
+        if (cur == null || tpl == null) return false;
+        for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
+            SolverEngine.CellState a = cur[cid];
+            SolverEngine.CellState b = tpl[cid];
+            if (a == null && b == null) continue;
+            if (a == null || b == null) return true;
+            if (a.exist != b.exist || a.lockScore != b.lockScore || a.lockCardScore != b.lockCardScore) {
+                return true;
+            }
+            int la = a.layers != null ? a.layers.size() : 0;
+            int lb = b.layers != null ? b.layers.size() : 0;
+            if (la != lb) return true;
+            for (int i = 0; i < la; i++) {
+                SolverEngine.Layer x = a.layers.get(i);
+                SolverEngine.Layer y = b.layers.get(i);
+                if (x == null || y == null || x.colour != y.colour || x.count != y.count) return true;
+            }
+        }
+        return false;
+    }
+
     private boolean buildBoardFromTraffic(AppState st, SolverEngine.StageCfg scfg, boolean isBattle) {
         // Аудит 0.5-2: placeLog читаем только через снимок под замком; placedHands — volatile, читаем один раз в локалку.
         Map<Integer, TrafficState.HandEntry> placedHandsSnap = TrafficState.placedHands;
@@ -4641,6 +4664,23 @@ public final class CaptureOverlayService extends Service {
                 // доска сбрасывается в начальную, чтобы фантомные стопки прошлого боя не приписывались новой доске.
                 SolverEngine.CellState[] fresh = SolverEngine.createStageBoard(scfg, 0);
                 if (fresh == null) return false;
+                // 1.0.99: если доска уже загружена из снимка (restore_*.json) до привязки к трафику,
+                // не затираем её стартовым шаблоном и не перезаписываем replay_autosave.json.
+                if (st.cells != null && !serverBaseAdopted && replayBaseMoveCount == 0
+                        && boardsDifferFromTemplate(st.cells, fresh)) {
+                    TrafficState.incomplete = false;
+                    serverFirstPassId = TrafficState.passId;
+                    resetReplayState();
+                    replayProvenance = false;
+                    serverBaseAdopted = true;
+                    replayBaseMoveCount = TrafficState.moveCounter;
+                    replayBaseScore = Math.max(0, TrafficState.score);
+                    lastReplayOutcome = "adopt";
+                    st.enqueueLogEvent("save", "ТРАФИК",
+                            "Загруженная доска сохранена (отличается от шаблона этапа, move=0) — сброс в шаблон пропущен",
+                            null, false);
+                    return false;
+                }
                 int occupiedBefore = 0;
                 if (st.cells != null) {
                     for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
