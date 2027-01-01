@@ -252,9 +252,82 @@ public final class CaptureOverlayService extends Service {
         }
     }
 
+    private static final String GEO_CACHE_PREFS = "screen_geo_cache";
+
+    private String geoCacheKey(int stageNo, int rotationDeg, int w, int h) {
+        return "geo_" + stageNo + "_" + rotationDeg + "_" + w + "_" + h;
+    }
+
+    private void saveCalibratedGeo(SolverEngine.ScreenBoardGeometry geo, int w, int h) {
+        if (geo == null || !geo.calibratedFromScreen || geo.stageNo < 1 || w <= 0 || h <= 0) return;
+        try {
+            JSONObject jo = new JSONObject();
+            jo.put("stageNo", geo.stageNo);
+            jo.put("rotationDeg", geo.rotationDeg);
+            jo.put("paneLeftNorm", geo.paneLeftNorm);
+            jo.put("paneWidthNorm", geo.paneWidthNorm);
+            jo.put("gameTopNormY", geo.gameTopNormY);
+            jo.put("centerXNorm", geo.centerXNorm);
+            jo.put("centerYNorm", geo.centerYNorm);
+            jo.put("scaleXNorm", geo.scaleXNorm);
+            jo.put("scaleYNorm", geo.scaleYNorm);
+            jo.put("boardTopNormY", geo.boardTopNormY);
+            jo.put("boardBotNormY", geo.boardBotNormY);
+            jo.put("handTopNormY", geo.handTopNormY);
+            jo.put("midWorldX", geo.midWorldX);
+            jo.put("midWorldY", geo.midWorldY);
+            jo.put("calibratedFromScreen", true);
+            getSharedPreferences(GEO_CACHE_PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(geoCacheKey(geo.stageNo, geo.rotationDeg, w, h), jo.toString())
+                    .apply();
+        } catch (Throwable ignored) {}
+    }
+
+    private SolverEngine.ScreenBoardGeometry loadCalibratedGeo(int stageNo, int rotationDeg, int w, int h) {
+        if (stageNo < 1 || w <= 0 || h <= 0) return null;
+        try {
+            String raw = getSharedPreferences(GEO_CACHE_PREFS, Context.MODE_PRIVATE)
+                    .getString(geoCacheKey(stageNo, rotationDeg, w, h), null);
+            if (raw == null || raw.isEmpty()) return null;
+            JSONObject jo = new JSONObject(raw);
+            if (!jo.optBoolean("calibratedFromScreen", false)) return null;
+            SolverEngine.ScreenBoardGeometry g = new SolverEngine.ScreenBoardGeometry();
+            g.stageNo = jo.getInt("stageNo");
+            g.rotationDeg = jo.getInt("rotationDeg");
+            g.paneLeftNorm = jo.getDouble("paneLeftNorm");
+            g.paneWidthNorm = jo.getDouble("paneWidthNorm");
+            g.gameTopNormY = jo.getDouble("gameTopNormY");
+            g.centerXNorm = jo.getDouble("centerXNorm");
+            g.centerYNorm = jo.getDouble("centerYNorm");
+            g.scaleXNorm = jo.getDouble("scaleXNorm");
+            g.scaleYNorm = jo.getDouble("scaleYNorm");
+            g.boardTopNormY = jo.getDouble("boardTopNormY");
+            g.boardBotNormY = jo.getDouble("boardBotNormY");
+            g.handTopNormY = jo.getDouble("handTopNormY");
+            g.midWorldX = jo.getDouble("midWorldX");
+            g.midWorldY = jo.getDouble("midWorldY");
+            g.calibratedFromScreen = true;
+            return g;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     private void ensureDefaultGeometry() {
         AppState st = AppState.get();
         if (st.screenGeo == null || st.screenGeo.stageNo != st.stageNo || st.screenGeo.rotationDeg != st.rotationDeg) {
+            SolverEngine.ScreenBoardGeometry cached = loadCalibratedGeo(st.stageNo, st.rotationDeg, realScreenW, realScreenH);
+            if (cached != null) {
+                st.screenGeo = cached;
+                st.geoScreenW = realScreenW;
+                st.geoScreenH = realScreenH;
+                st.enqueueLogEvent("save", "\u0422\u0420\u0410\u0424\u0418\u041a",
+                        "GEO from cache: stage=" + st.stageNo + " rot=" + st.rotationDeg
+                                + " " + realScreenW + "x" + realScreenH + " calibrated=true",
+                        null, false);
+                return;
+            }
             Map<Integer, SolverEngine.StageCfg> stages = SolverEngine.getStages(getApplicationContext());
             SolverEngine.StageCfg stg = stages.get(st.stageNo);
             SolverEngine.ScreenBoardGeometry prevGeo = st.screenGeo;
@@ -928,6 +1001,11 @@ public final class CaptureOverlayService extends Service {
             finishCleanGrab(uiBmp, clean, cb, drained, waited, 0);
             return;
         }
+        if (waited >= 250L && waited < 275L && virtualDisplay != null && imageReader != null) {
+            try {
+                virtualDisplay.setSurface(imageReader.getSurface());
+            } catch (Throwable ignored) {}
+        }
         if (waited >= CLEAN_FRAME_DEADLINE_MS) {
             Bitmap fb = acquireCurrentScreenBitmap();
             if (fb != null) {
@@ -998,6 +1076,9 @@ public final class CaptureOverlayService extends Service {
                 final int manualRot;
                 synchronized (st) {
                     st.screenGeo = geo;
+                    if (geo != null && geo.calibratedFromScreen) {
+                        saveCalibratedGeo(geo, finalBmp.getWidth(), finalBmp.getHeight());
+                    }
                     manualRot = st.rotationDeg;
                     st.enqueueLogEvent(
                             "cv",
@@ -1373,6 +1454,7 @@ public final class CaptureOverlayService extends Service {
                     if (geo != null && geo.calibratedFromScreen && !geoReused) {
                         st.geoScreenW = finalBmp.getWidth(); // 1.0.68 D68-1: W×H калибровки
                         st.geoScreenH = finalBmp.getHeight();
+                        saveCalibratedGeo(geo, st.geoScreenW, st.geoScreenH);
                     }
                     if (geo != null) {
                         // F6: cal-строка скана — видно по логу, что за геометрия легла в сверку
@@ -1584,6 +1666,9 @@ public final class CaptureOverlayService extends Service {
                 synchronized (st) {
                     st.stateSeq++;
                     st.screenGeo = geo;
+                    if (geo != null && geo.calibratedFromScreen) {
+                        saveCalibratedGeo(geo, finalBmp.getWidth(), finalBmp.getHeight());
+                    }
                     boolean stageSwitched = false;
                     if (allowStageScan && vo.detectedStageNo >= 1 && stages.containsKey(vo.detectedStageNo) && vo.detectedStageNo != st.stageNo) {
                         st.stageNo = vo.detectedStageNo;
@@ -1749,6 +1834,7 @@ public final class CaptureOverlayService extends Service {
                                     if (reGeo.calibratedFromScreen) {
                                         st.geoScreenW = finalBmp.getWidth();
                                         st.geoScreenH = finalBmp.getHeight();
+                                        saveCalibratedGeo(reGeo, st.geoScreenW, st.geoScreenH);
                                     }
                                 }
                             }
@@ -2676,8 +2762,14 @@ public final class CaptureOverlayService extends Service {
         // 1.0.67 (D67-2б): шаги, бейджи и подсказки целей панели — только при активной сессии,
         // калиброванной с экрана геометрии и наличии lastSolveWaits; карточки руки без них остаются
         SolverEngine.ScreenBoardGeometry panelGeo = st.screenGeo;
+        boolean trafficCommittedPanel = TrafficState.passId > 0
+                && st.stageNo >= 1
+                && TrafficState.passId == st.stageNo + 1000
+                && "commit".equals(lastReplayOutcome)
+                && !TrafficState.incomplete;
         boolean panelStepsOk = st.sessionActive && st.lastSolveWaits != null
-                && panelGeo != null && panelGeo.calibratedFromScreen && panelGeo.rotationDeg == st.rotationDeg; // 1.0.68 D68-1
+                && ((panelGeo != null && panelGeo.calibratedFromScreen && panelGeo.rotationDeg == st.rotationDeg)
+                    || trafficCommittedPanel);
         SolverEngine.SolvePlan plan = panelStepsOk ? st.lastPlan : null;
 
         // Micro header bar above the 3 cards: brief status on left + [А ⇄ Б] order toggle on right
