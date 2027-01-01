@@ -1743,7 +1743,7 @@ public final class CaptureOverlayService extends Service {
                             resolveFutureQueueFromTraffic(st)
                     ) : (frozenHold1 ? st.lastPlan : null);
                     long ms1 = (System.nanoTime() - t0_1) / 1_000_000L;
-                    logPlanLine(st, effectiveMode, "screen", st.lastPlan, ms1);
+                    logPlanLine(st, effectiveMode, lastWaitsSource, st.lastPlan, ms1); // 1.0.86: фактический источник руки
                     // M1.1: рука решена ручным сканом — трафик не должен пересчитывать то же ТРИО;
                     // при окне < 3 (сжатие внутри руки) трио-сигнатуру не ставим
                     if (planOk && TrafficState.windowSize() == 3) {
@@ -2313,12 +2313,19 @@ public final class CaptureOverlayService extends Service {
                                 long t0_2 = System.nanoTime();
                                 final boolean hold2 = trioFrozenActive(); // 1.0.72: трио заморожено — план не заменяем
                                 if (solveAllowed(st) && !hold2) st.lastSolveWaits = waits2; // 1.0.66 (п.3)
-                                st.lastPlan = (solveAllowed(st) && !hold2) ? SolverEngine.solveBestPlan(
-                                        st.cells, waits2, st.curScore, stgTarget, st.mode, st.stageNo, false,
+                                int emptyBtn = 0;
+                                for (int cidB = 1; cidB <= SolverEngine.MAX_POS_COUNT; cidB++) {
+                                    if (st.cells[cidB] != null && st.cells[cidB].isEmptyPlaceable()) emptyBtn++;
+                                }
+                                // 1.0.86: при <= 6 пустых клеток считаем как survival (как в автоплане)
+                                String modeBtn = (st.mode != null && !"survival".equals(st.mode) && emptyBtn <= 6) ? "survival" : st.mode;
+                                st.lastPlan = (solveAllowed(st) && !hold2 && waits2 != null && !waits2.isEmpty())
+                                        ? SolverEngine.solveBestPlan(
+                                        st.cells, waits2, st.curScore, stgTarget, modeBtn, st.stageNo, false,
                                         resolveFutureQueueFromTraffic(st)
                                 ) : (hold2 ? st.lastPlan : null);
                                 long ms2 = (System.nanoTime() - t0_2) / 1_000_000L;
-                                logPlanLine(st, st.mode, "screen", st.lastPlan, ms2);
+                                logPlanLine(st, modeBtn, lastWaitsSource, st.lastPlan, ms2);
                                 if (!hold2) {
                                     freezeTrioAtSolve(winSigNow(), "screen");
                                     captureMarkerSnap(st.lastPlan, "screen", winSigNow());
@@ -4286,10 +4293,14 @@ public final class CaptureOverlayService extends Service {
         // Окно сжимается внутри руки ([7,8,9] -> [7,9] -> [9]): ждём столько слотов, сколько
         // реально осталось, вместо протухших экранных трёх. Экранный fallback — только при
         // пустом окне (нет руки в трафике).
-        boolean passMatchesStage = (TrafficState.passId <= 0) || (TrafficState.passId == st.stageNo + 1000);
-        Map<Integer, List<SolverEngine.Layer>> tw = passMatchesStage
-                ? TrafficState.snapshotWindowWaits()
-                : java.util.Collections.emptyMap();
+        // 1.0.86: passId и снимок окна читаем атомарно под монитором TrafficState
+        Map<Integer, List<SolverEngine.Layer>> tw;
+        synchronized (TrafficState.class) {
+            boolean passMatchesStage = (TrafficState.passId <= 0) || (TrafficState.passId == st.stageNo + 1000);
+            tw = passMatchesStage
+                    ? TrafficState.snapshotWindowWaits()
+                    : java.util.Collections.emptyMap();
+        }
         if (!tw.isEmpty()) {
             int seen = 0;
             for (int i = 1; i <= 3; i++) {
@@ -4489,10 +4500,11 @@ public final class CaptureOverlayService extends Service {
                                 int tgt = (scfg != null) ? scfg.targetScore : 0;
                                 long t0 = System.nanoTime();
                                 st.lastSolveWaits = waits; // 1.0.66 (п.3)
-                                st.lastPlan = SolverEngine.solveBestPlan(
+                                // 1.0.86: пустая рука — план не считаем
+                                st.lastPlan = (waits != null && !waits.isEmpty()) ? SolverEngine.solveBestPlan(
                                         st.cells, waits, st.curScore, tgt, st.mode, st.stageNo, false,
                                         resolveFutureQueueFromTraffic(st)
-                                );
+                                ) : null;
                                 long ms = (System.nanoTime() - t0) / 1_000_000L;
                                 logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
                                 lastSolvedWindowSig = windowSigSnap;
