@@ -667,7 +667,8 @@ public final class SolverEngine {
         if (work == null || mergeStr == null) return out;
         String s = mergeStr.trim();
         if (s.isEmpty()) return out;
-        for (String part : s.split("\\|")) {
+        for (String part : s.split("[|#]")) { // 1.0.87: каскадный разделитель # (волны через замки)
+            if (part.trim().isEmpty()) continue;
             MergePairResult r = new MergePairResult();
             out.add(r);
             try {

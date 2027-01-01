@@ -3310,8 +3310,11 @@ public final class CaptureOverlayService extends Service {
                     synchronized (st) {
                         boolean hadPending = st.pendingDiffResult != null;
                         int wmSv = replayBaseMoveCount, hSv = replayHandledSeqs.size();
-                        java.util.Set<Integer> covSv = serverCoveredFromTraffic();
-                        Map<Integer, List<SolverEngine.Layer>> trSv = trafficLayersByCell();
+                        // 1.0.87: трафик отстал от реплея (wmSv < moveCounter) — берём свежий скан, без устаревшего трафика
+                        boolean trafficStaleSv = wmSv < TrafficState.moveCounter;
+                        java.util.Set<Integer> covSv = trafficStaleSv ? new java.util.HashSet<Integer>() : serverCoveredFromTraffic();
+                        Map<Integer, List<SolverEngine.Layer>> trSv = trafficStaleSv
+                                ? new java.util.HashMap<Integer, List<SolverEngine.Layer>>() : trafficLayersByCell();
                         // 1.0.69 (D69-2б): reject ДО apply — пустой/перекрытый кадр или нет данных
                         SolverEngine.BoardDiffResult pendSv = st.pendingDiffResult;
                         boolean rejSv = pendSv == null || pendSv.invalidFrame || pendSv.hasPopupObstruction || pendSv.diffs == null;
@@ -3914,7 +3917,7 @@ public final class CaptureOverlayService extends Service {
             if (pe == null || !replayHandledSeqs.contains(pe.seq)) continue;
             if (pe.cellId >= 1 && pe.cellId <= SolverEngine.MAX_POS_COUNT) out.add(pe.cellId);
             if (pe.mergeStr == null || pe.mergeStr.trim().isEmpty()) continue;
-            for (String part : pe.mergeStr.trim().split("\\|")) {
+            for (String part : pe.mergeStr.trim().split("[|#]")) { // 1.0.87: каскадный разделитель #
                 String[] ab = part.trim().split("_");
                 if (ab.length != 2) continue;
                 try {
