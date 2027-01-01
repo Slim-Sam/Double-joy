@@ -4232,11 +4232,8 @@ public final class CaptureOverlayService extends Service {
 
     /** 1.0.62 (4/4): baseline-adopt после Сверки — база = текущий moveCounter, handled = все hand-ID снимка, без maxSeq; план не трогаем. */
     private void baselineAdoptAfterDiff() {
-        replayProvenance = false; // 1.0.88: сверка/adopt — тетрадь этой партии не доказуема
-        replayBaseCells = null; // 1.0.102: сброс старой закладки при ручном adopt/сверке
-        replayBookmarkMove = 0;
-        replayBookmarkScore = 0;
-        autosaveDiscard(AppState.get(), "provenance");
+        AppState st = AppState.get();
+        replayProvenance = false; // 1.0.88: сверка — старт не с move=0, используем закладку
         List<TrafficState.PlaceLogEntry> snap = TrafficState.snapshotPlaceLog();
         replayBaseMoveCount = TrafficState.moveCounter;
         replayBaseScore = Math.max(0, TrafficState.score); // 1.0.72 (B)
@@ -4246,7 +4243,23 @@ public final class CaptureOverlayService extends Service {
         for (TrafficState.PlaceLogEntry e : snap) {
             if (e != null) { replayHandledSeqs.add(e.seq); consumedSeqs.add(e.seq); }
         }
+        replayMoveOrder.clear();
+        replayMoveEntries.clear();
         serverMergeLogged.clear();
+        // 1.0.105: после Сверки сохраняем текущую доску как закладку — все следующие ходы пишутся в автосейв
+        if (st.cells != null && TrafficState.passId > 0) {
+            autosaveDonePass = 0;
+            replayBaseCells = SolverEngine.cloneBoard(st.cells);
+            replayBookmarkMove = replayBaseMoveCount;
+            replayBookmarkScore = replayBaseScore;
+            lastAutosaveSig = "";
+            autosaveWrite(st);
+        } else {
+            replayBaseCells = null;
+            replayBookmarkMove = 0;
+            replayBookmarkScore = 0;
+            autosaveDiscard(st, "provenance");
+        }
         // 1.0.70 (D70-1 г): доска заменена Сверкой — заморозка снимается, один разрешённый пересчёт трио
         frozenTrioSeqs.clear();
         frozenRefreezeOnce = (TrafficState.windowSize() == 3);
@@ -4457,8 +4470,15 @@ public final class CaptureOverlayService extends Service {
         cachedAutosaveMove = -1;
         java.io.File f = autosaveFile();
         if (!f.exists()) return;
-        f.delete();
-        st.enqueueLogEvent("save", "ТРАФИК", "AUTOSAVE discard reason=" + reason, null, false);
+        // 1.0.105: вместо безвозвратного удаления переносим в резервную копию .prev
+        java.io.File bak = new java.io.File(getFilesDir(), AUTOSAVE_NAME + ".prev");
+        try {
+            if (bak.exists()) bak.delete();
+            if (!f.renameTo(bak)) f.delete();
+        } catch (Throwable t) {
+            f.delete();
+        }
+        st.enqueueLogEvent("save", "ТРАФИК", "AUTOSAVE discard reason=" + reason + " (backup=.prev)", null, false);
     }
 
     private AutosaveData autosaveLoad() {
