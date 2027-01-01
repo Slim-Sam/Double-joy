@@ -3303,14 +3303,20 @@ public final class CaptureOverlayService extends Service {
                         // 1.0.69 (D69-2б): reject ДО apply — пустой/перекрытый кадр или нет данных
                         SolverEngine.BoardDiffResult pendSv = st.pendingDiffResult;
                         boolean rejSv = pendSv == null || pendSv.invalidFrame || pendSv.hasPopupObstruction || pendSv.diffs == null;
+                        // 1.0.83: начало этапа (счёт=0, ходов=0, счёт на экране не выше 0) — поле из шаблона, скан не применяем
+                        boolean isLevelStartNoMoves = pendSv != null && st.curScore == 0 && wmSv == 0 && hSv == 0 && pendSv.detectedScore <= 0;
+                        boolean skipStartSv = !rejSv && isLevelStartNoMoves;
                         if (rejSv) {
                             st.enqueueLogEvent("save", "СВЕРКА", "SVERKA apply rejected: кадр пустой, перекрыт окном или данные отсутствуют", null, false);
+                            n = 0;
+                        } else if (skipStartSv) {
+                            st.enqueueLogEvent("save", "СВЕРКА", "SVERKA apply skipped: начало этапа (счёт=0, ходов=0) — поле берётся из шаблона, скан не применяется", null, false);
                             n = 0;
                         } else {
                             n = st.applySelectedPendingDiffs(getApplicationContext(), covSv, true, trSv);
                         }
-                        rejectSv = rejSv;
-                        vfSv = rejSv ? 0 : st.lastApplyVerifyFailed; // 1.0.69 (D69-2а)
+                        rejectSv = rejSv || skipStartSv;
+                        vfSv = rejectSv ? 0 : st.lastApplyVerifyFailed; // 1.0.69 (D69-2а)
                         // F2: доска принята со скана — старые ходы трафика не переигрываются поверх неё (1.0.62: baseline-adopt)
                         // 1.0.69 (D69-2а): baseline только при verify без расхождений
                         if (hadPending && !rejectSv && vfSv == 0) baselineAdoptAfterDiff();
@@ -3334,7 +3340,8 @@ public final class CaptureOverlayService extends Service {
                                 if (!"survival".equals(modeSv) && emptySv <= 5) modeSv = "survival";
                                 long t0Sv = System.nanoTime();
                                 st.lastSolveWaits = waitsSv;
-                                st.lastPlan = SolverEngine.solveBestPlan(
+                                // 1.0.83: без руки из трафика план не строим
+                                st.lastPlan = (waitsSv == null || waitsSv.isEmpty()) ? null : SolverEngine.solveBestPlan(
                                         st.cells, waitsSv, st.curScore, stgSv != null ? stgSv.targetScore : 0,
                                         modeSv, st.stageNo, false, resolveFutureQueueFromTraffic(st));
                                 long msSv = (System.nanoTime() - t0Sv) / 1_000_000L;
@@ -4289,10 +4296,11 @@ public final class CaptureOverlayService extends Service {
             lastTrafficWindowSlots = tw.size();
             return tw;
         }
-        lastWaitsSource = "screen";
-        lastScreenSeenSlots = 3;
+        // 1.0.83: экранный fallback руки убран — пустое окно трафика = руки нет
+        lastWaitsSource = "no-traffic";
+        lastScreenSeenSlots = 0;
         lastTrafficWindowSlots = 0;
-        return st.waits;
+        return java.util.Collections.emptyMap();
     }
 
     /**
