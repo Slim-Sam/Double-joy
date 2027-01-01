@@ -1716,7 +1716,7 @@ public final class CaptureOverlayService extends Service {
                     String effectiveMode = st.mode != null ? st.mode : "balanced";
                     // Любым режимом (в т.ч. deep) на малом числе пустых клеток считаем
                     // как survival: лог222522 — deep при Пусто1-4 вигрызал поле до тупика.
-                    if (!"survival".equals(effectiveMode) && emptyPlaceableNow <= 5) {
+                    if (!"survival".equals(effectiveMode) && emptyPlaceableNow <= 6) { // 1.0.85: порог 5→6
                         effectiveMode = "survival";
                     }
                     Map<Integer, List<SolverEngine.Layer>> waits1 = resolveWaitsFromTrafficOrScreen(st);
@@ -3337,7 +3337,7 @@ public final class CaptureOverlayService extends Service {
                                     if (st.cells[cidSv] != null && st.cells[cidSv].isEmptyPlaceable()) emptySv++;
                                 }
                                 String modeSv = st.mode != null ? st.mode : "balanced";
-                                if (!"survival".equals(modeSv) && emptySv <= 5) modeSv = "survival";
+                                if (!"survival".equals(modeSv) && emptySv <= 6) modeSv = "survival"; // 1.0.85: порог 5→6
                                 long t0Sv = System.nanoTime();
                                 st.lastSolveWaits = waitsSv;
                                 // 1.0.83: без руки из трафика план не строим
@@ -3754,8 +3754,8 @@ public final class CaptureOverlayService extends Service {
     private String lastBoardSource = "screen";
     private int lastFreshResetStageNo = -1;
     // аудит: источник руки для ПЛАН-лога (waits=screen|traffic-window) и баннера неполного экрана
-    private String lastWaitsSource = "screen";
-    private int lastScreenSeenSlots = 3;
+    private String lastWaitsSource = "no-traffic"; // 1.0.85: без ложного «screen» до первого расчёта
+    private int lastScreenSeenSlots = 0;
     // M1.1: сколько слотов дало трафиковое окно при последнем resolve (1..3; 0 = screen)
     private int lastTrafficWindowSlots = 0;
     // аудит v2: сколько будущих рук реально взято от сервера (f11) для ПЛАН-лога future=N

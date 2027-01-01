@@ -2054,15 +2054,16 @@ public final class SolverEngine {
             // прокатка по3 финалиста — дёшево (~30 мс), но учитывает предсказание.
             rolloutLimit = 3;
         } else if ("survival".equals(mode)) {
-            beamWidth = 220;
-            rolloutLimit = 18;
+            beamWidth = 280; // 1.0.85: 220→280
+            rolloutLimit = 24; // 1.0.85: 18→24
         } else if ("deep".equals(mode)) {
-            beamWidth = 340;
-            rolloutLimit = 24;
+            beamWidth = 400; // 1.0.85: 340→400
+            rolloutLimit = 28; // 1.0.85: 24→28
         } else {
             // Auto-widen search & rollout when board becomes tight (<= 6 empty cells) even in balanced mode
-            beamWidth = (initialEmpty <= 6) ? 220 : 160;
-            rolloutLimit = (initialEmpty <= 6) ? 18 : 14;
+            // 1.0.85: балансный луч 160/14 → 200/18; при <=6 пустых 220/18 → 280/24
+            beamWidth = (initialEmpty <= 6) ? 280 : 200;
+            rolloutLimit = (initialEmpty <= 6) ? 24 : 18;
         }
 
         Node root = new Node();
