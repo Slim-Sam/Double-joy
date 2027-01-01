@@ -4111,21 +4111,45 @@ public final class CaptureOverlayService extends Service {
         if (hasMerge) {
             // F4: снимок ПОСЛЕ кладки и ДО пар — чтобы в логе отличить «src опустошён кладкой» от «src пуст при паре»
             SolverEngine.CellState[] afterPlace = logMerges ? SolverEngine.cloneBoard(place.newCells) : null;
-            List<SolverEngine.MergePairResult> mrs = SolverEngine.applyMergePairs(place.newCells, pr.mergeStr);
-            for (SolverEngine.MergePairResult mpA : mrs) {
-                if (mpA.applied) { place.appliedMergeCells.add(mpA.from); place.appliedMergeCells.add(mpA.to); }
-            }
-            // 1.0.59 (Вариант B): исключения и счёт — только по реально затронутым dst-клеткам (+ целевая клетка)
-            List<Integer> touched = new ArrayList<>();
-            for (SolverEngine.MergePairResult mp : mrs) {
-                if (mp.applied && mp.to >= 1 && mp.to <= SolverEngine.MAX_POS_COUNT) {
-                    touched.add(mp.to);
+            // 1.0.97: волны каскада, разделённые '#' (например 4_11#4_11), должны разрешать
+            // сгорания (ELIMINATE_NUM) ПОСЛЕ КАЖДОЙ волны — иначе следующая волна кладёт новый
+            // цвет поверх неснятого слоя ×10, и resolveEliminationsOnTouched() его уже не видит
+            // (seq55: #11 стал Петля×1→Круг×10→Петля×2 вместо сгорания Круг×10 и Петля×3).
+            String[] waves = pr.mergeStr.split("#");
+            List<SolverEngine.MergePairResult> mrs = new ArrayList<>();
+            int waveScore = simScore;
+            int sumCombo = 0;
+            int sumElims = 0;
+            int sumBlocks = 0;
+            for (int wi = 0; wi < waves.length; wi++) {
+                String waveStr = waves[wi] != null ? waves[wi].trim() : "";
+                if (waveStr.isEmpty()) continue;
+                List<SolverEngine.MergePairResult> waveMrs = SolverEngine.applyMergePairs(place.newCells, waveStr);
+                mrs.addAll(waveMrs);
+                List<Integer> waveTouched = new ArrayList<>();
+                for (SolverEngine.MergePairResult mpA : waveMrs) {
+                    if (mpA.applied) {
+                        place.appliedMergeCells.add(mpA.from);
+                        place.appliedMergeCells.add(mpA.to);
+                        if (mpA.to >= 1 && mpA.to <= SolverEngine.MAX_POS_COUNT && !waveTouched.contains(mpA.to)) {
+                            waveTouched.add(mpA.to);
+                        }
+                    }
                 }
+                if (pr.cellId >= 1 && pr.cellId <= SolverEngine.MAX_POS_COUNT && !waveTouched.contains(pr.cellId)) {
+                    waveTouched.add(pr.cellId);
+                }
+                SolverEngine.resolveEliminationsOnTouched(place.newCells, waveTouched, waveScore, place);
+                waveScore = place.finalScore;
+                sumCombo += place.comboBonusScore;
+                sumElims += place.totalEliminations;
+                sumBlocks += place.blocksEliminated;
             }
-            if (pr.cellId >= 1 && pr.cellId <= SolverEngine.MAX_POS_COUNT && !touched.contains(pr.cellId)) {
-                touched.add(pr.cellId);
-            }
-            SolverEngine.resolveEliminationsOnTouched(place.newCells, touched, simScore, place);
+            place.finalScore = waveScore;
+            place.gainedScore = waveScore - simScore;
+            place.comboBonusScore = sumCombo;
+            place.totalEliminations = sumElims;
+            place.blocksEliminated = sumBlocks;
             if (logMerges) {
                 StringBuilder appliedList = new StringBuilder();
                 // G5-3: src до кладки (из входной доски), счёт до→после, режим (auto = полная симуляция)
