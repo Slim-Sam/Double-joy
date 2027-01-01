@@ -1,0 +1,129 @@
+=== ЛОГ РЕШАЛКИ «ДВОЙНАЯ РАДОСТЬ» С ПРИКРЕПЛЁННЫМИ СКРИНАМИ ===
+Этап: 8 | Текущий счёт: 0 | Режим расчёта: survival | Ручной ракурс: 0° | Записей: 112 | Скриншотов: 2
+================================================================
+[2027-01-01 22:13:19] [#1] [ИМПОРТ] Загружен прогресс из файла restore_stage8_new_game_213230.json (Этап 8, Счёт 0)
+[2027-01-01 22:13:30] [#2] [ТРАФИК] старт захвата трафика
+[2027-01-01 22:13:30] [#3] [ТРАФИК] SESSION ver=1.0.98 screen=1080x2340 pass=- mode=balanced vpn=on
+[2027-01-01 22:13:35] [#4] [ТРАФИК] battle fields pass=1008 msg=CardMasterViewRespS2C fields=1:v,2:v,4:v,5:v,6:Len=21,7:Len=4,7:Len=5,8:Len=5,9:Len=28,9:Len=10,9:Len=28,9:Len=10,9:Len=10,9:Len=10,9:Len=34,9:Len=28,9:Len=28,10:Len=8,11:Len=36,11:Len=36,11:Len=36,11:Len=36
+[2027-01-01 22:13:35] [#5] [ТРАФИК] battle pass=1008 move=5 score=0 win=[#11] msg=CardMasterViewRespS2C placed=9 acc=9
+[2027-01-01 22:13:35] [#6] [ЭТАП] 🔄 Загружен Этап 8 (цель 500, Счёт 0)
+[2027-01-01 22:13:35] [#7] [ТРАФИК] этап из трафика: Эт.8 (score=0)
+[2027-01-01 22:13:35] [#8] [ТРАФИК] доска неполная, привязка по экрану ещё не сделана
+[2027-01-01 22:13:35] [#9] [ТРАФИК] GEO from cache: stage=8 rot=0 1080x2340 calibrated=true
+[2027-01-01 22:13:35] [#10] [ТРАФИК] REPLAY pass=1008 mode=adopt applied=0/5 wm=0->5 calc=0 traffic=0 commit=no order=[]
+[2027-01-01 22:13:35] [#11] [ТРАФИК] adopt: доска принята с экрана (база=5, replay с нуля applied=0/5, calc=0 vs traffic=0) — далее ходы только от сервера
+[2027-01-01 22:13:35] [#12] [ТРАФИК] solve пропущен: сессия не начата
+[2027-01-01 22:14:02] [#13] [ТРАФИК] battle pass=1008 move=5 score=0 win=[#11] msg=CardMasterViewRespS2C placed=9 acc=9
+[2027-01-01 22:14:02] [#14] [ТРАФИК] REPLAY pass=1008 mode=tail applied=0/5 wm=5->5 calc=0 traffic=0 commit=no order=[]
+[2027-01-01 22:14:05] [#15] [ТРАФИК] Старт сессии уровня: скан этапа и руки
+[2027-01-01 22:14:05] [#16] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=164 fallback=0 reader=ok proj=ok ui=ok clean=ok
+[2027-01-01 22:14:06] [#17] [СКАН-ДБГ] cid=1 kind=STACK conf=0.91 cap=4 kcap=12 layers(b->t)=3x3,4x9
+[2027-01-01 22:14:06] [#18] [СКАН-ДБГ] cid=2 kind=STACK conf=0.95 cap=2 kcap=8 layers(b->t)=2x7
+[2027-01-01 22:14:06] [#19] [СКАН-ДБГ] cid=4 kind=STACK conf=0.92 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 22:14:06] [#20] [СКАН-ДБГ] cid=5 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:06] [#21] [СКАН-ДБГ] cid=9 kind=STACK conf=0.93 cap=3 kcap=7 layers(b->t)=3x7
+[2027-01-01 22:14:06] [#22] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:06] [#23] [СКАН-ДБГ] cid=11 kind=STACK conf=0.91 cap=6 kcap=5 layers(b->t)=6x5
+[2027-01-01 22:14:06] [#24] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:06] [#25] [СКАН-ДБГ] cid=15 kind=STACK conf=0.95 cap=7 kcap=6 layers(b->t)=7x6
+[2027-01-01 22:14:06] [#26] [СКАН-ДБГ] cid=16 kind=LOCKED conf=0.98 cap=0 kcap=0
+[2027-01-01 22:14:06] [#27] [СКАН-ДБГ] cid=17 kind=STACK conf=0.64 cap=7 kcap=8 layers(b->t)=8x2,5x2,1x2,3x1,7x1
+[2027-01-01 22:14:06] [#28] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.94 cap=0 kcap=0
+[2027-01-01 22:14:06] [#29] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:06] [#30] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:06] [#31] [СКАН-ДБГ] cid=24 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:06] [#32] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:06] [#33] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:06] [#34] [СКАН-ДБГ] cid=29 kind=STACK conf=0.68 cap=7 kcap=12 layers(b->t)=1x3,3x3,5x3,7x3
+[2027-01-01 22:14:06] [#35] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:06] [#36] [СКАН-ДБГ] cid=32 kind=STACK conf=0.91 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 22:14:06] [#37] [СКАН-ДБГ] cid=33 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:07] [#38] [СКАН-ДБГ] cid=1 kind=STACK conf=0.91 cap=4 kcap=12 layers(b->t)=3x3,4x9
+[2027-01-01 22:14:07] [#39] [СКАН-ДБГ] cid=2 kind=STACK conf=0.95 cap=2 kcap=8 layers(b->t)=2x7
+[2027-01-01 22:14:07] [#40] [СКАН-ДБГ] cid=4 kind=STACK conf=0.92 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 22:14:07] [#41] [СКАН-ДБГ] cid=5 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:07] [#42] [СКАН-ДБГ] cid=9 kind=STACK conf=0.93 cap=3 kcap=7 layers(b->t)=3x7
+[2027-01-01 22:14:07] [#43] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:07] [#44] [СКАН-ДБГ] cid=11 kind=STACK conf=0.91 cap=6 kcap=5 layers(b->t)=6x5
+[2027-01-01 22:14:07] [#45] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:07] [#46] [СКАН-ДБГ] cid=15 kind=STACK conf=0.95 cap=7 kcap=6 layers(b->t)=7x6
+[2027-01-01 22:14:07] [#47] [СКАН-ДБГ] cid=16 kind=LOCKED conf=0.98 cap=0 kcap=0
+[2027-01-01 22:14:07] [#48] [СКАН-ДБГ] cid=17 kind=STACK conf=0.64 cap=7 kcap=8 layers(b->t)=8x2,5x2,1x2,3x1,7x1
+[2027-01-01 22:14:07] [#49] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.94 cap=0 kcap=0
+[2027-01-01 22:14:07] [#50] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:07] [#51] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:07] [#52] [СКАН-ДБГ] cid=24 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:07] [#53] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:07] [#54] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:07] [#55] [СКАН-ДБГ] cid=29 kind=STACK conf=0.68 cap=7 kcap=12 layers(b->t)=1x3,3x3,5x3,7x3
+[2027-01-01 22:14:07] [#56] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:07] [#57] [СКАН-ДБГ] cid=32 kind=STACK conf=0.91 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 22:14:07] [#58] [СКАН-ДБГ] cid=33 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:08] [#59] [ПЛАН] Эт.8 счёт=0 режим=balanced источник=traffic-window waits=traffic-window waitsSlots=[1:Петля×5,2:-,3:-] future=4 шаги: s1->10 итог=0 пусто=13 Рассчитал: 598 мс
+[2027-01-01 22:14:08] [#60] [МАРКЕРЫ] MARKER SNAP capture src=screen sig=1008:11 steps=1
+[2027-01-01 22:14:08] [#61] [РУКА] ✋ Скан руки (Этап 8, Счёт 0/500, экран: 0, режим: balanced): ⬅Петля×5 · ⬆пусто · ➡пусто
+    -> 📸 СКРИН ДЕЙСТВИЯ #61 [РУКА]: screens/061_221408_РУКА.jpg
+    -> Слот #1: Петля×5 | Слот #2: пусто | Слот #3: пусто
+    -> handTraffic=[1:Петля×5,2:-,3:-]
+    -> ★ Лучший план: 1) Слот #1->#10 | Итог 0, Пусто 13
+    -> 📋 Поле: Стопок: 4, Пусто: 14 | #1(Петля×3→Play×3→Знак×3→Молния×3), #5(Змейка×3→Дв.Play×3→Круг×3→Крылья×3), #29(Петля×3→Знак×3→Змейка×3→Круг×3), #33(Play×3→Молния×3→Дв.Play×3→Крылья×3)
+    -> ⏱ Прогноз сл.руки: ⬅Крылья×5 · ⬆Змейка×4 · ➡Знак×4→Дв.Play×2
+    -> 🎮 Бустеры: 🔨0 · ✚0 · 🔄0
+[2027-01-01 22:14:10] [#62] [ПЛАН] Эт.8 счёт=0 режим=survival источник=traffic-window waits=traffic-window waitsSlots=[1:Петля×5,2:-,3:-] future=4 шаги: s1->10 итог=0 пусто=13 Рассчитал: 494 мс
+[2027-01-01 22:14:10] [#63] [МАРКЕРЫ] MARKER SNAP capture src=screen sig=1008:11 steps=1
+[2027-01-01 22:14:32] [#64] [МАРКЕРЫ] MARKER SNAP clear reason=session-end (src=screen)
+[2027-01-01 22:14:32] [#65] [ТРАФИК] Сессия уровня завершена вручную (сверка и план сброшены)
+[2027-01-01 22:14:34] [#66] [ТРАФИК] Старт сессии уровня: скан этапа и руки
+[2027-01-01 22:14:34] [#67] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=154 fallback=0 reader=ok proj=ok ui=ok clean=ok
+[2027-01-01 22:14:35] [#68] [СКАН-ДБГ] cid=1 kind=STACK conf=0.91 cap=4 kcap=12 layers(b->t)=3x3,4x9
+[2027-01-01 22:14:35] [#69] [СКАН-ДБГ] cid=2 kind=STACK conf=0.95 cap=2 kcap=8 layers(b->t)=2x7
+[2027-01-01 22:14:35] [#70] [СКАН-ДБГ] cid=4 kind=STACK conf=0.92 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 22:14:35] [#71] [СКАН-ДБГ] cid=5 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:35] [#72] [СКАН-ДБГ] cid=9 kind=STACK conf=0.93 cap=3 kcap=7 layers(b->t)=3x7
+[2027-01-01 22:14:35] [#73] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:35] [#74] [СКАН-ДБГ] cid=11 kind=STACK conf=0.91 cap=6 kcap=5 layers(b->t)=6x5
+[2027-01-01 22:14:35] [#75] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:35] [#76] [СКАН-ДБГ] cid=15 kind=STACK conf=0.95 cap=7 kcap=6 layers(b->t)=7x6
+[2027-01-01 22:14:35] [#77] [СКАН-ДБГ] cid=16 kind=LOCKED conf=0.98 cap=0 kcap=0
+[2027-01-01 22:14:35] [#78] [СКАН-ДБГ] cid=17 kind=STACK conf=0.64 cap=7 kcap=8 layers(b->t)=8x2,5x2,1x2,3x1,7x1
+[2027-01-01 22:14:35] [#79] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.94 cap=0 kcap=0
+[2027-01-01 22:14:35] [#80] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:35] [#81] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:35] [#82] [СКАН-ДБГ] cid=24 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:35] [#83] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:35] [#84] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:35] [#85] [СКАН-ДБГ] cid=29 kind=STACK conf=0.68 cap=7 kcap=12 layers(b->t)=1x3,3x3,5x3,7x3
+[2027-01-01 22:14:35] [#86] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:35] [#87] [СКАН-ДБГ] cid=32 kind=STACK conf=0.91 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 22:14:35] [#88] [СКАН-ДБГ] cid=33 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:36] [#89] [СКАН-ДБГ] cid=1 kind=STACK conf=0.91 cap=4 kcap=12 layers(b->t)=3x3,4x9
+[2027-01-01 22:14:36] [#90] [СКАН-ДБГ] cid=2 kind=STACK conf=0.95 cap=2 kcap=8 layers(b->t)=2x7
+[2027-01-01 22:14:36] [#91] [СКАН-ДБГ] cid=4 kind=STACK conf=0.92 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 22:14:36] [#92] [СКАН-ДБГ] cid=5 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:36] [#93] [СКАН-ДБГ] cid=9 kind=STACK conf=0.93 cap=3 kcap=7 layers(b->t)=3x7
+[2027-01-01 22:14:36] [#94] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:36] [#95] [СКАН-ДБГ] cid=11 kind=STACK conf=0.91 cap=6 kcap=5 layers(b->t)=6x5
+[2027-01-01 22:14:36] [#96] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:36] [#97] [СКАН-ДБГ] cid=15 kind=STACK conf=0.95 cap=7 kcap=6 layers(b->t)=7x6
+[2027-01-01 22:14:36] [#98] [СКАН-ДБГ] cid=16 kind=LOCKED conf=0.98 cap=0 kcap=0
+[2027-01-01 22:14:36] [#99] [СКАН-ДБГ] cid=17 kind=STACK conf=0.64 cap=7 kcap=8 layers(b->t)=8x2,5x2,1x2,3x1,7x1
+[2027-01-01 22:14:36] [#100] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.94 cap=0 kcap=0
+[2027-01-01 22:14:36] [#101] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:36] [#102] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:36] [#103] [СКАН-ДБГ] cid=24 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:36] [#104] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:36] [#105] [СКАН-ДБГ] cid=26 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:36] [#106] [СКАН-ДБГ] cid=29 kind=STACK conf=0.68 cap=7 kcap=12 layers(b->t)=1x3,3x3,5x3,7x3
+[2027-01-01 22:14:36] [#107] [СКАН-ДБГ] cid=30 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:36] [#108] [СКАН-ДБГ] cid=32 kind=STACK conf=0.91 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 22:14:36] [#109] [СКАН-ДБГ] cid=33 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 22:14:36] [#110] [ПЛАН] Эт.8 счёт=0 режим=survival источник=traffic-window waits=traffic-window waitsSlots=[1:Петля×5,2:-,3:-] future=4 шаги: s1->10 итог=0 пусто=13 Рассчитал: 433 мс
+[2027-01-01 22:14:36] [#111] [МАРКЕРЫ] MARKER SNAP capture src=screen sig=1008:11 steps=1
+[2027-01-01 22:14:36] [#112] [РУКА] ✋ Скан руки (Этап 8, Счёт 0/500, экран: 0, режим: survival): ⬅Петля×5 · ⬆пусто · ➡пусто
+    -> 📸 СКРИН ДЕЙСТВИЯ #112 [РУКА]: screens/112_221436_РУКА.jpg
+    -> Слот #1: Петля×5 | Слот #2: пусто | Слот #3: пусто
+    -> handTraffic=[1:Петля×5,2:-,3:-]
+    -> ★ Лучший план: 1) Слот #1->#10 | Итог 0, Пусто 13
+    -> 📋 Поле: Стопок: 4, Пусто: 14 | #1(Петля×3→Play×3→Знак×3→Молния×3), #5(Змейка×3→Дв.Play×3→Круг×3→Крылья×3), #29(Петля×3→Знак×3→Змейка×3→Круг×3), #33(Play×3→Молния×3→Дв.Play×3→Крылья×3)
+    -> ⏱ Прогноз сл.руки: ⬅Крылья×5 · ⬆Змейка×4 · ➡Знак×4→Дв.Play×2
+    -> 🎮 Бустеры: 🔨0 · ✚0 · 🔄0
