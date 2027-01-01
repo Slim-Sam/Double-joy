@@ -33,8 +33,26 @@ public final class CardMasterParser {
         return null;
     }
 
+    /** 1.0.88: инвентарь полей верхнего уровня последнего разобранного battle-пакета и число f9-записей. */
+    private static volatile String lastBattleFields = "";
+    private static volatile int lastBattlePlaced = 0;
+    private static volatile String pendingInventoryLog = null;
+
+    /** 1.0.88: одна строка инвентаря на passId (забирается диспетчером). */
+    public static String takePendingInventoryLog() {
+        String s = pendingInventoryLog;
+        pendingInventoryLog = null;
+        return s;
+    }
+
+    public static int lastBattlePlacedCount() {
+        return lastBattlePlaced;
+    }
+
     public static void parseBattleMessage(byte[] data, int off, int end, long nowMs) {
         int passId = 0;
+        StringBuilder inv = new StringBuilder();
+        int placedCount = 0;
         int moveCounter = 0;
         int score = 0;
         Map<Integer, TrafficState.HandEntry> placed = new LinkedHashMap<>();
@@ -53,6 +71,7 @@ public final class CardMasterParser {
                 long[] v = readVarint(data, p, end);
                 if (v == null) { complete = false; break; }
                 p = (int) v[1];
+                appendField(inv, fn, "v");
                 if (fn == 1) passId = (int) v[0];
                 else if (fn == 2) moveCounter = (int) v[0];
                 else if (fn == 3) score = (int) v[0];
@@ -62,7 +81,9 @@ public final class CardMasterParser {
                 long len = ln[0]; int s = (int) ln[1];
                 if (len < 0 || len > (end - s)) { complete = false; break; }
                 int e = s + (int) len;
+                appendField(inv, fn, "Len");
                 if (fn == 9) {
+                    placedCount++;
                     TrafficState.HandEntry he = parseHandEntry(data, s, e, true);
                     if (he != null) placed.put(he.seq, he);
                 } else if (fn == 10) {
@@ -75,18 +96,27 @@ public final class CardMasterParser {
                 p = e;
             } else if (wt == 5) {
                 if (end - p < 4) { complete = false; break; }
+                appendField(inv, fn, "I32");
                 p += 4;
             } else if (wt == 1) {
                 if (end - p < 8) { complete = false; break; }
+                appendField(inv, fn, "I64");
                 p += 8;
             } else {
                 complete = false;
                 break;
             }
         }
+        lastBattleFields = inv.toString();
+        lastBattlePlaced = placedCount;
         if (complete && passId >= 1001 && passId <= 1016) {
             TrafficState.updateBattle(passId, moveCounter, score, placed, window, future, nowMs);
         }
+    }
+
+    private static void appendField(StringBuilder inv, int fn, String kind) {
+        if (inv.length() > 0) inv.append(',');
+        inv.append(fn).append(':').append(kind);
     }
 
     private static List<TrafficState.HandEntry> parseFutureGroup(byte[] data, int off, int end) {
@@ -256,10 +286,18 @@ public final class CardMasterParser {
                         if (i > 0) wseq.append(",");
                         wseq.append("#").append(TrafficState.window.get(i).seq);
                     }
+                    if (TrafficState.passId > 0 && TrafficState.inventoryLoggedPass != TrafficState.passId) {
+                        TrafficState.inventoryLoggedPass = TrafficState.passId;
+                        pendingInventoryLog = "battle fields pass=" + TrafficState.passId + " msg=" + name
+                                + " fields=" + lastBattleFields;
+                    }
                     return "battle pass=" + TrafficState.passId
                             + " move=" + TrafficState.moveCounter
                             + " score=" + TrafficState.score
-                            + " win=[" + wseq + "]";
+                            + " win=[" + wseq + "]"
+                            + " msg=" + name
+                            + " placed=" + lastBattlePlaced
+                            + " acc=" + (TrafficState.placedHands != null ? TrafficState.placedHands.size() : 0);
                 }
             }
         }

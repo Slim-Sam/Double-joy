@@ -56,6 +56,7 @@ public final class TrafficState {
     }
 
     public static volatile int passId = 0;
+    public static volatile int inventoryLoggedPass = 0; // 1.0.88: passId, для которого уже записан инвентарь полей battle
     public static volatile int moveCounter = 0;
     public static volatile int score = 0;
     public static volatile long tsMs = 0;
@@ -168,6 +169,7 @@ public final class TrafficState {
         futureGroups = new ArrayList<>();
         placeLog.clear();
         handSlotBySeq.clear();
+        inventoryLoggedPass = 0;
     }
 
     /** M1: сигнатура окна руки (passId + seq'и окна, напр. "1003:4,5,6") под замком класса; пустое окно — без seq ("1003:"). */

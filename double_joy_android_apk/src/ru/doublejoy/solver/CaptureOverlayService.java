@@ -45,6 +45,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.nio.ByteBuffer;
@@ -1614,14 +1615,16 @@ public final class CaptureOverlayService extends Service {
                                 && tryAutoSyncHammerOnHandScan(st, stepBoardVo, finalBmp, stg, stages, screenId, uiScreenId)) {
                             st.scoreMismatchWarning = "";
                         } else if (nonEmptyWaits >= 1 && nonEmptyWaits <= 2) {
-                            boolean synced = tryAutoSyncMidRoundHand(
+                            boolean passOkMid = (TrafficState.passId <= 0) || (TrafficState.passId == st.stageNo + 1000);
+                            // 1.0.88: старт уровня (без ходов) и полная рука трафика — баннер и автосинк/дифф не запускаем
+                            boolean levelStartMid = st.curScore == 0 && replayBaseMoveCount == 0 && replayHandledSeqs.isEmpty();
+                            boolean skipMid = levelStartMid || (passOkMid && TrafficState.windowSize() == 3);
+                            boolean synced = !skipMid && tryAutoSyncMidRoundHand(
                                     st, vo, prevAppScore, nonEmptyWaits, finalBmp, stg, stages, screenId
                             );
-                            if (synced) {
+                            if (skipMid) {
                                 st.scoreMismatchWarning = "";
-                            } else if (((TrafficState.passId <= 0) || (TrafficState.passId == st.stageNo + 1000))
-                                    && TrafficState.windowSize() == 3) {
-                                // 1.0.86: трафик уже отдал полную руку (3 стопки) — ложный баннер и лишний расчёт диффов не нужны
+                            } else if (synced) {
                                 st.scoreMismatchWarning = "";
                             } else {
                                 st.scoreMismatchWarning = "⚠ В руке " + nonEmptyWaits + " из 3 стопок! Примените решение в сверке";
@@ -2310,6 +2313,9 @@ public final class CaptureOverlayService extends Service {
                             st.dismissedModeAdviceKey = adviceKey;
                             if (st.cells != null) {
                                 Map<Integer, List<SolverEngine.Layer>> waits2 = resolveWaitsFromTrafficOrScreen(st);
+                                if (waits2 == null || waits2.isEmpty()) {
+                                    // 1.0.88: пустая рука — пересчёт, заморозка и маркеры пропускаются целиком
+                                } else {
                                 long t0_2 = System.nanoTime();
                                 final boolean hold2 = trioFrozenActive(); // 1.0.72: трио заморожено — план не заменяем
                                 if (solveAllowed(st) && !hold2) st.lastSolveWaits = waits2; // 1.0.66 (п.3)
@@ -2319,7 +2325,7 @@ public final class CaptureOverlayService extends Service {
                                 }
                                 // 1.0.86: при <= 6 пустых клеток считаем как survival (как в автоплане)
                                 String modeBtn = (st.mode != null && !"survival".equals(st.mode) && emptyBtn <= 6) ? "survival" : st.mode;
-                                st.lastPlan = (solveAllowed(st) && !hold2 && waits2 != null && !waits2.isEmpty())
+                                st.lastPlan = (solveAllowed(st) && !hold2)
                                         ? SolverEngine.solveBestPlan(
                                         st.cells, waits2, st.curScore, stgTarget, modeBtn, st.stageNo, false,
                                         resolveFutureQueueFromTraffic(st)
@@ -2329,6 +2335,7 @@ public final class CaptureOverlayService extends Service {
                                 if (!hold2) {
                                     freezeTrioAtSolve(winSigNow(), "screen");
                                     captureMarkerSnap(st.lastPlan, "screen", winSigNow());
+                                }
                                 }
                             }
                             st.hasPendingNativeUpdate = true;
@@ -3932,6 +3939,8 @@ public final class CaptureOverlayService extends Service {
 
     /** 1.0.62 (4/4): baseline-adopt после Сверки — база = текущий moveCounter, handled = все hand-ID снимка, без maxSeq; план не трогаем. */
     private void baselineAdoptAfterDiff() {
+        replayProvenance = false; // 1.0.88: сверка/adopt — тетрадь этой партии не доказуема
+        autosaveDiscard(AppState.get(), "provenance");
         List<TrafficState.PlaceLogEntry> snap = TrafficState.snapshotPlaceLog();
         replayBaseMoveCount = TrafficState.moveCounter;
         replayBaseScore = Math.max(0, TrafficState.score); // 1.0.72 (B)
@@ -3999,6 +4008,9 @@ public final class CaptureOverlayService extends Service {
         frozenRefreezeOnce = false;
         handledPlaceCount = 0;
         consumedSeqs.clear();
+        replayProvenance = false; // 1.0.88: новая партия — доказуемость задаётся заново
+        replayMoveOrder.clear();
+        replayMoveEntries.clear();
     }
 
     /** 1.0.62: после успешного commit/adopt план пересчитывается целиком (по st.cells и актуальному окну). */
@@ -4056,12 +4068,223 @@ public final class CaptureOverlayService extends Service {
         buf.clear();
     }
 
+    // ===== 1.0.88 AUTOSAVE: тетрадь ходов партии (холодный вход с середины без adopt) =====
+    private static final String AUTOSAVE_NAME = "replay_autosave.json";
+    private boolean replayProvenance = false; // доска цепочки начата с шаблона при move=0 и adopt не было
+    private final List<Integer> replayMoveOrder = new ArrayList<>(); // порядок применённых ходов (= replayHandledSeqs)
+    private final Map<Integer, TrafficState.PlaceLogEntry> replayMoveEntries = new java.util.HashMap<>();
+    private String lastAutosaveSig = "";
+    private int autosaveDonePass = 0; // после выигрыша тетрадь этой партии не пишем
+
+    private static final class AutosaveData {
+        int passId, stageNo, moveCounter, score;
+        boolean provenance;
+        List<TrafficState.PlaceLogEntry> moves = new ArrayList<>();
+    }
+
+    private java.io.File autosaveFile() {
+        return new java.io.File(getFilesDir(), AUTOSAVE_NAME);
+    }
+
+    private void autosaveDiscard(AppState st, String reason) {
+        lastAutosaveSig = "";
+        java.io.File f = autosaveFile();
+        if (!f.exists()) return;
+        f.delete();
+        st.enqueueLogEvent("save", "ТРАФИК", "AUTOSAVE discard reason=" + reason, null, false);
+    }
+
+    private AutosaveData autosaveLoad() {
+        java.io.File f = autosaveFile();
+        if (!f.exists()) return null;
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            byte[] buf = new byte[(int) f.length()];
+            int got = 0;
+            while (got < buf.length) {
+                int r = in.read(buf, got, buf.length - got);
+                if (r < 0) break;
+                got += r;
+            }
+            JSONObject root = new JSONObject(new String(buf, 0, got, "UTF-8"));
+            AutosaveData d = new AutosaveData();
+            d.passId = root.getInt("passId");
+            d.stageNo = root.getInt("stageNo");
+            d.moveCounter = root.getInt("moveCounter");
+            d.score = root.optInt("score", 0);
+            d.provenance = root.optBoolean("provenanceFromStart", false);
+            JSONArray mv = root.optJSONArray("moves");
+            if (mv != null) {
+                for (int i = 0; i < mv.length(); i++) {
+                    JSONObject mo = mv.getJSONObject(i);
+                    List<SolverEngine.Layer> layers = new ArrayList<>();
+                    JSONArray la = mo.optJSONArray("layers");
+                    if (la != null) {
+                        for (int j = 0; j < la.length(); j++) {
+                            JSONObject lo = la.getJSONObject(j);
+                            layers.add(new SolverEngine.Layer(lo.getInt("colour"), lo.getInt("count")));
+                        }
+                    }
+                    d.moves.add(new TrafficState.PlaceLogEntry(mo.getInt("seq"), mo.getInt("cellId"),
+                            mo.optString("mergeStr", ""), 0L, layers, 0));
+                }
+            }
+            return d;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private void autosaveWrite(AppState st) {
+        if (autosaveDonePass != 0 && TrafficState.passId == autosaveDonePass) return;
+        if (!replayProvenance) {
+            autosaveDiscard(st, "provenance");
+            return;
+        }
+        try {
+            String sig = TrafficState.passId + ":" + replayBaseMoveCount + ":" + replayMoveOrder;
+            if (sig.equals(lastAutosaveSig)) return;
+            JSONObject root = new JSONObject();
+            root.put("passId", TrafficState.passId);
+            root.put("stageNo", st.stageNo);
+            root.put("moveCounter", replayBaseMoveCount);
+            root.put("score", TrafficState.score);
+            root.put("provenanceFromStart", true);
+            JSONArray moves = new JSONArray();
+            for (Integer seq : replayMoveOrder) {
+                TrafficState.PlaceLogEntry pe = replayMoveEntries.get(seq);
+                if (pe == null) continue;
+                JSONObject mo = new JSONObject();
+                mo.put("seq", pe.seq);
+                mo.put("cellId", pe.cellId);
+                mo.put("mergeStr", pe.mergeStr);
+                JSONArray ls = new JSONArray();
+                for (SolverEngine.Layer l : pe.layers) {
+                    JSONObject lo = new JSONObject();
+                    lo.put("colour", l.colour);
+                    lo.put("count", l.count);
+                    ls.put(lo);
+                }
+                mo.put("layers", ls);
+                moves.put(mo);
+            }
+            root.put("moves", moves);
+            java.io.File f = autosaveFile();
+            java.io.File tmp = new java.io.File(f.getParentFile(), AUTOSAVE_NAME + ".tmp");
+            try (java.io.FileOutputStream os = new java.io.FileOutputStream(tmp)) {
+                os.write(root.toString().getBytes("UTF-8"));
+                os.getFD().sync();
+            }
+            if (!tmp.renameTo(f)) {
+                f.delete();
+                tmp.renameTo(f);
+            }
+            lastAutosaveSig = sig;
+            st.enqueueLogEvent("save", "ТРАФИК", "AUTOSAVE saved pass=" + TrafficState.passId
+                    + " move=" + replayBaseMoveCount + " proven=yes", null, false);
+        } catch (Throwable t) {
+            st.enqueueLogEvent("save", "ТРАФИК", "AUTOSAVE write failed: " + t.getMessage(), null, false);
+        }
+    }
+
+    private void autosaveAfterCommit(AppState st, SolverEngine.StageCfg scfg) {
+        if (scfg != null && scfg.targetScore > 0 && TrafficState.score >= scfg.targetScore) {
+            autosaveDonePass = TrafficState.passId;
+            autosaveDiscard(st, "win");
+            return;
+        }
+        autosaveWrite(st);
+    }
+
+    private void recordMoves(List<TrafficState.PlaceLogEntry> entries, boolean replace) {
+        if (replace) {
+            replayMoveOrder.clear();
+            replayMoveEntries.clear();
+        }
+        for (TrafficState.PlaceLogEntry e : entries) {
+            replayMoveOrder.add(e.seq);
+            replayMoveEntries.put(e.seq, e);
+        }
+    }
+
+    /** 1.0.88: полный replay из файла тетради + placeLog; коммит только при applied==moveCounter и calc==score. */
+    private boolean tryRestoreAutosave(AppState st, SolverEngine.StageCfg scfg,
+                                       List<TrafficState.PlaceLogEntry> arrival,
+                                       Map<Integer, TrafficState.HandEntry> placedHandsSnap,
+                                       int prevBase, java.util.Set<Integer> prevHandled) {
+        if (!autosaveFile().exists()) return false;
+        AutosaveData af = autosaveLoad();
+        final int moveCounter = TrafficState.moveCounter;
+        if (af == null) { autosaveDiscard(st, "corrupt"); return false; }
+        if (af.passId != TrafficState.passId) { autosaveDiscard(st, "pass-mismatch"); return false; }
+        if (af.stageNo != st.stageNo) { autosaveDiscard(st, "stage-mismatch"); return false; }
+        if (!af.provenance) { autosaveDiscard(st, "provenance"); return false; }
+        if (af.moveCounter > moveCounter) { autosaveDiscard(st, "restart"); return false; }
+        List<TrafficState.PlaceLogEntry> arr2 = new ArrayList<>(af.moves);
+        java.util.Set<Integer> fileSeqs = new java.util.HashSet<>();
+        for (TrafficState.PlaceLogEntry e : af.moves) fileSeqs.add(e.seq);
+        for (TrafficState.PlaceLogEntry pe : arrival) {
+            if (pe != null && fileSeqs.add(pe.seq)) arr2.add(pe);
+        }
+        SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
+        if (board == null) return false;
+        int simScore = 0;
+        int applied = 0;
+        boolean reject = false;
+        List<Integer> order = new ArrayList<>();
+        List<TrafficState.PlaceLogEntry> entries = new ArrayList<>();
+        for (TrafficState.PlaceLogEntry pr : arr2) {
+            List<SolverEngine.Layer> layers = resolveReplayLayers(pr, placedHandsSnap);
+            if (layers == null) { reject = true; break; }
+            SolverEngine.SimResult sr = applyServerMergeAndPlace(st, board, pr, layers, simScore, true);
+            if (sr == null || !sr.valid || sr.newCells == null) { reject = true; break; }
+            board = sr.newCells;
+            simScore = sr.finalScore;
+            applied++;
+            order.add(pr.seq);
+            entries.add(new TrafficState.PlaceLogEntry(pr.seq, pr.cellId, pr.mergeStr, pr.tsMs, layers, pr.slotId));
+        }
+        if (!reject && applied > 0 && applied == moveCounter && simScore == TrafficState.score) {
+            flushPendingMerges(st, pendingFull);
+            st.cells = board;
+            st.approxCells.removeAll(trafficKnownCellIds());
+            st.curScore = Math.max(0, simScore);
+            logReplay(st, "full", applied, moveCounter, prevBase, moveCounter, simScore, true, order);
+            replayBaseMoveCount = moveCounter;
+            replayBaseScore = simScore;
+            replayHandledSeqs.clear();
+            replayHandledSeqs.addAll(order);
+            recordMoves(entries, true);
+            replayProvenance = true;
+            markBaseChanged(prevBase, prevHandled);
+            TrafficState.incomplete = false;
+            lastReplayOutcome = "commit";
+            st.enqueueLogEvent("save", "ТРАФИК", "AUTOSAVE restored pass=" + TrafficState.passId
+                    + " applied=" + applied + "/" + moveCounter + " calc=" + simScore
+                    + " traffic=" + TrafficState.score, null, false);
+            autosaveAfterCommit(st, scfg);
+            return true;
+        }
+        dropPendingMerges(st, pendingFull);
+        autosaveFile().delete();
+        lastAutosaveSig = "";
+        st.enqueueLogEvent("save", "ТРАФИК", "AUTOSAVE discard reason=mismatch applied=" + applied + "/"
+                + moveCounter + " calc=" + simScore + " traffic=" + TrafficState.score, null, false);
+        return false;
+    }
+
     private boolean buildBoardFromTraffic(AppState st, SolverEngine.StageCfg scfg, boolean isBattle) {
         // Аудит 0.5-2: placeLog читаем только через снимок под замком; placedHands — volatile, читаем один раз в локалку.
         Map<Integer, TrafficState.HandEntry> placedHandsSnap = TrafficState.placedHands;
         List<TrafficState.PlaceLogEntry> placeLogSnap = TrafficState.snapshotPlaceLog();
         if (scfg == null || placedHandsSnap == null) {
             return false;
+        }
+        // 1.0.88 AUTOSAVE: файл тетради не годится при смене passId или рестарте этапа
+        if (TrafficState.passId > 0 && autosaveFile().exists()) {
+            AutosaveData af0 = autosaveLoad();
+            if (af0 == null) autosaveDiscard(st, "corrupt");
+            else if (af0.passId != TrafficState.passId) autosaveDiscard(st, "pass-change");
+            else if (TrafficState.moveCounter < af0.moveCounter) autosaveDiscard(st, "restart");
         }
         if (placedHandsSnap.isEmpty() && placeLogSnap.isEmpty()) {
             if (TrafficState.moveCounter == 0) {
@@ -4082,6 +4305,8 @@ public final class CaptureOverlayService extends Service {
                 AppState.get().lastPlan = null; // G4(а): новый pass — прежний план невалиден
                 clearMarkerSnap("pass");
                 resetReplayState();
+                replayProvenance = true; // 1.0.88: цепочка начата с шаблона при move=0
+                autosaveWrite(st);
                 lastReplayOutcome = "adopt";
                 if (occupiedBefore > 0 || lastFreshResetStageNo != st.stageNo) {
                     lastFreshResetStageNo = st.stageNo;
@@ -4123,6 +4348,7 @@ public final class CaptureOverlayService extends Service {
             int applied = 0;
             boolean fullReject = false;
             List<Integer> appliedOrder = new ArrayList<>(); // REPLAY order = фактический порядок применения
+            List<TrafficState.PlaceLogEntry> appliedEntries = new ArrayList<>(); // 1.0.88: тетрадь ходов
             boolean fullLogMerges = arrival.size() == moveCounter;
             for (TrafficState.PlaceLogEntry pr : arrival) {
                 List<SolverEngine.Layer> layers = resolveReplayLayers(pr, placedHandsSnap);
@@ -4141,6 +4367,7 @@ public final class CaptureOverlayService extends Service {
                 simScore = sr.finalScore;
                 applied++;
                 appliedOrder.add(pr.seq);
+                appliedEntries.add(new TrafficState.PlaceLogEntry(pr.seq, pr.cellId, pr.mergeStr, pr.tsMs, layers, pr.slotId));
             }
             boolean scoreGate = (TrafficState.score < 0 || simScore == TrafficState.score);
             if (!fullReject && applied > 0 && applied == moveCounter && scoreGate) {
@@ -4153,15 +4380,23 @@ public final class CaptureOverlayService extends Service {
                 replayBaseScore = simScore; // 1.0.72 (B)
                 replayHandledSeqs.clear();
                 replayHandledSeqs.addAll(appliedOrder);
+                recordMoves(appliedEntries, true); // 1.0.88
+                replayProvenance = true;
                 markBaseChanged(prevBase, prevHandled);
                 TrafficState.incomplete = false;
                 lastReplayOutcome = "commit";
+                autosaveAfterCommit(st, scfg); // 1.0.88
                 return true;
             }
             dropPendingMerges(st, pendingFull); // полный проход не закоммичен
 
+            // 1.0.88 AUTOSAVE: холодный вход — восстановление тетради ходов перед adopt
+            if (tryRestoreAutosave(st, scfg, arrival, placedHandsSnap, prevBase, prevHandled)) return true;
+
             // СЕРЕДИНА ЭТАПА: полный replay с нуля неприменим — экранная доска принимается базой ОДИН раз
             serverBaseAdopted = true;
+            replayProvenance = false; // 1.0.88: adopt — тетрадь этой партии не доказуема
+            autosaveDiscard(st, "provenance");
             replayBaseMoveCount = moveCounter;
             replayBaseScore = Math.max(0, TrafficState.score); // 1.0.72 (B)
             replayHandledSeqs.clear();
@@ -4186,6 +4421,7 @@ public final class CaptureOverlayService extends Service {
         int candidates = 0;
         for (TrafficState.PlaceLogEntry pe : arrival) if (!replayHandledSeqs.contains(pe.seq)) candidates++;
         List<Integer> tailOrder = new ArrayList<>();
+        List<TrafficState.PlaceLogEntry> tailEntries = new ArrayList<>(); // 1.0.88
         boolean tailReject = false;
         // 1.0.65 (п.2): клетки, известные трафику (placement с слоями из трафика + placedHands) — для suspectScanOnly
         java.util.Set<Integer> tailKnown = new java.util.HashSet<>();
@@ -4218,6 +4454,7 @@ public final class CaptureOverlayService extends Service {
             tailElimSum += sr.gainedScore - sr.comboBonusScore;
             tailComboSum += sr.comboBonusScore;
             tailOrder.add(pr.seq);
+            tailEntries.add(new TrafficState.PlaceLogEntry(pr.seq, pr.cellId, pr.mergeStr, pr.tsMs, layers, pr.slotId));
             if (pr.cellId >= 1) tailTouched.add(pr.cellId);
             tailTouched.addAll(sr.appliedMergeCells); // 1.0.66 (п.5): только реально применённые пары
         }
@@ -4232,9 +4469,11 @@ public final class CaptureOverlayService extends Service {
             replayBaseMoveCount = moveCounter;
             replayBaseScore = tailScore; // 1.0.72 (B)
             replayHandledSeqs.addAll(tailOrder);
+            recordMoves(tailEntries, false); // 1.0.88
             markBaseChanged(prevBase, prevHandled);
             TrafficState.incomplete = false;
             lastReplayOutcome = "commit";
+            autosaveAfterCommit(st, scfg); // 1.0.88
             return true;
         }
         lastReplayOutcome = "none";
@@ -4247,6 +4486,8 @@ public final class CaptureOverlayService extends Service {
             replayHandledSeqs.clear();
             for (TrafficState.PlaceLogEntry pe : arrival) replayHandledSeqs.add(pe.seq);
             markBaseChanged(prevBase, prevHandled);
+            replayProvenance = false; // 1.0.88: adopt — тетрадь не доказуема
+            autosaveDiscard(st, "provenance");
             dropPendingMerges(st, pendingTail);
             TrafficState.incomplete = false;
             lastReplayOutcome = "adopt";
@@ -4499,15 +4740,17 @@ public final class CaptureOverlayService extends Service {
                                 solveAllowed(st);
                                 return;
                             }
-                            if (trioNew || replanAfterReplay) {
+                            if (waits == null || waits.isEmpty()) {
+                                // 1.0.88: пустая рука — solve, заморозка, маркеры и строка ПЛАН пропускаются целиком
+                            } else if (trioNew || replanAfterReplay) {
                                 int tgt = (scfg != null) ? scfg.targetScore : 0;
                                 long t0 = System.nanoTime();
                                 st.lastSolveWaits = waits; // 1.0.66 (п.3)
-                                // 1.0.86: пустая рука — план не считаем
-                                st.lastPlan = (waits != null && !waits.isEmpty()) ? SolverEngine.solveBestPlan(
+                                st.lastPlan = SolverEngine.solveBestPlan(
                                         st.cells, waits, st.curScore, tgt, st.mode, st.stageNo, false,
                                         resolveFutureQueueFromTraffic(st)
-                                ) : null;
+                                );
+                                if (TrafficState.windowSize() == 3) st.scoreMismatchWarning = ""; // 1.0.88: полное трио решено — баннер руки снимаем
                                 long ms = (System.nanoTime() - t0) / 1_000_000L;
                                 logPlanLine(st, st.mode, lastBoardSource, st.lastPlan, ms);
                                 lastSolvedWindowSig = windowSigSnap;
@@ -4617,6 +4860,8 @@ public final class CaptureOverlayService extends Service {
             public void onPacket(String dir, String name, byte[] raw) {
                 try {
                     String summary = CardMasterParser.dispatch(name, raw, System.currentTimeMillis());
+                    String invLog = CardMasterParser.takePendingInventoryLog(); // 1.0.88: инвентарь полей первого battle passId
+                    if (invLog != null) AppState.get().enqueueLogEvent("save", "ТРАФИК", invLog, null, false);
                     if (summary != null) {
                         AppState.get().enqueueLogEvent("save", "ТРАФИК", summary, null, false);
                         if (name != null && (name.contains("ViewResp") || name.contains("PlaceResp"))) {
