@@ -1,0 +1,107 @@
+=== ЛОГ РЕШАЛКИ «ДВОЙНАЯ РАДОСТЬ» С ПРИКРЕПЛЁННЫМИ СКРИНАМИ ===
+Этап: 8 | Текущий счёт: 44 | Режим расчёта: survival | Ручной ракурс: 0° | Записей: 90 | Скриншотов: 2
+================================================================
+[2027-01-02 00:16:09] [#1] [ИМПОРТ] Загружен прогресс из файла restore_stage8_current_221457.json (Этап 8, Счёт 0)
+[2027-01-02 01:02:42] [#2] [ЗАГРУЖЕНО] Загружен прогресс «Этап 8 · Счёт 0/500 (00:16:12)» (Этап 8, Счёт 0)
+[2027-01-02 01:02:46] [#3] [ИМПОРТ] Загружен прогресс из файла restore_stage8_current_221457.json (Этап 8, Счёт 0)
+[2027-01-02 01:26:31] [#4] [ЗАГРУЖЕНО] Загружен прогресс «Этап 8 · Счёт 0/500 (01:02:48)» (Этап 8, Счёт 0)
+[2027-01-02 01:26:41] [#5] [ТРАФИК] старт захвата трафика
+[2027-01-02 01:26:41] [#6] [ТРАФИК] SESSION ver=1.0.101 screen=1080x1920 pass=- mode=balanced vpn=on
+[2027-01-02 01:27:35] [#7] [ТРАФИК] battle fields pass=1008 msg=CardMasterViewRespS2C fields=1:v,2:v,3:v,4:v,5:v,6:Len=21,7:Len=4,7:Len=5,8:Len=5,9:Len=28,9:Len=22,9:Len=10,9:Len=10,9:Len=10,9:Len=34,9:Len=10,9:Len=10,9:Len=16,9:Len=10,9:Len=28,10:Len=8,10:Len=14,10:Len=8,11:Len=36,11:Len=36,11:Len=36,11:Len=42,11:Len=36
+[2027-01-02 01:27:35] [#8] [ТРАФИК] battle pass=1008 move=15 score=44 win=[#21,#22,#23] msg=CardMasterViewRespS2C placed=11 acc=11
+[2027-01-02 01:27:35] [#9] [ЭТАП] 🔄 Загружен Этап 8 (цель 500, Счёт 0)
+[2027-01-02 01:27:35] [#10] [ТРАФИК] этап из трафика: Эт.8 (score=44)
+[2027-01-02 01:27:35] [#11] [ТРАФИК] доска неполная, привязка по экрану ещё не сделана
+[2027-01-02 01:27:35] [#12] [ТРАФИК] GEO from cache: stage=8 rot=0 1080x1920 calibrated=true
+[2027-01-02 01:27:35] [#13] [ТРАФИК] REPLAY pass=1008 mode=adopt applied=0/15 wm=0->15 calc=0 traffic=44 commit=no order=[]
+[2027-01-02 01:27:35] [#14] [ТРАФИК] AUTOSAVE saved pass=1008 move=15 proven=yes
+[2027-01-02 01:27:35] [#15] [ТРАФИК] adopt: доска принята с экрана (база=15, replay с нуля applied=0/15, calc=0 vs traffic=44) — далее ходы только от сервера
+[2027-01-02 01:27:35] [#16] [ТРАФИК] solve пропущен: сессия не начата
+[2027-01-02 01:27:35] [#17] [ТРАФИК] battle pass=1008 move=15 score=44 win=[#21,#22,#23] msg=CardMasterViewRespS2C placed=11 acc=11
+[2027-01-02 01:27:35] [#18] [ТРАФИК] REPLAY pass=1008 mode=tail applied=0/15 wm=15->15 calc=44 traffic=44 commit=no order=[]
+[2027-01-02 01:27:39] [#19] [ТРАФИК] Старт сессии уровня: скан этапа и руки
+[2027-01-02 01:27:39] [#20] [ЧИСТЫЙ КАДР] clean frame: drained=1 waitMs=150 fallback=0 reader=ok proj=ok ui=ok clean=ok
+[2027-01-02 01:27:40] [#21] [СКАН-ДБГ] cid=1 kind=STACK conf=0.91 cap=4 kcap=12 layers(b->t)=1x3,2x3,3x3,4x3
+[2027-01-02 01:27:40] [#22] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 01:27:40] [#23] [СКАН-ДБГ] cid=4 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 01:27:40] [#24] [СКАН-ДБГ] cid=5 kind=STACK conf=0.81 cap=7 kcap=8 layers(b->t)=5x3,6x3,7x3
+[2027-01-02 01:27:40] [#25] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=2 kcap=10 layers(b->t)=2x10
+[2027-01-02 01:27:40] [#26] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 01:27:40] [#27] [СКАН-ДБГ] cid=11 kind=STACK conf=0.92 cap=6 kcap=7 layers(b->t)=6x7
+[2027-01-02 01:27:40] [#28] [СКАН-ДБГ] cid=12 kind=STACK conf=0.85 cap=3 kcap=3 layers(b->t)=3x3
+[2027-01-02 01:27:40] [#29] [СКАН-ДБГ] cid=15 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 01:27:40] [#30] [СКАН-ДБГ] cid=16 kind=LOCKED conf=0.96 cap=0 kcap=0
+[2027-01-02 01:27:40] [#31] [СКАН-ДБГ] cid=17 kind=STACK conf=0.67 cap=7 kcap=8 layers(b->t)=8x2,5x2,1x2,3x1,7x1
+[2027-01-02 01:27:40] [#32] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.91 cap=0 kcap=0
+[2027-01-02 01:27:40] [#33] [СКАН-ДБГ] cid=19 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 01:27:40] [#34] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 01:27:40] [#35] [СКАН-ДБГ] cid=24 kind=STACK conf=0.93 cap=4 kcap=8 layers(b->t)=4x8
+[2027-01-02 01:27:40] [#36] [СКАН-ДБГ] cid=25 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 01:27:40] [#37] [СКАН-ДБГ] cid=26 kind=STACK conf=0.82 cap=1 kcap=6 layers(b->t)=1x6
+[2027-01-02 01:27:40] [#38] [СКАН-ДБГ] cid=29 kind=STACK conf=0.91 cap=3 kcap=7 layers(b->t)=3x7
+[2027-01-02 01:27:40] [#39] [СКАН-ДБГ] cid=30 kind=STACK conf=0.95 cap=5 kcap=7 layers(b->t)=5x7
+[2027-01-02 01:27:40] [#40] [СКАН-ДБГ] cid=32 kind=STACK conf=0.95 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-02 01:27:40] [#41] [СКАН-ДБГ] cid=33 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 01:27:40] [#42] [РУКА] рука по трафику (экран видел 2/3)
+[2027-01-02 01:27:41] [#43] [ПЛАН] Эт.8 счёт=44 режим=balanced источник=traffic-window waits=traffic-window waitsSlots=[1:Круг×3,2:Дв.Play×1→Молния×4,3:Молния×5] future=5 шаги: s3->9,s2->15,s1->30 итог=56 пусто=12 Рассчитал: 952 мс
+[2027-01-02 01:27:41] [#44] [ТРАФИК] ПЛАН frozen trio seqs=[21, 22, 23] (solve=screen)
+[2027-01-02 01:27:41] [#45] [МАРКЕРЫ] MARKER SNAP capture src=screen sig=1008:21,22,23 steps=3
+[2027-01-02 01:27:41] [#46] [РУКА] ✋ Скан руки (Этап 8, Счёт 44/500, экран: 44, режим: balanced): ⬅пусто · ⬆Молния×2 · ➡Молния×2
+    -> 📸 СКРИН ДЕЙСТВИЯ #46 [РУКА]: screens/046_012741_РУКА.jpg
+    -> Слот #1: пусто | Слот #2: Молния×2 | Слот #3: Молния×2
+    -> handTraffic=[1:Круг×3,2:Дв.Play×1→Молния×4,3:Молния×5]
+    -> ★ Лучший план: 1) Слот #3->#9 2) Слот #2->#15 3) Слот #1->#30 | Итог 56, Пусто 12
+    -> 📋 Поле: Стопок: 4, Пусто: 14 | #1(Петля×3→Play×3→Знак×3→Молния×3), #5(Змейка×3→Дв.Play×3→Круг×3→Крылья×3), #29(Петля×3→Знак×3→Змейка×3→Круг×3), #33(Play×3→Молния×3→Дв.Play×3→Крылья×3)
+    -> ⏱ Прогноз сл.руки: ⬅Молния×3 · ⬆Крылья×3 · ➡Дв.Play×2→Молния×3
+    -> 🎮 Бустеры: 🔨0 · ✚0 · 🔄0
+[2027-01-02 01:27:55] [#47] [МАРКЕРЫ] MARKER SNAP clear reason=stop (src=screen)
+[2027-01-02 01:27:55] [#48] [ТРАФИК] stopService вернул true
+[2027-01-02 01:27:55] [#49] [ТРАФИК] трафик остановлен (плашка закрыта)
+[2027-01-02 01:27:55] [#50] [ТРАФИК] stopService вернул true
+[2027-01-02 01:28:09] [#51] [ИМПОРТ] Загружен прогресс из файла restore_stage8_move15_011018.json (Этап 8, Счёт 44)
+[2027-01-02 01:29:54] [#52] [ЗАГРУЖЕНО] Загружен прогресс «Этап 8 · Счёт 44/500 (01:28:11)» (Этап 8, Счёт 44)
+[2027-01-02 01:30:04] [#53] [ТРАФИК] старт захвата трафика
+[2027-01-02 01:30:04] [#54] [ТРАФИК] SESSION ver=1.0.101 screen=1080x1920 pass=- mode=survival vpn=on
+[2027-01-02 01:30:07] [#55] [ТРАФИК] Старт сессии уровня: скан этапа и руки
+[2027-01-02 01:30:08] [#56] [ЧИСТЫЙ КАДР] clean frame: drained=1 waitMs=170 fallback=0 reader=ok proj=ok ui=ok clean=ok
+[2027-01-02 01:30:09] [#57] [ЭТАП] 🔄 Автопереход на Этап 1 (Счёт 0)
+    -> 📸 СКРИН ДЕЙСТВИЯ #57 [ЭТАП]: screens/057-074-076_013009_ЭТАП_РУКА.jpg
+[2027-01-02 01:30:10] [#58] [СКАН-ДБГ] SCANDBG #1 color=0 segTop=-1 cy=293.46 hexPx=106.80 pitchPx=8.70 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2027-01-02 01:30:10] [#59] [СКАН-ДБГ] SCANDBG #2 color=8 segTop=352 cy=394.41 hexPx=106.80 pitchPx=8.70 nTopRaw=1.000 nTop=1 aboveBot=0 occ=false bocc=true raster=540x960
+[2027-01-02 01:30:10] [#60] [СКАН-ДБГ] SCANDBG #3 color=8 segTop=352 cy=495.36 hexPx=106.80 pitchPx=8.70 nTopRaw=- nTop=0 aboveBot=8 occ=false bocc=false raster=540x960
+[2027-01-02 01:30:10] [#61] [СКАН-ДБГ] SCANDBG #4 color=0 segTop=576 cy=596.31 hexPx=106.80 pitchPx=8.70 nTopRaw=- nTop=0 aboveBot=8 occ=true bocc=false raster=540x960
+[2027-01-02 01:30:10] [#62] [СКАН-ДБГ] SCANDBG #8 color=0 segTop=-1 cy=242.99 hexPx=106.80 pitchPx=8.70 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2027-01-02 01:30:10] [#63] [СКАН-ДБГ] SCANDBG #9 color=8 segTop=306 cy=343.94 hexPx=106.80 pitchPx=8.70 nTopRaw=1.000 nTop=1 aboveBot=0 occ=false bocc=true raster=540x960
+[2027-01-02 01:30:10] [#64] [СКАН-ДБГ] SCANDBG #10 color=8 segTop=306 cy=444.89 hexPx=106.80 pitchPx=8.70 nTopRaw=10.830 nTop=11 aboveBot=8 occ=false bocc=true raster=540x960
+[2027-01-02 01:30:10] [#65] [СКАН-ДБГ] SCANDBG #11 color=0 segTop=-1 cy=545.83 hexPx=106.80 pitchPx=8.70 nTopRaw=- nTop=0 aboveBot=8 occ=false bocc=false raster=540x960
+[2027-01-02 01:30:10] [#66] [СКАН-ДБГ] SCANDBG #15 color=0 segTop=-1 cy=293.46 hexPx=106.80 pitchPx=8.70 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2027-01-02 01:30:10] [#67] [СКАН-ДБГ] SCANDBG #16 color=8 segTop=317 cy=394.41 hexPx=106.80 pitchPx=8.70 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2027-01-02 01:30:10] [#68] [СКАН-ДБГ] SCANDBG #17 color=8 segTop=468 cy=495.36 hexPx=106.80 pitchPx=8.70 nTopRaw=- nTop=0 aboveBot=8 occ=false bocc=false raster=540x960
+[2027-01-02 01:30:10] [#69] [СКАН-ДБГ] SCANDBG #18 color=8 segTop=468 cy=596.31 hexPx=106.80 pitchPx=8.70 nTopRaw=- nTop=0 aboveBot=8 occ=false bocc=false raster=540x960
+[2027-01-02 01:30:10] [#70] [СКАН-ДБГ] SCANDBG #22 color=3 segTop=168 cy=242.99 hexPx=106.80 pitchPx=8.70 nTopRaw=- nTop=0 aboveBot=0 occ=false bocc=false raster=540x960
+[2027-01-02 01:30:10] [#71] [СКАН-ДБГ] SCANDBG #23 color=0 segTop=307 cy=343.94 hexPx=106.80 pitchPx=8.70 nTopRaw=- nTop=0 aboveBot=3 occ=true bocc=false raster=540x960
+[2027-01-02 01:30:10] [#72] [СКАН-ДБГ] SCANDBG #24 color=8 segTop=392 cy=444.89 hexPx=106.80 pitchPx=8.70 nTopRaw=1.000 nTop=1 aboveBot=0 occ=false bocc=true raster=540x960
+[2027-01-02 01:30:10] [#73] [СКАН-ДБГ] SCANDBG #25 color=8 segTop=392 cy=545.83 hexPx=106.80 pitchPx=8.70 nTopRaw=12.549 nTop=13 aboveBot=8 occ=false bocc=true raster=540x960
+[2027-01-02 01:30:10] [#74] [РУКА] кадр ненадёжен: тост/перекрытие — рука не обновлена
+    -> 📸 СКРИН ДЕЙСТВИЯ #74 [РУКА]: screens/057-074-076_013009_ЭТАП_РУКА.jpg
+[2027-01-02 01:30:10] [#75] [ПЛАН] Эт.1 счёт=0 режим=survival источник=no-traffic waits=no-traffic waitsSlots=[1:-,2:-,3:-] future=0 шаги: нет итог=0 пусто=-1 Рассчитал: 0 мс
+[2027-01-02 01:30:10] [#76] [РУКА] ✋ Скан руки (Этап 1, Счёт 0/80, экран: 0, режим: survival, рука: кэш): ⬅Круг×3 · ⬆Дв.Play×1→Молния×4 · ➡Молния×5
+    -> 📸 СКРИН ДЕЙСТВИЯ #76 [РУКА]: screens/057-074-076_013009_ЭТАП_РУКА.jpg
+    -> Слот #1: Круг×3 | Слот #2: Дв.Play×1→Молния×4 | Слот #3: Молния×5
+    -> handTraffic=[1:Круг×3,2:Дв.Play×1→Молния×4,3:Молния×5]
+    -> 📋 Поле: Стопок: 0, Пусто: 16
+    -> 🎮 Бустеры: панель не распознана
+[2027-01-02 01:30:10] [#77] [ТРАФИК] battle fields pass=1008 msg=CardMasterViewRespS2C fields=1:v,2:v,3:v,4:v,5:v,6:Len=21,7:Len=4,7:Len=5,8:Len=5,9:Len=28,9:Len=22,9:Len=10,9:Len=10,9:Len=10,9:Len=34,9:Len=10,9:Len=10,9:Len=16,9:Len=10,9:Len=28,10:Len=8,10:Len=14,10:Len=8,11:Len=36,11:Len=36,11:Len=36,11:Len=42,11:Len=36
+[2027-01-02 01:30:10] [#78] [ТРАФИК] battle pass=1008 move=15 score=44 win=[#21,#22,#23] msg=CardMasterViewRespS2C placed=11 acc=11
+[2027-01-02 01:30:10] [#79] [ЭТАП] 🔄 Загружен Этап 8 (цель 500, Счёт 0)
+[2027-01-02 01:30:10] [#80] [ТРАФИК] этап из трафика: Эт.8 (score=44)
+[2027-01-02 01:30:10] [#81] [ТРАФИК] доска неполная, привязка по экрану ещё не сделана
+[2027-01-02 01:30:10] [#82] [ТРАФИК] GEO from cache: stage=8 rot=0 1080x1920 calibrated=true
+[2027-01-02 01:30:10] [#83] [ТРАФИК] REPLAY pass=1008 mode=bookmark applied=0/15 wm=0->15 calc=44 traffic=44 commit=yes order=[]
+[2027-01-02 01:30:10] [#84] [ТРАФИК] AUTOSAVE restored pass=1008 applied=0/15 calc=44 traffic=44
+[2027-01-02 01:30:10] [#85] [ТРАФИК] AUTOSAVE saved pass=1008 move=15 proven=yes
+[2027-01-02 01:30:12] [#86] [ПЛАН] Эт.8 счёт=44 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Круг×3,2:Дв.Play×1→Молния×4,3:Молния×5] future=5 шаги: s3->9,s2->15,s1->30 итог=56 пусто=12 Рассчитал: 1339 мс
+[2027-01-02 01:30:12] [#87] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:21,22,23 steps=3
+[2027-01-02 01:30:12] [#88] [ТРАФИК] ПЛАН frozen trio seqs=[21,22,23]
+[2027-01-02 01:30:18] [#89] [МАРКЕРЫ] MARKER SNAP clear reason=session-end (src=traffic)
+[2027-01-02 01:30:18] [#90] [ТРАФИК] Сессия уровня завершена вручную (сверка и план сброшены)
