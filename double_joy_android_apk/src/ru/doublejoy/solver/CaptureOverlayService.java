@@ -4883,9 +4883,11 @@ public final class CaptureOverlayService extends Service {
             dropPendingMerges(st, pendingFull); // полный проход не закоммичен
 
             // 1.0.88 AUTOSAVE: холодный вход — восстановление тетради ходов перед adopt
+            // 1.0.102: если пользователь только что импортировал доску из файла (st.boardImportedFromFile),
+            // не перезаписываем её старым replay_autosave.json — идём сразу в adopt и обновляем закладку.
             autosaveSkipDiscardOnce = false;
-            if (tryRestoreAutosave(st, scfg, arrival, placedHandsSnap, prevBase, prevHandled)) {
-                st.boardImportedFromFile = false; // 1.0.100: флаг одноразовый, снимаем и при восстановлении
+            if (!st.boardImportedFromFile
+                    && tryRestoreAutosave(st, scfg, arrival, placedHandsSnap, prevBase, prevHandled)) {
                 return true;
             }
 
