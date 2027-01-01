@@ -34,6 +34,8 @@ public final class AppState {
     public final java.util.Set<Integer> approxCells = new java.util.HashSet<>();
     public String mode = "balanced";
     public SolverEngine.CellState[] cells;
+    // 1.0.99: доска загружена из файла сохранения (ИМПОРТ); сбрасывается после первого использования в buildBoardFromTraffic() и в resetReplayState().
+    public volatile boolean boardImportedFromFile = false;
     public Map<Integer, List<SolverEngine.Layer>> waits = new HashMap<>();
     public SolverEngine.Calibration userCalibration;
     public Map<Integer, int[]> customPalette = new HashMap<>();

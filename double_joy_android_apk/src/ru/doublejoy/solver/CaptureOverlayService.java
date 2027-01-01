@@ -4298,6 +4298,7 @@ public final class CaptureOverlayService extends Service {
 
     /** 1.0.62: сброс модели базы (новый pass / свежий этап / рестарт). */
     private void resetReplayState() {
+        AppState.get().boardImportedFromFile = false; // 1.0.99: рестарт/смена этапа снимает флаг импорта
         replayBaseMoveCount = 0;
         replayBaseScore = 0; // 1.0.72 (B)
         replayHandledSeqs.clear();
@@ -4664,10 +4665,11 @@ public final class CaptureOverlayService extends Service {
                 // доска сбрасывается в начальную, чтобы фантомные стопки прошлого боя не приписывались новой доске.
                 SolverEngine.CellState[] fresh = SolverEngine.createStageBoard(scfg, 0);
                 if (fresh == null) return false;
-                // 1.0.99: если доска уже загружена из снимка (restore_*.json) до привязки к трафику,
-                // не затираем её стартовым шаблоном и не перезаписываем replay_autosave.json.
-                if (st.cells != null && !serverBaseAdopted && replayBaseMoveCount == 0
-                        && boardsDifferFromTemplate(st.cells, fresh)) {
+                // 1.0.99: доска, загруженная из файла сохранения (ИМПОРТ), не затирается шаблоном при move=0.
+                // Флаг одноразовый: снимается здесь же (первое срабатывание) и в resetReplayState().
+                boolean importedBoard = st.boardImportedFromFile;
+                st.boardImportedFromFile = false;
+                if (importedBoard && st.cells != null && boardsDifferFromTemplate(st.cells, fresh)) {
                     TrafficState.incomplete = false;
                     serverFirstPassId = TrafficState.passId;
                     resetReplayState();

@@ -376,6 +376,11 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void markBoardImportedFromFile() {
+            AppState.get().boardImportedFromFile = true;
+        }
+
+        @JavascriptInterface
         public void clearPendingDiffs() {
             AppState.get().discardPendingDiffs();
             AppState.get().hasPendingNativeUpdate = false;

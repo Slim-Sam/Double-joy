@@ -4482,6 +4482,10 @@ const OfflineEngine = (() => {
           html: `⬆ Загружен прогресс из файла <b>${file.name}</b> (Этап ${state.stageNo}, Счёт ${state.curScore})`,
           plain: `Загружен прогресс из файла ${file.name} (Этап ${state.stageNo}, Счёт ${state.curScore})`,
         });
+        // 1.0.99: сообщаем Android-слою, что доска пришла из файла (флаг одноразовый, см. buildBoardFromTraffic)
+        if (typeof window !== "undefined" && window.AndroidHost && window.AndroidHost.markBoardImportedFromFile) {
+          window.AndroidHost.markBoardImportedFromFile();
+        }
         if (el.saveStatusMsg) {
           el.saveStatusMsg.textContent = `✅ Файл «${file.name}» успешно загружен!`;
         }
