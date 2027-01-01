@@ -1749,10 +1749,12 @@ public final class CaptureOverlayService extends Service {
                     logPlanLine(st, effectiveMode, lastWaitsSource, st.lastPlan, ms1); // 1.0.86: фактический источник руки
                     // M1.1: рука решена ручным сканом — трафик не должен пересчитывать то же ТРИО;
                     // при окне < 3 (сжатие внутри руки) трио-сигнатуру не ставим
-                    if (planOk && TrafficState.windowSize() == 3) {
+                    // 1.0.89: solve реально вызван в этом проходе (руку не видели — solve не считался, трио не морозим)
+                    final boolean solvedNow = planOk && waits1 != null && !waits1.isEmpty();
+                    if (solvedNow && TrafficState.windowSize() == 3) {
                         lastSolvedWindowSig = TrafficState.windowSignature();
                     }
-                    if (planOk) {
+                    if (solvedNow) {
                         freezeTrioAtSolve(winSigNow(), "screen");
                         captureMarkerSnap(st.lastPlan, "screen", winSigNow());
                     } else if (!frozenHold1) {
@@ -4370,7 +4372,8 @@ public final class CaptureOverlayService extends Service {
                 appliedEntries.add(new TrafficState.PlaceLogEntry(pr.seq, pr.cellId, pr.mergeStr, pr.tsMs, layers, pr.slotId));
             }
             boolean scoreGate = (TrafficState.score < 0 || simScore == TrafficState.score);
-            if (!fullReject && applied > 0 && applied == moveCounter && scoreGate) {
+            // 1.0.89: move=0 с пустым журналом — шаблон этапа уже на доске, коммитим его (AUTOSAVE на старте)
+            if (!fullReject && applied == moveCounter && scoreGate && (applied > 0 || moveCounter == 0)) {
                 flushPendingMerges(st, pendingFull); // merge-события полного прохода — только после коммита
                 st.cells = board;
                 st.approxCells.removeAll(trafficKnownCellIds()); // 1.0.68 D68-3: перезапись трафиком
