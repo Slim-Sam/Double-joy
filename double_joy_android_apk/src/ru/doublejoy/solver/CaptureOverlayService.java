@@ -893,7 +893,11 @@ public final class CaptureOverlayService extends Service {
         AppState st = AppState.get();
         if (st != null) {
             st.enqueueLogEvent("cv", "ЧИСТЫЙ КАДР", "clean frame: drained=" + drained + " waitMs=" + waited
-                    + " fallback=" + fallback, null, false);
+                    + " fallback=" + fallback
+                    + " reader=" + (imageReader != null ? "ok" : "null")
+                    + " proj=" + (mediaProjection != null ? "ok" : "null")
+                    + " ui=" + (uiBmp != null && !uiBmp.isRecycled() ? "ok" : "null")
+                    + " clean=" + (cleanBmp != null && !cleanBmp.isRecycled() ? "ok" : "null"), null, false);
         }
         cb.onDualCaptured(uiBmp, cleanBmp);
     }
@@ -1201,21 +1205,38 @@ public final class CaptureOverlayService extends Service {
             final Bitmap uiBmp,
             final Bitmap captured
     ) {
-        if (captured == null) {
-            if (uiBmp != null) { try { uiBmp.recycle(); } catch (Exception ignored) {} }
+        Bitmap useBmp = captured;
+        final boolean usingUiFallback = (useBmp == null && uiBmp != null && !uiBmp.isRecycled());
+        if (usingUiFallback) {
+            useBmp = uiBmp;
+            AppState stFb = AppState.get();
+            if (stFb != null) {
+                stFb.enqueueLogEvent("cv", "ЧИСТЫЙ КАДР",
+                        "сверка fallback: использован uiBmp вместо captured=null", null, false);
+            }
+        }
+        if (useBmp == null) {
             isBusyScanning = false;
+            AppState stFail = AppState.get();
+            if (stFail != null) {
+                stFail.enqueueLogEvent("cv", "ЧИСТЫЙ КАДР",
+                        "сверка отменена: captured=null и uiBmp=null reader="
+                                + (imageReader != null ? "ok" : "null")
+                                + " proj=" + (mediaProjection != null ? "ok" : "null"), null, false);
+            }
             Toast.makeText(this, "⚠ Кадр ещё не обновился — слегка коснитесь игры и нажмите ещё раз", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        final Bitmap finalBmp = captured;
+        final Bitmap finalBmp = useBmp;
+        final Bitmap uiForLog = usingUiFallback ? null : uiBmp;
         runOnWorkerSafe("сверка", () -> {
             try {
                 AppState st = AppState.get();
                 st.ensureInitialized(getApplicationContext());
                 String baseTag = mergeWithPrevAngle ? "ДОСКАН" : "СВЕРКА";
-                String uiScreenId = (uiBmp != null && st.saveUiScreenshots && !areBitmapsVisuallyIdentical(uiBmp, finalBmp))
-                        ? LogScreenStore.saveScreenBitmap(getApplicationContext(), uiBmp, baseTag + "_ВИД") : null;
+                String uiScreenId = (uiForLog != null && st.saveUiScreenshots && !areBitmapsVisuallyIdentical(uiForLog, finalBmp))
+                        ? LogScreenStore.saveScreenBitmap(getApplicationContext(), uiForLog, baseTag + "_ВИД") : null;
                 String screenId = LogScreenStore.saveScreenBitmap(
                         getApplicationContext(), finalBmp, baseTag
                 );
@@ -1337,11 +1358,11 @@ public final class CaptureOverlayService extends Service {
                     }
                     st.hasPendingNativeUpdate = true;
                 }
-                if (uiBmp != null) { try { uiBmp.recycle(); } catch (Exception ignored) {} }
+                if (uiForLog != null) { try { uiForLog.recycle(); } catch (Exception ignored) {} }
                 finalBmp.recycle();
             } catch (Exception e) {
                 e.printStackTrace();
-                if (uiBmp != null) { try { uiBmp.recycle(); } catch (Exception ignored) {} }
+                if (uiForLog != null) { try { uiForLog.recycle(); } catch (Exception ignored) {} }
                 try { finalBmp.recycle(); } catch (Exception ignored) {}
             } finally {
                 mainHandler.post(() -> {
@@ -1359,21 +1380,43 @@ public final class CaptureOverlayService extends Service {
             final Bitmap uiBmp,
             final Bitmap captured
     ) {
-        if (captured == null) {
-            if (uiBmp != null) { try { uiBmp.recycle(); } catch (Exception ignored) {} }
+        Bitmap useBmp = captured;
+        final boolean usingUiFallback = (useBmp == null && uiBmp != null && !uiBmp.isRecycled());
+        if (usingUiFallback) {
+            useBmp = uiBmp;
+            AppState stFb = AppState.get();
+            if (stFb != null) {
+                stFb.enqueueLogEvent("cv", "ЧИСТЫЙ КАДР",
+                        "старт/рука fallback: использован uiBmp вместо captured=null", null, false);
+            }
+        }
+        if (useBmp == null) {
             isBusyScanning = false;
+            AppState stFail = AppState.get();
+            if (stFail != null) {
+                if (!advancePrevPlanFirst) {
+                    levelSessionActive = false;
+                    stFail.sessionActive = false;
+                }
+                stFail.enqueueLogEvent("cv", "ЧИСТЫЙ КАДР",
+                        "старт скана отменён: captured=null и uiBmp=null reader="
+                                + (imageReader != null ? "ok" : "null")
+                                + " proj=" + (mediaProjection != null ? "ok" : "null"), null, false);
+                stFail.hasPendingNativeUpdate = true;
+            }
             Toast.makeText(this, "⚠ Кадр ещё не обновился — слегка коснитесь игры и нажмите ещё раз", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        final Bitmap finalBmp = captured;
+        final Bitmap finalBmp = useBmp;
+        final Bitmap uiForLog = usingUiFallback ? null : uiBmp;
         runOnWorkerSafe("шаг+рука", () -> {
             try {
                 AppState st = AppState.get();
                 st.ensureInitialized(getApplicationContext());
                 String baseTag = advancePrevPlanFirst ? "ШАГ_РУКА" : "РУКА";
-                String uiScreenId = (uiBmp != null && st.saveUiScreenshots && !areBitmapsVisuallyIdentical(uiBmp, finalBmp))
-                        ? LogScreenStore.saveScreenBitmap(getApplicationContext(), uiBmp, baseTag + "_ВИД") : null;
+                String uiScreenId = (uiForLog != null && st.saveUiScreenshots && !areBitmapsVisuallyIdentical(uiForLog, finalBmp))
+                        ? LogScreenStore.saveScreenBitmap(getApplicationContext(), uiForLog, baseTag + "_ВИД") : null;
                 String screenId = LogScreenStore.saveScreenBitmap(
                         getApplicationContext(), finalBmp, baseTag
                 );
@@ -1847,7 +1890,7 @@ public final class CaptureOverlayService extends Service {
                 st.enqueueLogEvent("save", "РУКА", "ошибка скана руки: " + e.getMessage(), null, false);
                 mainHandler.post(() -> Toast.makeText(this, "⚠ Ошибка скана — нажмите ещё раз", Toast.LENGTH_SHORT).show());
             } finally {
-                if (uiBmp != null) { try { uiBmp.recycle(); } catch (Exception ignored) {} }
+                if (uiForLog != null) { try { uiForLog.recycle(); } catch (Exception ignored) {} }
                 try { finalBmp.recycle(); } catch (Exception ignored) {}
                 mainHandler.post(() -> {
                     isBusyScanning = false;
@@ -2333,8 +2376,8 @@ public final class CaptureOverlayService extends Service {
                                         resolveFutureQueueFromTraffic(st)
                                 ) : (hold2 ? st.lastPlan : null);
                                 long ms2 = (System.nanoTime() - t0_2) / 1_000_000L;
-                                logPlanLine(st, modeBtn, lastWaitsSource, st.lastPlan, ms2);
-                                if (!hold2) {
+                                if (solveAllowed(st) && !hold2 && st.lastPlan != null) {
+                                    logPlanLine(st, modeBtn, lastWaitsSource, st.lastPlan, ms2);
                                     freezeTrioAtSolve(winSigNow(), "screen");
                                     captureMarkerSnap(st.lastPlan, "screen", winSigNow());
                                 }
@@ -4079,9 +4122,17 @@ public final class CaptureOverlayService extends Service {
     private int autosaveDonePass = 0; // после выигрыша тетрадь этой партии не пишем
 
     private static final class AutosaveData {
-        int passId, stageNo, moveCounter, score;
+        int passId, stageNo, moveCounter, score, minWinSeq;
         boolean provenance;
         List<TrafficState.PlaceLogEntry> moves = new ArrayList<>();
+    }
+
+    private static int minSeqFromSig(String sig) {
+        int min = Integer.MAX_VALUE;
+        for (Integer s : parseTrioSeqs(sig)) {
+            if (s != null && s < min) min = s;
+        }
+        return (min == Integer.MAX_VALUE) ? 0 : min;
     }
 
     private java.io.File autosaveFile() {
@@ -4113,6 +4164,7 @@ public final class CaptureOverlayService extends Service {
             d.stageNo = root.getInt("stageNo");
             d.moveCounter = root.getInt("moveCounter");
             d.score = root.optInt("score", 0);
+            d.minWinSeq = root.optInt("minWinSeq", 0);
             d.provenance = root.optBoolean("provenanceFromStart", false);
             JSONArray mv = root.optJSONArray("moves");
             if (mv != null) {
@@ -4150,6 +4202,7 @@ public final class CaptureOverlayService extends Service {
             root.put("stageNo", st.stageNo);
             root.put("moveCounter", replayBaseMoveCount);
             root.put("score", TrafficState.score);
+            root.put("minWinSeq", minSeqFromSig(winSigNow()));
             root.put("provenanceFromStart", true);
             JSONArray moves = new JSONArray();
             for (Integer seq : replayMoveOrder) {
@@ -4220,7 +4273,16 @@ public final class CaptureOverlayService extends Service {
         if (af.passId != TrafficState.passId) { autosaveDiscard(st, "pass-mismatch"); return false; }
         if (af.stageNo != st.stageNo) { autosaveDiscard(st, "stage-mismatch"); return false; }
         if (!af.provenance) { autosaveDiscard(st, "provenance"); return false; }
-        if (af.moveCounter > moveCounter) { autosaveDiscard(st, "restart"); return false; }
+        if (af.moveCounter > moveCounter) { autosaveDiscard(st, "restart-move"); return false; }
+        if (TrafficState.score >= 0 && af.score > TrafficState.score) {
+            autosaveDiscard(st, "restart-score");
+            return false;
+        }
+        int curMinWin = minSeqFromSig(winSigNow());
+        if (af.minWinSeq > 0 && curMinWin > 0 && curMinWin < af.minWinSeq) {
+            autosaveDiscard(st, "restart-win");
+            return false;
+        }
         List<TrafficState.PlaceLogEntry> arr2 = new ArrayList<>(af.moves);
         java.util.Set<Integer> fileSeqs = new java.util.HashSet<>();
         for (TrafficState.PlaceLogEntry e : af.moves) fileSeqs.add(e.seq);
@@ -4257,6 +4319,7 @@ public final class CaptureOverlayService extends Service {
             replayHandledSeqs.addAll(order);
             recordMoves(entries, true);
             replayProvenance = true;
+            serverBaseAdopted = true; // 1.0.90: не перечитывать JSON и не переигрывать с нуля каждый тик
             markBaseChanged(prevBase, prevHandled);
             TrafficState.incomplete = false;
             lastReplayOutcome = "commit";
@@ -4267,10 +4330,15 @@ public final class CaptureOverlayService extends Service {
             return true;
         }
         dropPendingMerges(st, pendingFull);
-        autosaveFile().delete();
-        lastAutosaveSig = "";
-        st.enqueueLogEvent("save", "ТРАФИК", "AUTOSAVE discard reason=mismatch applied=" + applied + "/"
-                + moveCounter + " calc=" + simScore + " traffic=" + TrafficState.score, null, false);
+        if (reject && applied < moveCounter && TrafficState.score > simScore) {
+            // 1.0.90: возможен временный пропуск слоёв/пакета — оставляем файл до сверки,
+            // но для текущего тика уходим в fallback на скан экрана
+            st.enqueueLogEvent("save", "ТРАФИК", "AUTOSAVE skip (fallback to screen) applied=" + applied + "/"
+                    + moveCounter + " calc=" + simScore + " traffic=" + TrafficState.score, null, false);
+            return false;
+        }
+        autosaveDiscard(st, "mismatch applied=" + applied + "/" + moveCounter
+                + " calc=" + simScore + " traffic=" + TrafficState.score);
         return false;
     }
 
@@ -4288,7 +4356,8 @@ public final class CaptureOverlayService extends Service {
             else if (af0.passId != TrafficState.passId) autosaveDiscard(st, "pass-change");
             else if (TrafficState.moveCounter < af0.moveCounter) autosaveDiscard(st, "restart");
         }
-        if (placedHandsSnap.isEmpty() && placeLogSnap.isEmpty()) {
+        if (placeLogSnap.isEmpty() && (placedHandsSnap.isEmpty()
+                || (TrafficState.moveCounter == 0 && TrafficState.score == 0))) {
             if (TrafficState.moveCounter == 0) {
                 // аудит: свежий бой в трафике (placedHands/placeLog пусты, ходов 0) —
                 // доска сбрасывается в начальную, чтобы фантомные стопки прошлого боя не приписывались новой доске.
@@ -4308,8 +4377,9 @@ public final class CaptureOverlayService extends Service {
                 clearMarkerSnap("pass");
                 resetReplayState();
                 replayProvenance = true; // 1.0.88: цепочка начата с шаблона при move=0
+                serverBaseAdopted = true; // 1.0.90: свежий старт зафиксирован
                 autosaveWrite(st);
-                lastReplayOutcome = "adopt";
+                lastReplayOutcome = "commit";
                 if (occupiedBefore > 0 || lastFreshResetStageNo != st.stageNo) {
                     lastFreshResetStageNo = st.stageNo;
                     st.enqueueLogEvent("save", "ТРАФИК", "этап начат (ходов 0) — доска сброшена в начальную", null, false);
@@ -4385,6 +4455,7 @@ public final class CaptureOverlayService extends Service {
                 replayHandledSeqs.addAll(appliedOrder);
                 recordMoves(appliedEntries, true); // 1.0.88
                 replayProvenance = true;
+                serverBaseAdopted = true; // 1.0.90: переход в tail-режим после полного replay
                 markBaseChanged(prevBase, prevHandled);
                 TrafficState.incomplete = false;
                 lastReplayOutcome = "commit";
