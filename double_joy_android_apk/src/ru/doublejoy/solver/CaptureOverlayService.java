@@ -860,6 +860,7 @@ public final class CaptureOverlayService extends Service {
     /** 1.0.91: закрыть старые кадры в очереди ImageReader, но вернуть последний как запасной Bitmap. */
     private Bitmap drainImageReaderKeepLast(int[] outCount) {
         int n = 0;
+        Image lastIm = null;
         Bitmap last = null;
         if (imageReader == null) {
             if (outCount != null && outCount.length > 0) outCount[0] = 0;
@@ -869,16 +870,21 @@ public final class CaptureOverlayService extends Service {
             while (n < 16) {
                 Image im = imageReader.acquireNextImage();
                 if (im == null) break;
-                Bitmap bmp = imageToBitmap(im);
-                im.close();
-                if (bmp != null) {
-                    if (last != null) { try { last.recycle(); } catch (Exception ignored) {} }
-                    last = bmp;
+                if (lastIm != null) {
+                    try { lastIm.close(); } catch (Exception ignored) {}
                 }
+                lastIm = im;
                 n++;
+            }
+            if (lastIm != null) {
+                last = imageToBitmap(lastIm);
             }
         } catch (Exception e) {
             e.printStackTrace();
+        } finally {
+            if (lastIm != null) {
+                try { lastIm.close(); } catch (Exception ignored) {}
+            }
         }
         if (outCount != null && outCount.length > 0) outCount[0] = n;
         return last;
@@ -892,6 +898,7 @@ public final class CaptureOverlayService extends Service {
             int height = image.getHeight();
             Image.Plane[] planes = image.getPlanes();
             ByteBuffer buffer = planes[0].getBuffer();
+            buffer.rewind();
             int pixelStride = planes[0].getPixelStride();
             int rowStride = planes[0].getRowStride();
             int rowPadding = rowStride - pixelStride * width;
@@ -4168,6 +4175,9 @@ public final class CaptureOverlayService extends Service {
     private final Map<Integer, TrafficState.PlaceLogEntry> replayMoveEntries = new java.util.HashMap<>();
     private String lastAutosaveSig = "";
     private int autosaveDonePass = 0; // после выигрыша тетрадь этой партии не пишем
+    private int cachedAutosavePassId = -1;
+    private int cachedAutosaveMove = -1;
+    private boolean autosaveSkipDiscardOnce = false;
 
     private static final class AutosaveData {
         int passId, stageNo, moveCounter, score, minWinSeq;
@@ -4189,6 +4199,8 @@ public final class CaptureOverlayService extends Service {
 
     private void autosaveDiscard(AppState st, String reason) {
         lastAutosaveSig = "";
+        cachedAutosavePassId = 0;
+        cachedAutosaveMove = -1;
         java.io.File f = autosaveFile();
         if (!f.exists()) return;
         f.delete();
@@ -4214,6 +4226,8 @@ public final class CaptureOverlayService extends Service {
             d.score = root.optInt("score", 0);
             d.minWinSeq = root.optInt("minWinSeq", 0);
             d.provenance = root.optBoolean("provenanceFromStart", false);
+            cachedAutosavePassId = d.passId;
+            cachedAutosaveMove = d.moveCounter;
             JSONArray mv = root.optJSONArray("moves");
             if (mv != null) {
                 for (int i = 0; i < mv.length(); i++) {
@@ -4277,11 +4291,20 @@ public final class CaptureOverlayService extends Service {
                 os.write(root.toString().getBytes("UTF-8"));
                 os.getFD().sync();
             }
-            if (!tmp.renameTo(f)) {
+            boolean renamed = tmp.renameTo(f);
+            if (!renamed) {
                 f.delete();
-                tmp.renameTo(f);
+                renamed = tmp.renameTo(f);
+            }
+            if (!renamed) {
+                try { tmp.delete(); } catch (Exception ignored) {}
+                st.enqueueLogEvent("save", "ТРАФИК", "AUTOSAVE rename failed pass=" + TrafficState.passId
+                        + " move=" + replayBaseMoveCount, null, false);
+                return;
             }
             lastAutosaveSig = sig;
+            cachedAutosavePassId = TrafficState.passId;
+            cachedAutosaveMove = replayBaseMoveCount;
             st.enqueueLogEvent("save", "ТРАФИК", "AUTOSAVE saved pass=" + TrafficState.passId
                     + " move=" + replayBaseMoveCount + " proven=yes", null, false);
         } catch (Throwable t) {
@@ -4381,6 +4404,7 @@ public final class CaptureOverlayService extends Service {
         if (reject && applied < moveCounter && TrafficState.score > simScore) {
             // 1.0.90: возможен временный пропуск слоёв/пакета — оставляем файл до сверки,
             // но для текущего тика уходим в fallback на скан экрана
+            autosaveSkipDiscardOnce = true;
             st.enqueueLogEvent("save", "ТРАФИК", "AUTOSAVE skip (fallback to screen) applied=" + applied + "/"
                     + moveCounter + " calc=" + simScore + " traffic=" + TrafficState.score, null, false);
             return false;
@@ -4398,11 +4422,16 @@ public final class CaptureOverlayService extends Service {
             return false;
         }
         // 1.0.88 AUTOSAVE: файл тетради не годится при смене passId или рестарте этапа
-        if (TrafficState.passId > 0 && autosaveFile().exists()) {
-            AutosaveData af0 = autosaveLoad();
-            if (af0 == null) autosaveDiscard(st, "corrupt");
-            else if (af0.passId != TrafficState.passId) autosaveDiscard(st, "pass-change");
-            else if (TrafficState.moveCounter < af0.moveCounter) autosaveDiscard(st, "restart");
+        if (TrafficState.passId > 0) {
+            boolean needCheck = (cachedAutosavePassId < 0)
+                    || (cachedAutosavePassId > 0 && cachedAutosavePassId != TrafficState.passId)
+                    || (cachedAutosaveMove >= 0 && TrafficState.moveCounter < cachedAutosaveMove);
+            if (needCheck && autosaveFile().exists()) {
+                AutosaveData af0 = autosaveLoad();
+                if (af0 == null) autosaveDiscard(st, "corrupt");
+                else if (af0.passId != TrafficState.passId) autosaveDiscard(st, "pass-change");
+                else if (TrafficState.moveCounter < af0.moveCounter) autosaveDiscard(st, "restart");
+            }
         }
         if (placeLogSnap.isEmpty() && (placedHandsSnap.isEmpty()
                 || (TrafficState.moveCounter == 0 && TrafficState.score == 0))) {
@@ -4513,12 +4542,16 @@ public final class CaptureOverlayService extends Service {
             dropPendingMerges(st, pendingFull); // полный проход не закоммичен
 
             // 1.0.88 AUTOSAVE: холодный вход — восстановление тетради ходов перед adopt
+            autosaveSkipDiscardOnce = false;
             if (tryRestoreAutosave(st, scfg, arrival, placedHandsSnap, prevBase, prevHandled)) return true;
 
             // СЕРЕДИНА ЭТАПА: полный replay с нуля неприменим — экранная доска принимается базой ОДИН раз
             serverBaseAdopted = true;
             replayProvenance = false; // 1.0.88: adopt — тетрадь этой партии не доказуема
-            autosaveDiscard(st, "provenance");
+            if (!autosaveSkipDiscardOnce) {
+                autosaveDiscard(st, "provenance");
+            }
+            autosaveSkipDiscardOnce = false;
             replayBaseMoveCount = moveCounter;
             replayBaseScore = Math.max(0, TrafficState.score); // 1.0.72 (B)
             replayHandledSeqs.clear();
