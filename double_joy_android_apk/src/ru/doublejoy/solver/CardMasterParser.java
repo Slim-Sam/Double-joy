@@ -81,7 +81,7 @@ public final class CardMasterParser {
                 long len = ln[0]; int s = (int) ln[1];
                 if (len < 0 || len > (end - s)) { complete = false; break; }
                 int e = s + (int) len;
-                appendField(inv, fn, "Len");
+                appendField(inv, fn, "Len=" + len);
                 if (fn == 9) {
                     placedCount++;
                     TrafficState.HandEntry he = parseHandEntry(data, s, e, true);
