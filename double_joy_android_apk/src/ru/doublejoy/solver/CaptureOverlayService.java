@@ -1157,8 +1157,11 @@ public final class CaptureOverlayService extends Service {
                     && !twStart.isEmpty();
         }
         if (trafficReadyForStart) {
+            ensureDefaultGeometry();
+            final boolean needAutoCalibrate = (st.screenGeo == null || !st.screenGeo.calibratedFromScreen);
             st.enqueueLogEvent("save", "ТРАФИК",
-                    "Старт сессии по трафику (без скана): Эт." + st.stageNo + " счёт=" + st.curScore,
+                    "Старт сессии по трафику (без скана): Эт." + st.stageNo + " счёт=" + st.curScore
+                            + (needAutoCalibrate ? " + авто-калибровка GEO" : ""),
                     null, false);
             st.hasPendingNativeUpdate = true;
             refreshOverlayUi();
@@ -1193,6 +1196,10 @@ public final class CaptureOverlayService extends Service {
                 mainHandler.post(() -> {
                     refreshOverlayUi();
                     MainActivity.notifyNativeStateUpdated();
+                    if (needAutoCalibrate && levelSessionActive
+                            && (st.screenGeo == null || !st.screenGeo.calibratedFromScreen)) {
+                        triggerRecalibrateAndSnap();
+                    }
                 });
             });
             return;
