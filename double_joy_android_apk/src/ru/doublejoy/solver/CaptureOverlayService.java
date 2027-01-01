@@ -1702,7 +1702,10 @@ public final class CaptureOverlayService extends Service {
                     } else {
                         st.waits = vo.waits;
                     }
-                    st.pendingDiffResult = (autoDiff != null && autoDiff.diffs != null && !autoDiff.diffs.isEmpty()) ? autoDiff : null;
+                    // 1.0.85: старт уровня без ходов — карточку «Изменилось клеток» не показываем
+                    final boolean isLevelStartAutoDiff = st.curScore == 0 && replayBaseMoveCount == 0
+                            && replayHandledSeqs.isEmpty() && vo.detectedScore <= 0;
+                    st.pendingDiffResult = (!isLevelStartAutoDiff && autoDiff != null && autoDiff.diffs != null && !autoDiff.diffs.isEmpty()) ? autoDiff : null;
                     st.lastScreenshotDataUri = null;
                     st.lastCvAnalysisJson = null;
                     st.justScannedStage = allowStageScan;
@@ -1723,17 +1726,15 @@ public final class CaptureOverlayService extends Service {
                     if ("traffic-window".equals(lastWaitsSource) && lastTrafficWindowSlots == 3 && lastScreenSeenSlots < 3) {
                         st.enqueueLogEvent("save", "РУКА",
                                 "рука по трафику (экран видел " + lastScreenSeenSlots + "/3)", null, false);
-                        if (st.scoreMismatchWarning == null || st.scoreMismatchWarning.isEmpty()) {
-                            st.scoreMismatchWarning = "⚠ В руке " + lastScreenSeenSlots
-                                    + " из 3 стопок! Примените решение в сверке";
-                        }
+                        // 1.0.85: ложный красный баннер «В руке N из 3» не выставляем — трафик отдал все 3 стопки
                     }
                     long t0_1 = System.nanoTime();
                     final boolean frozenHold1 = trioFrozenActive(); // 1.0.72: трио заморожено — screen-solve не заменяет план
                     if (frozenHold1) st.enqueueLogEvent("save", "РУКА", "трио заморожено — screen-solve план не заменяет", null, false);
                     final boolean planOk = solveAllowed(st) && !frozenHold1; // 1.0.66 (п.1): без сессии план не ставим
                     if (planOk) st.lastSolveWaits = waits1; // 1.0.66 (п.3)
-                    st.lastPlan = planOk ? SolverEngine.solveBestPlan(
+                    // 1.0.85: пустая рука (waits1 пуст) — план не считаем
+                    st.lastPlan = (planOk && !waits1.isEmpty()) ? SolverEngine.solveBestPlan(
                             st.cells, waits1, st.curScore, stg.targetScore, effectiveMode, st.stageNo, st.justScannedStage,
                             resolveFutureQueueFromTraffic(st)
                     ) : (frozenHold1 ? st.lastPlan : null);
