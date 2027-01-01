@@ -4311,6 +4311,9 @@ public final class CaptureOverlayService extends Service {
         handledPlaceCount = 0;
         consumedSeqs.clear();
         replayProvenance = false; // 1.0.88: новая партия — доказуемость задаётся заново
+        replayBaseCells = null; // 1.0.100: сброс закладки доски
+        replayBookmarkMove = 0;
+        replayBookmarkScore = 0;
         replayMoveOrder.clear();
         replayMoveEntries.clear();
     }
@@ -4373,6 +4376,9 @@ public final class CaptureOverlayService extends Service {
     // ===== 1.0.88 AUTOSAVE: тетрадь ходов партии (холодный вход с середины без adopt) =====
     private static final String AUTOSAVE_NAME = "replay_autosave.json";
     private boolean replayProvenance = false; // доска цепочки начата с шаблона при move=0 и adopt не было
+    private SolverEngine.CellState[] replayBaseCells = null; // 1.0.100: закладка доски для импорта с середины
+    private int replayBookmarkMove = 0;
+    private int replayBookmarkScore = 0;
     private final List<Integer> replayMoveOrder = new ArrayList<>(); // порядок применённых ходов (= replayHandledSeqs)
     private final Map<Integer, TrafficState.PlaceLogEntry> replayMoveEntries = new java.util.HashMap<>();
     private String lastAutosaveSig = "";
@@ -4383,8 +4389,57 @@ public final class CaptureOverlayService extends Service {
 
     private static final class AutosaveData {
         int passId, stageNo, moveCounter, score, minWinSeq;
+        int baseMoveCounter, baseScore;
         boolean provenance;
+        SolverEngine.CellState[] baseCells; // 1.0.100: null для обычных сейвов с move=0
         List<TrafficState.PlaceLogEntry> moves = new ArrayList<>();
+    }
+
+    private static JSONObject encodeCellsJson(SolverEngine.CellState[] cells) throws Exception {
+        JSONObject out = new JSONObject();
+        if (cells == null) return out;
+        for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
+            SolverEngine.CellState c = cells[cid];
+            if (c == null) continue;
+            JSONObject co = new JSONObject();
+            co.put("exist", c.exist);
+            co.put("lockScore", c.lockScore);
+            co.put("lockCardScore", c.lockCardScore);
+            JSONArray la = new JSONArray();
+            if (c.layers != null) {
+                for (SolverEngine.Layer l : c.layers) {
+                    if (l == null) continue;
+                    JSONObject lo = new JSONObject();
+                    lo.put("colour", l.colour);
+                    lo.put("count", l.count);
+                    la.put(lo);
+                }
+            }
+            co.put("layers", la);
+            out.put(String.valueOf(cid), co);
+        }
+        return out;
+    }
+
+    private static SolverEngine.CellState[] decodeCellsJson(JSONObject obj) throws Exception {
+        if (obj == null) return null;
+        SolverEngine.CellState[] cells = new SolverEngine.CellState[SolverEngine.MAX_POS_COUNT + 1];
+        for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
+            JSONObject co = obj.optJSONObject(String.valueOf(cid));
+            if (co == null) continue;
+            SolverEngine.CellState c = new SolverEngine.CellState(cid, co.optInt("exist", 0));
+            c.lockScore = co.optInt("lockScore", 0);
+            c.lockCardScore = co.optInt("lockCardScore", 0);
+            JSONArray la = co.optJSONArray("layers");
+            if (la != null) {
+                for (int i = 0; i < la.length(); i++) {
+                    JSONObject lo = la.getJSONObject(i);
+                    c.layers.add(new SolverEngine.Layer(lo.getInt("colour"), lo.getInt("count")));
+                }
+            }
+            cells[cid] = c;
+        }
+        return cells;
     }
 
     private static int minSeqFromSig(String sig) {
@@ -4427,7 +4482,11 @@ public final class CaptureOverlayService extends Service {
             d.moveCounter = root.getInt("moveCounter");
             d.score = root.optInt("score", 0);
             d.minWinSeq = root.optInt("minWinSeq", 0);
+            d.baseMoveCounter = root.optInt("baseMoveCounter", 0);
+            d.baseScore = root.optInt("baseScore", 0);
             d.provenance = root.optBoolean("provenanceFromStart", false);
+            JSONObject bc = root.optJSONObject("baseCells");
+            d.baseCells = (bc != null) ? decodeCellsJson(bc) : null;
             cachedAutosavePassId = d.passId;
             cachedAutosaveMove = d.moveCounter;
             JSONArray mv = root.optJSONArray("moves");
@@ -4454,12 +4513,13 @@ public final class CaptureOverlayService extends Service {
 
     private void autosaveWrite(AppState st) {
         if (autosaveDonePass != 0 && TrafficState.passId == autosaveDonePass) return;
-        if (!replayProvenance) {
+        boolean hasBookmark = (replayBaseCells != null);
+        if (!replayProvenance && !hasBookmark) {
             autosaveDiscard(st, "provenance");
             return;
         }
         try {
-            String sig = TrafficState.passId + ":" + replayBaseMoveCount + ":" + replayMoveOrder;
+            String sig = TrafficState.passId + ":" + replayBaseMoveCount + ":" + (hasBookmark ? "B" + replayBookmarkMove : "F") + ":" + replayMoveOrder;
             if (sig.equals(lastAutosaveSig)) return;
             JSONObject root = new JSONObject();
             root.put("passId", TrafficState.passId);
@@ -4467,7 +4527,12 @@ public final class CaptureOverlayService extends Service {
             root.put("moveCounter", replayBaseMoveCount);
             root.put("score", TrafficState.score);
             root.put("minWinSeq", minSeqFromSig(winSigNow()));
-            root.put("provenanceFromStart", true);
+            root.put("provenanceFromStart", replayProvenance);
+            if (hasBookmark) {
+                root.put("baseMoveCounter", replayBookmarkMove);
+                root.put("baseScore", replayBookmarkScore);
+                root.put("baseCells", encodeCellsJson(replayBaseCells));
+            }
             JSONArray moves = new JSONArray();
             for (Integer seq : replayMoveOrder) {
                 TrafficState.PlaceLogEntry pe = replayMoveEntries.get(seq);
@@ -4545,7 +4610,8 @@ public final class CaptureOverlayService extends Service {
         if (af == null) { autosaveDiscard(st, "corrupt"); return false; }
         if (af.passId != TrafficState.passId) { autosaveDiscard(st, "pass-mismatch"); return false; }
         if (af.stageNo != st.stageNo) { autosaveDiscard(st, "stage-mismatch"); return false; }
-        if (!af.provenance) { autosaveDiscard(st, "provenance"); return false; }
+        boolean hasBookmark = (af.baseCells != null);
+        if (!af.provenance && !hasBookmark) { autosaveDiscard(st, "provenance"); return false; }
         if (af.moveCounter > moveCounter) { autosaveDiscard(st, "restart-move"); return false; }
         if (TrafficState.score >= 0 && af.score > TrafficState.score) {
             autosaveDiscard(st, "restart-score");
@@ -4562,9 +4628,12 @@ public final class CaptureOverlayService extends Service {
         for (TrafficState.PlaceLogEntry pe : arrival) {
             if (pe != null && fileSeqs.add(pe.seq)) arr2.add(pe);
         }
-        SolverEngine.CellState[] board = SolverEngine.createStageBoard(scfg, 0);
+        SolverEngine.CellState[] board = hasBookmark
+                ? SolverEngine.cloneBoard(af.baseCells)
+                : SolverEngine.createStageBoard(scfg, 0);
         if (board == null) return false;
-        int simScore = 0;
+        int baseMove = hasBookmark ? af.baseMoveCounter : 0;
+        int simScore = hasBookmark ? af.baseScore : 0;
         int applied = 0;
         boolean reject = false;
         List<Integer> order = new ArrayList<>();
@@ -4580,18 +4649,21 @@ public final class CaptureOverlayService extends Service {
             order.add(pr.seq);
             entries.add(new TrafficState.PlaceLogEntry(pr.seq, pr.cellId, pr.mergeStr, pr.tsMs, layers, pr.slotId));
         }
-        if (!reject && applied > 0 && applied == moveCounter && simScore == TrafficState.score) {
+        if (!reject && (applied > 0 || hasBookmark) && (baseMove + applied == moveCounter) && simScore == TrafficState.score) {
             flushPendingMerges(st, pendingFull);
             st.cells = board;
             st.approxCells.removeAll(trafficKnownCellIds());
             st.curScore = Math.max(0, simScore);
-            logReplay(st, "full", applied, moveCounter, prevBase, moveCounter, simScore, true, order);
+            logReplay(st, hasBookmark ? "bookmark" : "full", applied, moveCounter, prevBase, moveCounter, simScore, true, order);
             replayBaseMoveCount = moveCounter;
             replayBaseScore = simScore;
             replayHandledSeqs.clear();
             replayHandledSeqs.addAll(order);
             recordMoves(entries, true);
-            replayProvenance = true;
+            replayProvenance = af.provenance;
+            replayBaseCells = hasBookmark ? SolverEngine.cloneBoard(af.baseCells) : null;
+            replayBookmarkMove = hasBookmark ? af.baseMoveCounter : 0;
+            replayBookmarkScore = hasBookmark ? af.baseScore : 0;
             serverBaseAdopted = true; // 1.0.90: не перечитывать JSON и не переигрывать с нуля каждый тик
             markBaseChanged(prevBase, prevHandled);
             TrafficState.incomplete = false;
@@ -4677,6 +4749,11 @@ public final class CaptureOverlayService extends Service {
                     serverBaseAdopted = true;
                     replayBaseMoveCount = TrafficState.moveCounter;
                     replayBaseScore = Math.max(0, TrafficState.score);
+                    // 1.0.100: закладка импортированной доски — новые ходы идут поверх неё и переживают перезаход
+                    replayBaseCells = SolverEngine.cloneBoard(st.cells);
+                    replayBookmarkMove = TrafficState.moveCounter;
+                    replayBookmarkScore = Math.max(0, TrafficState.score);
+                    autosaveWrite(st);
                     lastReplayOutcome = "adopt";
                     st.enqueueLogEvent("save", "ТРАФИК",
                             "Загруженная доска сохранена (отличается от шаблона этапа, move=0) — сброс в шаблон пропущен",
