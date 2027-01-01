@@ -4788,10 +4788,14 @@ public final class CaptureOverlayService extends Service {
         }
         // аудит v2 (server-first): новый passId — состояние replay'а сбрасывается
         if (TrafficState.passId != serverFirstPassId) {
+            // 1.0.101: на первом пакете (serverFirstPassId <= 0 -> passId) не затираем
+            // флаг импорта, иначе в adopt (ниже) закладка replay_autosave.json не запишется.
+            boolean keepImportFlag = (serverFirstPassId <= 0) && st.boardImportedFromFile;
             serverFirstPassId = TrafficState.passId;
             st.lastPlan = null; // G4(а): смена passId на том же этапе — старые кольца не живут
             clearMarkerSnap("pass");
             resetReplayState();
+            if (keepImportFlag) st.boardImportedFromFile = true;
             lastReplayOutcome = "none";
         }
         // 1.0.98: рестарт того же этапа без смены passId — сброс состояния replay'а
