@@ -1619,6 +1619,10 @@ public final class CaptureOverlayService extends Service {
                             );
                             if (synced) {
                                 st.scoreMismatchWarning = "";
+                            } else if (((TrafficState.passId <= 0) || (TrafficState.passId == st.stageNo + 1000))
+                                    && TrafficState.windowSize() == 3) {
+                                // 1.0.86: трафик уже отдал полную руку (3 стопки) — ложный баннер и лишний расчёт диффов не нужны
+                                st.scoreMismatchWarning = "";
                             } else {
                                 st.scoreMismatchWarning = "⚠ В руке " + nonEmptyWaits + " из 3 стопок! Примените решение в сверке";
                                 autoDiff = SolverEngine.computeOrMergeBoardDiffFromBitmap(
