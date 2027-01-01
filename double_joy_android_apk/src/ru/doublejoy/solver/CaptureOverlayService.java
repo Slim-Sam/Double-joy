@@ -1685,7 +1685,7 @@ public final class CaptureOverlayService extends Service {
                         saveCalibratedGeo(geo, realScreenW, realScreenH);
                     }
                     boolean stageSwitched = false;
-                    if (allowStageScan && vo.detectedStageNo >= 1 && stages.containsKey(vo.detectedStageNo) && vo.detectedStageNo != st.stageNo) {
+                    if (!st.boardImportedFromFile && allowStageScan && vo.detectedStageNo >= 1 && stages.containsKey(vo.detectedStageNo) && vo.detectedStageNo != st.stageNo) {
                         st.stageNo = vo.detectedStageNo;
                         st.rotationDeg = 0;
                         if (st.screenGeo != null) st.screenGeo.rotationDeg = 0;
@@ -1710,7 +1710,7 @@ public final class CaptureOverlayService extends Service {
                                 screenId,
                                 uiScreenId
                         );
-                    } else if (allowStageScan && vo.detectedScore == 0 && st.curScore > 0) {
+                    } else if (!st.boardImportedFromFile && allowStageScan && vo.detectedScore == 0 && st.curScore > 0) {
                         SolverEngine.StageCfg curStg = stages.get(st.stageNo);
                         if (curStg != null) {
                             st.cells = SolverEngine.createStageBoard(curStg, 0);
@@ -4118,9 +4118,8 @@ public final class CaptureOverlayService extends Service {
             String[] waves = pr.mergeStr.split("#");
             List<SolverEngine.MergePairResult> mrs = new ArrayList<>();
             int waveScore = simScore;
-            int sumCombo = 0;
-            int sumElims = 0;
-            int sumBlocks = 0;
+            int[] comboState = {0, 0};
+            boolean firstWave = true;
             for (int wi = 0; wi < waves.length; wi++) {
                 String waveStr = waves[wi] != null ? waves[wi].trim() : "";
                 if (waveStr.isEmpty()) continue;
@@ -4136,20 +4135,13 @@ public final class CaptureOverlayService extends Service {
                         }
                     }
                 }
-                if (pr.cellId >= 1 && pr.cellId <= SolverEngine.MAX_POS_COUNT && !waveTouched.contains(pr.cellId)) {
+                if (firstWave && pr.cellId >= 1 && pr.cellId <= SolverEngine.MAX_POS_COUNT && !waveTouched.contains(pr.cellId)) {
                     waveTouched.add(pr.cellId);
                 }
-                SolverEngine.resolveEliminationsOnTouched(place.newCells, waveTouched, waveScore, place);
+                firstWave = false;
+                SolverEngine.resolveEliminationsOnTouched(place.newCells, waveTouched, waveScore, place, comboState);
                 waveScore = place.finalScore;
-                sumCombo += place.comboBonusScore;
-                sumElims += place.totalEliminations;
-                sumBlocks += place.blocksEliminated;
             }
-            place.finalScore = waveScore;
-            place.gainedScore = waveScore - simScore;
-            place.comboBonusScore = sumCombo;
-            place.totalEliminations = sumElims;
-            place.blocksEliminated = sumBlocks;
             if (logMerges) {
                 StringBuilder appliedList = new StringBuilder();
                 // G5-3: src до кладки (из входной доски), счёт до→после, режим (auto = полная симуляция)
@@ -4686,7 +4678,7 @@ public final class CaptureOverlayService extends Service {
                     + moveCounter + " calc=" + simScore + " traffic=" + TrafficState.score, null, false);
             return false;
         }
-        autosaveDiscard(st, "mismatch applied=" + applied + "/" + moveCounter
+        autosaveDiscard(st, "mismatch applied=" + (baseMove + applied) + "/" + moveCounter
                 + " calc=" + simScore + " traffic=" + TrafficState.score);
         return false;
     }
@@ -4722,7 +4714,7 @@ public final class CaptureOverlayService extends Service {
             return false;
         }
         // 1.0.88 AUTOSAVE: файл тетради не годится при смене passId или рестарте этапа
-        if (TrafficState.passId > 0) {
+        if (TrafficState.passId > 0 && !st.boardImportedFromFile) {
             boolean needCheck = (cachedAutosavePassId < 0)
                     || (cachedAutosavePassId > 0 && cachedAutosavePassId != TrafficState.passId)
                     || (cachedAutosaveMove >= 0 && TrafficState.moveCounter < cachedAutosaveMove);
@@ -4794,7 +4786,7 @@ public final class CaptureOverlayService extends Service {
         if (TrafficState.passId != serverFirstPassId) {
             // 1.0.101: на первом пакете (serverFirstPassId <= 0 -> passId) не затираем
             // флаг импорта, иначе в adopt (ниже) закладка replay_autosave.json не запишется.
-            boolean keepImportFlag = (serverFirstPassId <= 0) && st.boardImportedFromFile;
+            boolean keepImportFlag = st.boardImportedFromFile;
             serverFirstPassId = TrafficState.passId;
             st.lastPlan = null; // G4(а): смена passId на том же этапе — старые кольца не живут
             clearMarkerSnap("pass");
@@ -4803,8 +4795,8 @@ public final class CaptureOverlayService extends Service {
             lastReplayOutcome = "none";
         }
         // 1.0.98: рестарт того же этапа без смены passId — сброс состояния replay'а
-        if (TrafficState.moveCounter < replayBaseMoveCount
-                || (TrafficState.score >= 0 && TrafficState.score < replayBaseScore)) {
+        if (!st.boardImportedFromFile && (TrafficState.moveCounter < replayBaseMoveCount
+                || (TrafficState.score >= 0 && TrafficState.score < replayBaseScore))) {
             int oldBaseMove = replayBaseMoveCount;
             int oldBaseScore = replayBaseScore;
             st.lastPlan = null;
@@ -5181,7 +5173,7 @@ public final class CaptureOverlayService extends Service {
         int targetStage = passIdSnap - 1000;
         AppState st = AppState.get();
         boolean changed = false;
-        if (targetStage != st.stageNo) {
+        if (targetStage != st.stageNo && !st.boardImportedFromFile) {
             synchronized (st) {
                 try { st.changeStage(this, targetStage); } catch (Throwable t) { st.stageNo = targetStage; }
                 st.curScore = Math.max(0, scoreSnap);

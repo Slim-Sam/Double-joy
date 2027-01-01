@@ -789,11 +789,20 @@ public final class SolverEngine {
      */
     public static void resolveEliminationsOnTouched(
             CellState[] cells, List<Integer> touchedCellIds, int curScore, SimResult res) {
+        resolveEliminationsOnTouched(cells, touchedCellIds, curScore, res, null);
+    }
+
+    /**
+     * 1.0.103: перегрузка с comboState = {comboNum, playedCombo} для каскадных волн (#).
+     * Накапливает gainedScore/comboBonusScore/totalEliminations/blocksEliminated по волнам хода.
+     */
+    public static void resolveEliminationsOnTouched(
+            CellState[] cells, List<Integer> touchedCellIds, int curScore, SimResult res, int[] comboState) {
         if (cells == null || res == null || touchedCellIds == null || touchedCellIds.isEmpty()) return;
         int score = curScore;
         int comboBonus = 0;
-        int comboNum = 0;
-        int playedCombo = 0;
+        int comboNum = (comboState != null && comboState.length >= 2) ? comboState[0] : 0;
+        int playedCombo = (comboState != null && comboState.length >= 2) ? comboState[1] : 0;
         int totalElims = 0;
         int blocksElim = 0;
         java.util.LinkedHashSet<Integer> order = new java.util.LinkedHashSet<>();
@@ -850,11 +859,15 @@ public final class SolverEngine {
                 if (unl && !res.unlockedCells.contains(cid)) res.unlockedCells.add(cid);
             }
         }
+        if (comboState != null && comboState.length >= 2) {
+            comboState[0] = comboNum;
+            comboState[1] = playedCombo;
+        }
         res.finalScore = score;
-        res.gainedScore = score - curScore;
-        res.comboBonusScore = comboBonus;
-        res.totalEliminations = totalElims;
-        res.blocksEliminated = blocksElim;
+        res.gainedScore += score - curScore;
+        res.comboBonusScore += comboBonus;
+        res.totalEliminations += totalElims;
+        res.blocksEliminated += blocksElim;
     }
 
     public static SimResult simulatePlaceCard(CellState[] board, List<Layer> cardLayers, int targetCid, int curScore) {
