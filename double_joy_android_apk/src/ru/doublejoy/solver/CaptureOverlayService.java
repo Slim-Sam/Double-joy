@@ -4381,6 +4381,8 @@ public final class CaptureOverlayService extends Service {
     private int cachedAutosavePassId = -1;
     private int cachedAutosaveMove = -1;
     private boolean autosaveSkipDiscardOnce = false;
+    // 1.0.104: автосейв валиден, но st.stageNo ещё не переключён на этап из passId — ждём следующего тика
+    private boolean autosaveWaitStage = false;
 
     private static final class AutosaveData {
         int passId, stageNo, moveCounter, score, minWinSeq;
@@ -4608,7 +4610,7 @@ public final class CaptureOverlayService extends Service {
                 ? (TrafficState.passId - 1000) : st.stageNo;
         if (af.stageNo != expectedStage) { autosaveDiscard(st, "stage-mismatch"); return false; }
         // 1.0.104: не удаляем валидный автосейв, если st.stageNo ещё не успел переключиться на этап из passId.
-        if (af.stageNo != st.stageNo) return false;
+        if (af.stageNo != st.stageNo) { autosaveWaitStage = true; return false; }
         boolean hasBookmark = (af.baseCells != null);
         if (!af.provenance && !hasBookmark) { autosaveDiscard(st, "provenance"); return false; }
         if (af.moveCounter > moveCounter) { autosaveDiscard(st, "restart-move"); return false; }
@@ -4886,9 +4888,15 @@ public final class CaptureOverlayService extends Service {
             // 1.0.102: если пользователь только что импортировал доску из файла (st.boardImportedFromFile),
             // не перезаписываем её старым replay_autosave.json — идём сразу в adopt и обновляем закладку.
             autosaveSkipDiscardOnce = false;
+            autosaveWaitStage = false;
             if (!st.boardImportedFromFile
                     && tryRestoreAutosave(st, scfg, arrival, placedHandsSnap, prevBase, prevHandled)) {
                 return true;
+            }
+            if (autosaveWaitStage) {
+                // 1.0.104: ранний выход до adopt — автосейв не удаляем, serverBaseAdopted не ставим
+                autosaveWaitStage = false;
+                return false;
             }
 
             // СЕРЕДИНА ЭТАПА: полный replay с нуля неприменим — экранная доска принимается базой ОДИН раз
