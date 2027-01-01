@@ -4674,6 +4674,22 @@ public final class CaptureOverlayService extends Service {
             resetReplayState();
             lastReplayOutcome = "none";
         }
+        // 1.0.98: рестарт того же этапа без смены passId — сброс состояния replay'а
+        if (TrafficState.moveCounter < replayBaseMoveCount
+                || (TrafficState.score >= 0 && TrafficState.score < replayBaseScore)) {
+            int oldBaseMove = replayBaseMoveCount;
+            int oldBaseScore = replayBaseScore;
+            st.lastPlan = null;
+            clearMarkerSnap("restart");
+            resetReplayState();
+            lastReplayOutcome = "none";
+            autosaveDiscard(st, "restart");
+            st.enqueueLogEvent("save", "ТРАФИК",
+                    "REPLAY автосброс (рестарт этапа pass=" + TrafficState.passId
+                            + "): move=" + TrafficState.moveCounter + "<" + oldBaseMove
+                            + " или score=" + TrafficState.score + "<" + oldBaseScore,
+                    null, false);
+        }
         dropPendingMerges(st, pendingFull);
         dropPendingMerges(st, pendingTail);
         pendingMerge = pendingFull;
