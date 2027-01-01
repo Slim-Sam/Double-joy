@@ -847,44 +847,92 @@ public final class CaptureOverlayService extends Service {
 
     private void proceedToCleanGrab(final Bitmap uiBmp, final int cleanDelayMs, final DualFrameCallback cb) {
         setAllOverlaysCaptureHidden(true);
-        // 1.0.69 (D69-1): дренаж очереди ImageReader сразу после скрытия — кадры, поставленные раньше, с видимым оверлеем не берём
-        final int drained = drainImageReader();
+        // 1.0.69 (D69-1) + 1.0.91: дренируем очередь ImageReader, но ПОСЛЕДНИЙ кадр сохраняем в fallbackBmp
+        // на случай статичного экрана (когда новый кадр не придёт за CLEAN_FRAME_DEADLINE_MS).
+        int[] drainedCount = new int[1];
+        final Bitmap fallbackBmp = drainImageReaderKeepLast(drainedCount);
+        final int drained = drainedCount[0];
         final long drainT = android.os.SystemClock.uptimeMillis();
         // cleanDelayMs — только нижняя граница перед первой попыткой; гарантию даёт кадр, поставленный после дренажа
-        mainHandler.postDelayed(() -> pollCleanFrame(uiBmp, cb, drained, drainT), cleanDelayMs);
+        mainHandler.postDelayed(() -> pollCleanFrame(uiBmp, fallbackBmp, cb, drained, drainT), cleanDelayMs);
     }
 
-    /** 1.0.69 (D69-1): закрыть все кадры в очереди ImageReader; вернуть их число. */
-    private int drainImageReader() {
+    /** 1.0.91: закрыть старые кадры в очереди ImageReader, но вернуть последний как запасной Bitmap. */
+    private Bitmap drainImageReaderKeepLast(int[] outCount) {
         int n = 0;
-        if (imageReader == null) return 0;
+        Bitmap last = null;
+        if (imageReader == null) {
+            if (outCount != null && outCount.length > 0) outCount[0] = 0;
+            return null;
+        }
         try {
             while (n < 16) {
                 Image im = imageReader.acquireNextImage();
                 if (im == null) break;
+                Bitmap bmp = imageToBitmap(im);
                 im.close();
+                if (bmp != null) {
+                    if (last != null) { try { last.recycle(); } catch (Exception ignored) {} }
+                    last = bmp;
+                }
                 n++;
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
-        return n;
+        if (outCount != null && outCount.length > 0) outCount[0] = n;
+        return last;
     }
 
-    /** 1.0.69 (D69-1): ждём кадр, поставленный после дренажа; таймаут — fallback на текущий кадр (как раньше). */
-    private void pollCleanFrame(final Bitmap uiBmp, final DualFrameCallback cb, final int drained, final long drainT) {
+    /** 1.0.91: безопасное копирование Image -> Bitmap (Image закрывает вызывающий). */
+    private Bitmap imageToBitmap(Image image) {
+        if (image == null) return null;
+        try {
+            int width = image.getWidth();
+            int height = image.getHeight();
+            Image.Plane[] planes = image.getPlanes();
+            ByteBuffer buffer = planes[0].getBuffer();
+            int pixelStride = planes[0].getPixelStride();
+            int rowStride = planes[0].getRowStride();
+            int rowPadding = rowStride - pixelStride * width;
+            Bitmap padded = Bitmap.createBitmap(
+                    width + Math.max(0, rowPadding / pixelStride),
+                    height,
+                    Bitmap.Config.ARGB_8888
+            );
+            padded.copyPixelsFromBuffer(buffer);
+            if (padded.getWidth() == width) return padded;
+            Bitmap cropped = Bitmap.createBitmap(padded, 0, 0, width, height);
+            padded.recycle();
+            return cropped;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    /** 1.0.69 (D69-1) + 1.0.91: ждём кадр после дренажа; при таймауте — fallback на свежий или сохранённый кадр. */
+    private void pollCleanFrame(final Bitmap uiBmp, final Bitmap fallbackBmp, final DualFrameCallback cb,
+                                final int drained, final long drainT) {
         Bitmap clean = acquireCurrentScreenBitmap();
         long waited = android.os.SystemClock.uptimeMillis() - drainT;
         if (clean != null) {
+            if (fallbackBmp != null) { try { fallbackBmp.recycle(); } catch (Exception ignored) {} }
             finishCleanGrab(uiBmp, clean, cb, drained, waited, 0);
             return;
         }
         if (waited >= CLEAN_FRAME_DEADLINE_MS) {
             Bitmap fb = acquireCurrentScreenBitmap();
-            finishCleanGrab(uiBmp, fb, cb, drained, waited, 1);
+            if (fb != null) {
+                if (fallbackBmp != null) { try { fallbackBmp.recycle(); } catch (Exception ignored) {} }
+                finishCleanGrab(uiBmp, fb, cb, drained, waited, 1);
+            } else {
+                finishCleanGrab(uiBmp, (fallbackBmp != null && !fallbackBmp.isRecycled()) ? fallbackBmp : null,
+                        cb, drained, waited, 1);
+            }
             return;
         }
-        mainHandler.postDelayed(() -> pollCleanFrame(uiBmp, cb, drained, drainT), 20);
+        mainHandler.postDelayed(() -> pollCleanFrame(uiBmp, fallbackBmp, cb, drained, drainT), 20);
     }
 
     private void finishCleanGrab(final Bitmap uiBmp, final Bitmap cleanBmp, final DualFrameCallback cb,
