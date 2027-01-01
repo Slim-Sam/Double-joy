@@ -4241,6 +4241,9 @@ public final class CaptureOverlayService extends Service {
     /** 1.0.62 (4/4): baseline-adopt после Сверки — база = текущий moveCounter, handled = все hand-ID снимка, без maxSeq; план не трогаем. */
     private void baselineAdoptAfterDiff() {
         replayProvenance = false; // 1.0.88: сверка/adopt — тетрадь этой партии не доказуема
+        replayBaseCells = null; // 1.0.102: сброс старой закладки при ручном adopt/сверке
+        replayBookmarkMove = 0;
+        replayBookmarkScore = 0;
         autosaveDiscard(AppState.get(), "provenance");
         List<TrafficState.PlaceLogEntry> snap = TrafficState.snapshotPlaceLog();
         replayBaseMoveCount = TrafficState.moveCounter;
@@ -4754,6 +4757,7 @@ public final class CaptureOverlayService extends Service {
                     replayBaseCells = SolverEngine.cloneBoard(st.cells);
                     replayBookmarkMove = TrafficState.moveCounter;
                     replayBookmarkScore = Math.max(0, TrafficState.score);
+                    lastAutosaveSig = ""; // 1.0.102: перезаписать закладку даже при том же passId/moveCounter
                     autosaveWrite(st);
                     lastReplayOutcome = "adopt";
                     st.enqueueLogEvent("save", "ТРАФИК",
@@ -4902,6 +4906,7 @@ public final class CaptureOverlayService extends Service {
                 replayBaseCells = SolverEngine.cloneBoard(st.cells);
                 replayBookmarkMove = moveCounter;
                 replayBookmarkScore = Math.max(0, TrafficState.score);
+                lastAutosaveSig = ""; // 1.0.102: перезаписать закладку даже при том же passId/moveCounter
                 autosaveSkipDiscardOnce = true;
             }
             if (!autosaveSkipDiscardOnce) {
