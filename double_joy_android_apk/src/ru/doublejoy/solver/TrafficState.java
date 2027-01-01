@@ -81,6 +81,12 @@ public final class TrafficState {
             List<List<HandEntry>> newFutureGroups,
             long nowMs
     ) {
+        // 1.0.104: рестарт того же этапа без смены passId — в т.ч. когда после рестарта
+        // не пришёл move=0, а первым пакетом сразу пришёл ответ на ход 1 (move=1 < 15 или score < oldScore).
+        // Старые placedHands и закэшированные в PlaceReq слои прошлой партии нельзя смешивать с новой!
+        boolean isRestartSamePass = (newPassId == passId && moveCounter > 0
+                && (newMoveCounter < moveCounter
+                    || (newScore >= 0 && score >= 0 && newScore < score)));
         if (newPassId > 0 && newPassId != passId) {
             // 1.0.62 (1/4): первичная привязка pass (passId==0) НЕ стирает уже записанные PlaceReq
             // (бой 140032: seq3 записан до первого battle-пакета, затем привязка снесла запись → ложный adopt)
@@ -89,9 +95,18 @@ public final class TrafficState {
                 handSlotBySeq.clear();
             }
             incomplete = (newMoveCounter > 0);
-        } else if (newPassId == passId && newMoveCounter == 0 && moveCounter > 0) {
-            // аудит: рестарт того же этапа (moveCounter сброшен на 0) — placeLog тоже чистим
+        } else if (isRestartSamePass) {
+            PlaceLogEntry pendingFirstMove = null;
+            if (newMoveCounter == 1 && !placeLog.isEmpty()) {
+                PlaceLogEntry last = placeLog.get(placeLog.size() - 1);
+                if (last != null && newPlaced != null && newPlaced.containsKey(last.seq)) {
+                    // Сохраняем сам факт хода 1, но сбрасываем layers=null — слои возьмутся только из
+                    // свежего newPlaced/placedHands текущей партии, а не из старого кэша.
+                    pendingFirstMove = new PlaceLogEntry(last.seq, last.cellId, last.mergeStr, last.tsMs, null, 0, false);
+                }
+            }
             placeLog.clear();
+            if (pendingFirstMove != null) placeLog.add(pendingFirstMove);
             handSlotBySeq.clear();
             incomplete = (newMoveCounter > 0);
         }
@@ -104,10 +119,11 @@ public final class TrafficState {
         }
         // 1.0.72 (A): placedHands аккумулируется в пределах pass, а не заменяется каждым пакетом
         // (сервер не повторяет старые PlaceReq, их слои должны остаться для replay).
+        // 1.0.104: при рестарте того же passId сбрасываем placedHands и заполняем только свежим newPlaced.
         if (newPlaced != null) {
-            if (placedHands == null || newPassId != passId) placedHands = new LinkedHashMap<>();
+            if (placedHands == null || newPassId != passId || isRestartSamePass) placedHands = new LinkedHashMap<>();
             placedHands.putAll(newPlaced);
-        } else if (placedHands == null || newPassId != passId) {
+        } else if (placedHands == null || newPassId != passId || isRestartSamePass) {
             placedHands = new LinkedHashMap<>();
         }
         passId = newPassId;
