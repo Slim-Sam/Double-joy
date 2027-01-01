@@ -1928,9 +1928,9 @@ public final class SolverEngine {
 
     public static long getSearchBudgetMs(String mode) {
         if ("fast".equals(mode)) return 250L;
-        if ("survival".equals(mode)) return 900L;
-        if ("deep".equals(mode)) return 1400L;
-        return 600L;
+        if ("survival".equals(mode)) return 1400L; // 1.0.83: 900→1400 (empty<=5 переключает сюда)
+        if ("deep".equals(mode)) return 2200L;     // 1.0.83: 1400→2200
+        return 1000L;                              // 1.0.83: 600→1000 (balanced, тайм-ауты из логов)
     }
 
     /**
