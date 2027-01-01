@@ -4604,7 +4604,11 @@ public final class CaptureOverlayService extends Service {
         final int moveCounter = TrafficState.moveCounter;
         if (af == null) { autosaveDiscard(st, "corrupt"); return false; }
         if (af.passId != TrafficState.passId) { autosaveDiscard(st, "pass-mismatch"); return false; }
-        if (af.stageNo != st.stageNo) { autosaveDiscard(st, "stage-mismatch"); return false; }
+        int expectedStage = (TrafficState.passId >= 1001 && TrafficState.passId <= 1016)
+                ? (TrafficState.passId - 1000) : st.stageNo;
+        if (af.stageNo != expectedStage) { autosaveDiscard(st, "stage-mismatch"); return false; }
+        // 1.0.104: не удаляем валидный автосейв, если st.stageNo ещё не успел переключиться на этап из passId.
+        if (af.stageNo != st.stageNo) return false;
         boolean hasBookmark = (af.baseCells != null);
         if (!af.provenance && !hasBookmark) { autosaveDiscard(st, "provenance"); return false; }
         if (af.moveCounter > moveCounter) { autosaveDiscard(st, "restart-move"); return false; }
