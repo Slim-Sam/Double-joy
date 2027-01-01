@@ -2676,8 +2676,14 @@ public final class CaptureOverlayService extends Service {
         // 1.0.67 (D67-2б): шаги, бейджи и подсказки целей панели — только при активной сессии,
         // калиброванной с экрана геометрии и наличии lastSolveWaits; карточки руки без них остаются
         SolverEngine.ScreenBoardGeometry panelGeo = st.screenGeo;
+        boolean trafficCommittedPanel = TrafficState.passId > 0
+                && st.stageNo >= 1
+                && TrafficState.passId == st.stageNo + 1000
+                && "commit".equals(lastReplayOutcome)
+                && !TrafficState.incomplete;
         boolean panelStepsOk = st.sessionActive && st.lastSolveWaits != null
-                && panelGeo != null && panelGeo.calibratedFromScreen && panelGeo.rotationDeg == st.rotationDeg; // 1.0.68 D68-1
+                && ((panelGeo != null && panelGeo.calibratedFromScreen && panelGeo.rotationDeg == st.rotationDeg)
+                    || trafficCommittedPanel);
         SolverEngine.SolvePlan plan = panelStepsOk ? st.lastPlan : null;
 
         // Micro header bar above the 3 cards: brief status on left + [А ⇄ Б] order toggle on right
@@ -3651,8 +3657,14 @@ public final class CaptureOverlayService extends Service {
 
             // 1. Draw AR Target Circles 1-2-3 when AR is active (Combo mode 0 or AR-Only mode 1)
             // 1.0.66 (п.2): маркеры — только по калиброванной с экрана геометрии (default рисует смещённые центры)
+            boolean trafficCommittedAr = TrafficState.passId > 0
+                    && st.stageNo >= 1
+                    && TrafficState.passId == st.stageNo + 1000
+                    && "commit".equals(lastReplayOutcome)
+                    && !TrafficState.incomplete;
             boolean drawSteps = (st.overlayDisplayMode == 0 || st.overlayDisplayMode == 1) && st.sessionActive
-                    && geo.calibratedFromScreen && geo.rotationDeg == st.rotationDeg; // 1.0.68 D68-1
+                    && geo.rotationDeg == st.rotationDeg
+                    && (geo.calibratedFromScreen || trafficCommittedAr);
             SolverEngine.SolvePlan plan = st.lastPlan;
             Map<Integer, String> cellStepLbl = new LinkedHashMap<>();
             // 1.0.72 (маркеры): снимок (захваченный в solve) рисуется, пока трио не разобрано;
