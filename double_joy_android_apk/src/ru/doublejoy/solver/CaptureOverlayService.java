@@ -1057,6 +1057,65 @@ public final class CaptureOverlayService extends Service {
         levelSessionActive = true;
         st.sessionActive = true;
         sessionSkipLogged = false;
+        // 1.0.92+: если трафик/автосейв уже закоммитили доску и руку этой партии —
+        // стартуем сессию сразу от трафика, без захвата экрана (на статичном экране ImageReader пуст).
+        final Map<Integer, List<SolverEngine.Layer>> twStart;
+        final boolean trafficReadyForStart;
+        synchronized (TrafficState.class) {
+            boolean passOkStart = TrafficState.passId > 0
+                    && st.stageNo >= 1
+                    && TrafficState.passId == st.stageNo + 1000;
+            twStart = passOkStart
+                    ? TrafficState.snapshotWindowWaits()
+                    : java.util.Collections.emptyMap();
+            trafficReadyForStart = passOkStart
+                    && st.cells != null
+                    && !TrafficState.incomplete
+                    && "commit".equals(lastReplayOutcome)
+                    && twStart != null
+                    && !twStart.isEmpty();
+        }
+        if (trafficReadyForStart) {
+            st.enqueueLogEvent("save", "ТРАФИК",
+                    "Старт сессии по трафику (без скана): Эт." + st.stageNo + " счёт=" + st.curScore,
+                    null, false);
+            st.hasPendingNativeUpdate = true;
+            refreshOverlayUi();
+            MainActivity.notifyNativeStateUpdated();
+            runOnWorkerSafe("старт по трафику", () -> {
+                synchronized (st) {
+                    if (!levelSessionActive || !st.sessionActive || st.cells == null) return;
+                    Map<Integer, SolverEngine.StageCfg> stagesStart = SolverEngine.getStages(getApplicationContext());
+                    SolverEngine.StageCfg scfgStart = stagesStart.get(st.stageNo);
+                    int tgtStart = (scfgStart != null) ? scfgStart.targetScore : 0;
+                    int emptyStart = 0;
+                    for (int cidS = 1; cidS <= SolverEngine.MAX_POS_COUNT; cidS++) {
+                        if (st.cells[cidS] != null && st.cells[cidS].isEmptyPlaceable()) emptyStart++;
+                    }
+                    String modeStart = (st.mode != null && !"survival".equals(st.mode) && emptyStart <= 6)
+                            ? "survival" : st.mode;
+                    String winSigStart = winSigNow();
+                    long t0Start = System.nanoTime();
+                    st.lastSolveWaits = twStart;
+                    st.lastPlan = SolverEngine.solveBestPlan(
+                            st.cells, twStart, st.curScore, tgtStart, modeStart, st.stageNo, false,
+                            resolveFutureQueueFromTraffic(st)
+                    );
+                    if (TrafficState.windowSize() == 3) st.scoreMismatchWarning = "";
+                    long msStart = (System.nanoTime() - t0Start) / 1_000_000L;
+                    logPlanLine(st, modeStart, "traffic", st.lastPlan, msStart);
+                    lastSolvedWindowSig = winSigStart;
+                    freezeTrioAtSolve(winSigStart, "traffic");
+                    captureMarkerSnap(st.lastPlan, "traffic", winSigStart);
+                    st.hasPendingNativeUpdate = true;
+                }
+                mainHandler.post(() -> {
+                    refreshOverlayUi();
+                    MainActivity.notifyNativeStateUpdated();
+                });
+            });
+            return;
+        }
         st.enqueueLogEvent("save", "ТРАФИК", "Старт сессии уровня: скан этапа и руки", null, false);
         st.hasPendingNativeUpdate = true;
         refreshOverlayUi();
@@ -1484,6 +1543,17 @@ public final class CaptureOverlayService extends Service {
                         finalBmp, st.customPalette, stages, allowStageScan
                 );
                 // F1: если «Начать» нажали вне уровня (этап не определён) — сессия не стартует, этап и доску не трогаем.
+                // 1.0.92+: но если трафик уже знает этап и закоммитил доску (например, fallback на uiBmp) — не отменяем старт.
+                boolean trafficKnowsStage = TrafficState.passId > 0
+                        && st.stageNo >= 1
+                        && TrafficState.passId == st.stageNo + 1000
+                        && "commit".equals(lastReplayOutcome)
+                        && !TrafficState.incomplete;
+                if (levelSessionActive && !advancePrevPlanFirst && vo.detectedStageNo < 1 && trafficKnowsStage) {
+                    vo.detectedStageNo = st.stageNo;
+                    st.enqueueLogEvent("save", "ТРАФИК",
+                            "Этап не считан с экрана — взят из трафика: Эт." + st.stageNo, null, false);
+                }
                 if (levelSessionActive && !advancePrevPlanFirst && vo.detectedStageNo < 1) {
                     levelSessionActive = false;
                     st.sessionActive = false;
