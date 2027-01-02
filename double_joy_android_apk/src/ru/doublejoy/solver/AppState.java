@@ -65,6 +65,11 @@ public final class AppState {
     }
     public boolean saveUiScreenshots = false;
     public final List<JSONObject> pendingLogQueue = new ArrayList<>();
+    private java.io.File sessionLogDir;
+    private java.io.File activeLogFile;
+    private int activeLogStage = -1;
+    private int activeLogSeq = 0;
+    private static final int MAX_SESSION_LOG_FILES = 10;
 
     // Frame-to-frame pixel-delta filter state
     public int[] prevFrameArgb;
@@ -91,6 +96,7 @@ public final class AppState {
     }
 
     public synchronized void ensureInitialized(Context ctx) {
+        initLogDir(ctx);
         if (cells == null) {
             Map<Integer, SolverEngine.StageCfg> map = SolverEngine.getStages(ctx);
             SolverEngine.StageCfg stg = map.containsKey(stageNo) ? map.get(stageNo) : map.get(1);
@@ -102,6 +108,7 @@ public final class AppState {
     }
 
     public synchronized void changeStage(Context ctx, int newStageNo) {
+        initLogDir(ctx);
         Map<Integer, SolverEngine.StageCfg> map = SolverEngine.getStages(ctx);
         if (newStageNo < 1) newStageNo = 16;
         if (newStageNo > 16) newStageNo = 1;
@@ -253,9 +260,74 @@ public final class AppState {
             if (withCheckpoint) {
                 le.put("checkpointSnapshot", buildCurrentSnapshotJson());
             }
-            pendingLogQueue.add(le);
-            if (pendingLogQueue.size() > 500) {
-                pendingLogQueue.remove(0);
+            appendLogLineToFile(fullTs,
+                    tag != null ? tag : "ИНФО",
+                    html.replaceAll("<[^>]+>", ""),
+                    subLines);
+        } catch (Exception ignored) {}
+    }
+
+    private synchronized void initLogDir(Context ctx) {
+        if (sessionLogDir == null && ctx != null) {
+            Context appCtx = ctx.getApplicationContext();
+            if (appCtx != null) {
+                sessionLogDir = new java.io.File(appCtx.getFilesDir(), "session_logs");
+            }
+        }
+    }
+
+    public synchronized java.io.File getActiveLogFile() {
+        return activeLogFile;
+    }
+
+    private void rotateOldLogFiles() {
+        try {
+            if (sessionLogDir == null) return;
+            java.io.File[] files = sessionLogDir.listFiles();
+            if (files == null || files.length <= MAX_SESSION_LOG_FILES) return;
+            java.util.Arrays.sort(files, new java.util.Comparator<java.io.File>() {
+                @Override public int compare(java.io.File a, java.io.File b) {
+                    return Long.compare(a.lastModified(), b.lastModified());
+                }
+            });
+            int removeCount = files.length - MAX_SESSION_LOG_FILES;
+            for (int i = 0; i < removeCount; i++) {
+                //noinspection ResultOfMethodCallIgnored
+                files[i].delete();
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void appendLogLineToFile(String fullTs, String tag, String plain, List<String> subLines) {
+        if (sessionLogDir == null) return;
+        try {
+            if (!sessionLogDir.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                sessionLogDir.mkdirs();
+            }
+            if (activeLogFile == null || activeLogStage != stageNo) {
+                String fileTs = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+                activeLogStage = stageNo;
+                activeLogSeq = 0;
+                activeLogFile = new java.io.File(sessionLogDir,
+                        "session_stage" + stageNo + "_" + fileTs + ".log");
+                rotateOldLogFiles();
+            }
+            activeLogSeq++;
+            StringBuilder out = new StringBuilder(256);
+            out.append('[').append(fullTs).append("] [#").append(activeLogSeq)
+                    .append("] [").append(tag).append("] ").append(plain).append('\n');
+            if (subLines != null && !subLines.isEmpty()) {
+                for (String s : subLines) {
+                    if (s == null) continue;
+                    out.append("    ").append(s.replaceAll("<[^>]+>", "")).append('\n');
+                }
+            }
+            try (java.io.BufferedWriter bw = new java.io.BufferedWriter(
+                    new java.io.OutputStreamWriter(
+                            new java.io.FileOutputStream(activeLogFile, true),
+                            java.nio.charset.StandardCharsets.UTF_8))) {
+                bw.write(out.toString());
             }
         } catch (Exception ignored) {}
     }

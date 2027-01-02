@@ -377,6 +377,23 @@ public final class LogScreenStore {
      *  - manifest.json (structured machine-readable log + checkpoints + screen paths)
      *  - viewer.html (offline visual report showing each action and its screenshot side by side)
      */
+    /** Байты активного файла сессионного лога целиком; null, если файла ещё нет или он пуст. */
+    static byte[] readActiveSessionLogBytes() {
+        try {
+            File f = AppState.get().getActiveLogFile();
+            if (f == null || !f.isFile() || f.length() == 0) return null;
+            ByteArrayOutputStream bo = new ByteArrayOutputStream((int) Math.min(f.length(), Integer.MAX_VALUE));
+            try (FileInputStream in = new FileInputStream(f)) {
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            }
+            return bo.toByteArray();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public static ZipBundleResult buildZipBundle(Context ctx, String payloadJsonStr) throws Exception {
         JSONObject root = new JSONObject(payloadJsonStr != null ? payloadJsonStr : "{}");
         int stageNo = root.optInt("stageNo", 1);
@@ -555,7 +572,12 @@ public final class LogScreenStore {
         byte[] plainLogBytes = null;
         int writtenScreens = 0;
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {
-            plainLogBytes = plainLog.toString().getBytes(StandardCharsets.UTF_8);
+            // Полный файл сессии (с 1-го хода этапа), который пишет AppState.enqueueLogEvent.
+            // Если файла нет — прежний текст из entries.
+            byte[] fullSessionLog = readActiveSessionLogBytes();
+            plainLogBytes = fullSessionLog != null
+                    ? fullSessionLog
+                    : plainLog.toString().getBytes(StandardCharsets.UTF_8);
             writeZipBytes(zos, "session.log", plainLogBytes);
             writeZipBytes(zos, "manifest.json", manifestRoot.toString(2).getBytes(StandardCharsets.UTF_8));
             writeZipBytes(zos, "viewer.html", htmlViewer.toString().getBytes(StandardCharsets.UTF_8));

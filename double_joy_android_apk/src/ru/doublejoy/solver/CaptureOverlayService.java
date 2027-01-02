@@ -5162,6 +5162,35 @@ public final class CaptureOverlayService extends Service {
         return sb.append("]").toString();
     }
 
+    private String formatBoardCompact(AppState st) {
+        if (st == null || st.cells == null) return "";
+        StringBuilder sb = new StringBuilder(192);
+        sb.append("Эт.").append(st.stageNo).append(" счёт=").append(st.curScore).append(" [");
+        boolean first = true;
+        for (int cid = 1; cid <= SolverEngine.MAX_POS_COUNT; cid++) {
+            SolverEngine.CellState c = st.cells[cid];
+            if (c == null || c.exist != 1) continue;
+            boolean hasLock = (c.lockScore > st.curScore || c.lockCardScore > st.curScore);
+            boolean hasLay = (c.layers != null && !c.layers.isEmpty());
+            if (!hasLock && !hasLay) continue;
+            if (!first) sb.append(',');
+            first = false;
+            sb.append(cid).append(':');
+            if (c.lockScore > st.curScore) sb.append("LS").append(c.lockScore).append(':');
+            if (c.lockCardScore > st.curScore) sb.append("LC").append(c.lockCardScore).append(':');
+            if (hasLay) {
+                for (int i = 0; i < c.layers.size(); i++) {
+                    if (i > 0) sb.append('.');
+                    SolverEngine.Layer l = c.layers.get(i);
+                    sb.append(l.colour).append('_').append(l.count);
+                }
+            } else {
+                sb.append('-');
+            }
+        }
+        return sb.append(']').toString();
+    }
+
     private void logPlanLine(AppState st, String mode, String src, SolverEngine.SolvePlan p, long elapsedMs) {
         StringBuilder steps = new StringBuilder();
         if (p != null && p.steps != null && !p.steps.isEmpty()) {
@@ -5184,6 +5213,10 @@ public final class CaptureOverlayService extends Service {
                 + " future=" + lastFutureQueueLen + " шаги: " + steps
                 + " итог=" + fs + " пусто=" + fe
                 + " " + tail;
+        String boardSnap = formatBoardCompact(st);
+        if (boardSnap != null && !boardSnap.isEmpty()) {
+            st.enqueueLogEvent("save", "ДОСКА", boardSnap, null, false);
+        }
         st.enqueueLogEvent("save", "ПЛАН", line, null, false);
     }
 
