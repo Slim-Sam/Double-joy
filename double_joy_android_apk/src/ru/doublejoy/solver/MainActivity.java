@@ -168,8 +168,9 @@ public final class MainActivity extends Activity {
 
     private void pushPendingNativeStateToWeb() {
         AppState st = AppState.get();
-        if ((!st.hasPendingNativeUpdate && st.pendingLogQueue.isEmpty()) || webView == null) return;
+        if ((!st.hasPendingNativeUpdate && !st.logFileDirty) || webView == null) return;
         st.hasPendingNativeUpdate = false;
+        st.logFileDirty = false;
         JSONObject payload = st.buildWebSyncPayload();
         final String jsArg = JSONObject.quote(payload.toString());
         webView.evaluateJavascript(

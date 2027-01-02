@@ -80,6 +80,8 @@ public final class AppState {
     public String lastScreenshotDataUri;
     public JSONObject lastCvAnalysisJson;
     public boolean hasPendingNativeUpdate = false;
+    /** 1.0.107: в файл сессии дописана строка лога — нужно отправить в WebView logFileCount. */
+    public volatile boolean logFileDirty = false;
 
     public synchronized void pushCausalHistoryStep(SolverEngine.CausalHistoryStep step) {
         if (step == null) return;
@@ -264,6 +266,7 @@ public final class AppState {
                     tag != null ? tag : "ИНФО",
                     html.replaceAll("<[^>]+>", ""),
                     subLines);
+            logFileDirty = true;
         } catch (Exception ignored) {}
     }
 
@@ -922,6 +925,8 @@ public final class AppState {
                 payload.put("cvAnalysis", lastCvAnalysisJson);
             }
 
+            // 1.0.107: число записей текущего файла сессии для бейджа «📜 Лог»
+            payload.put("logFileCount", activeLogSeq);
             if (!pendingLogQueue.isEmpty()) {
                 JSONArray logArr = new JSONArray();
                 for (JSONObject le : pendingLogQueue) {

@@ -2690,7 +2690,7 @@ APK_PHONE_RUNTIME_JS = r"""
       if (rBtn) rBtn.disabled = el.btnRedo.disabled;
 
       const lBadge = document.getElementById("apkLogBadge");
-      if (lBadge) lBadge.textContent = String(state.actionLog.length);
+      if (lBadge) lBadge.textContent = String(typeof window.apkLogFileCount === "number" ? window.apkLogFileCount : state.actionLog.length);
 
       const ovBtn = document.getElementById("btnApkOverlay");
       if (ovBtn && window.AndroidHost && typeof window.AndroidHost.isOverlayActive === "function") {
@@ -3799,6 +3799,7 @@ def main() -> None:
         window._apkApplyingNativeSnapshot = true;
         try {
         const obj = typeof payload === "string" ? JSON.parse(payload) : payload;
+        if (typeof obj.logFileCount === "number") window.apkLogFileCount = obj.logFileCount;
         if (obj.stateSeq || (obj.snapshot && obj.snapshot.stateSeq)) {
           window._apkLastNativeStateSeq = Number(obj.stateSeq || (obj.snapshot && obj.snapshot.stateSeq) || 0);
         }"""
