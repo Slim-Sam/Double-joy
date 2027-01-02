@@ -1184,7 +1184,7 @@ public final class CaptureOverlayService extends Service {
                     for (int cidS = 1; cidS <= SolverEngine.MAX_POS_COUNT; cidS++) {
                         if (st.cells[cidS] != null && st.cells[cidS].isEmptyPlaceable()) emptyStart++;
                     }
-                    String modeStart = (st.mode != null && !"survival".equals(st.mode) && emptyStart <= 6)
+                    String modeStart = (st.mode != null && !"survival".equals(st.mode) && !"oracle".equals(st.mode) && emptyStart <= 6)
                             ? "survival" : st.mode;
                     String winSigStart = winSigNow();
                     long t0Start = System.nanoTime();
@@ -2595,7 +2595,7 @@ public final class CaptureOverlayService extends Service {
                                     if (st.cells[cidB] != null && st.cells[cidB].isEmptyPlaceable()) emptyBtn++;
                                 }
                                 // 1.0.86: при <= 6 пустых клеток считаем как survival (как в автоплане)
-                                String modeBtn = (st.mode != null && !"survival".equals(st.mode) && emptyBtn <= 6) ? "survival" : st.mode;
+                                String modeBtn = (st.mode != null && !"survival".equals(st.mode) && !"oracle".equals(st.mode) && emptyBtn <= 6) ? "survival" : st.mode;
                                 st.lastPlan = (solveAllowed(st) && !hold2)
                                         ? SolverEngine.solveBestPlan(
                                         st.cells, waits2, st.curScore, stgTarget, modeBtn, st.stageNo, false,
@@ -3635,8 +3635,8 @@ public final class CaptureOverlayService extends Service {
                                 for (int cidSv = 1; cidSv <= SolverEngine.MAX_POS_COUNT; cidSv++) {
                                     if (st.cells[cidSv] != null && st.cells[cidSv].isEmptyPlaceable()) emptySv++;
                                 }
-                                String modeSv = st.mode != null ? st.mode : "balanced";
-                                if (!"survival".equals(modeSv) && emptySv <= 6) modeSv = "survival"; // 1.0.85: порог 5→6
+                                String modeSv = st.mode != null ? st.mode : "oracle";
+                                if (!"survival".equals(modeSv) && !"oracle".equals(modeSv) && emptySv <= 6) modeSv = "survival"; // 1.0.85: порог 5→6
                                 long t0Sv = System.nanoTime();
                                 st.lastSolveWaits = waitsSv;
                                 // 1.0.83: без руки из трафика план не строим

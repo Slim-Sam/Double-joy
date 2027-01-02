@@ -32,7 +32,7 @@ public final class AppState {
     public int geoScreenW = -1, geoScreenH = -1;
     /** 1.0.68 (D68-3): клетки, заполненные со скана без трафика (adopt доски с экрана / approx forceExact). */
     public final java.util.Set<Integer> approxCells = new java.util.HashSet<>();
-    public String mode = "balanced";
+    public String mode = "oracle";
     public SolverEngine.CellState[] cells;
     // 1.0.99: доска загружена из файла сохранения (ИМПОРТ); сбрасывается после первого использования в buildBoardFromTraffic() и в resetReplayState().
     public volatile boolean boardImportedFromFile = false;

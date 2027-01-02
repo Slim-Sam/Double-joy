@@ -1504,10 +1504,10 @@ button, select, input, .hex-cell, .hand-slot {
       <div class="solve-controls-bar">
         <select id="solveModeSelect" title="Режим поиска и защиты от зажима следующей рукой">
           <option value="fast">Быстрый (лучей: 55)</option>
-          <option value="balanced" selected>Оптимальный + Прогноз руки</option>
+          <option value="balanced">Оптимальный + Прогноз руки</option>
           <option value="survival">🛡 Выживание (анти-зажим поля)</option>
           <option value="deep">Максимальный (лучей: 340)</option>
-          <option value="oracle">🧿 Провидец</option>
+          <option value="oracle" selected>🧿 Провидец</option>
         </select>
         <button id="btnSolveNow" class="btn-primary btn-solve-big">🔍 Найти лучший ход</button>
       </div>
@@ -6683,8 +6683,8 @@ const OfflineEngine = (() => {
       appendLog({
         cat: "save",
         tag: "СТАРТ",
-        html: `Сессия запущена (Этап ${state.stageNo}, Счёт ${state.curScore}). Версия (v1.0.109). Автосохранение включено.`,
-        plain: `Сессия запущена (Этап ${state.stageNo}, Счёт ${state.curScore}). Версия (v1.0.109). Автосохранение включено.`,
+        html: `Сессия запущена (Этап ${state.stageNo}, Счёт ${state.curScore}). Версия (v1.0.110). Автосохранение включено.`,
+        plain: `Сессия запущена (Этап ${state.stageNo}, Счёт ${state.curScore}). Версия (v1.0.110). Автосохранение включено.`,
       });
     }
   }
