@@ -1996,6 +1996,7 @@ APK_PHONE_RUNTIME_JS = r"""
       balanced: "⚖️ Баланс очков, комбо и прогноза на 14 будущих раздач (160 лучей) — оптимально для постоянной игры.",
       survival: "🛡 Усиленная расчистка башен и сохранение пустых клеток ×1.35 (220 лучей) — когда на поле тесно (≤ 3–4 клеток).",
       deep: "🔬 Максимальная глубина перебора (340 лучей + двойной прогноз по 24 финалистам) — для сложных концовок.",
+      oracle: "🧿 Тестовый режим: доверяет рукам из реального трафика, без случайных добавок. Включается только вручную.",
     };
     const SOLVE_MODE_STORAGE_KEY = "double_joy_apk_solve_mode_v1";
 
@@ -2164,6 +2165,7 @@ APK_PHONE_RUNTIME_JS = r"""
       balanced: "⚖️ Оптимальный",
       survival: "🛡 Выживание",
       deep: "🔬 Максимальный",
+      oracle: "🧿 Провидец",
     };
 
     function computeJsModeAdvice() {
@@ -2172,6 +2174,7 @@ APK_PHONE_RUNTIME_JS = r"""
       const targetScore = stg ? stg.targetScore : 450;
       const plan = state.plans && state.plans[0] ? state.plans[0] : null;
       if (plan && plan.isWin) return null;
+      if (curM === "oracle") return null;
 
       let totalCells = 0, emptyNow = 0, activeLocks = 0, multiTowers = 0;
       for (let cid = 1; cid <= 42; cid++) {
