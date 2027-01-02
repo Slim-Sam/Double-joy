@@ -299,6 +299,7 @@ public final class SolverEngine {
         if ("fast".equals(mode)) return "⚡ Быстрый";
         if ("survival".equals(mode)) return "🛡 Выживание";
         if ("deep".equals(mode)) return "🔬 Максимальный";
+        if ("oracle".equals(mode)) return "🧿 Провидец";
         return "⚖️ Оптимальный";
     }
 
@@ -326,6 +327,7 @@ public final class SolverEngine {
         // (🔨 молоток, 🔄 обновить, переместить столбик) и их применённых эффектов.
         String curM = (currentMode == null || currentMode.isEmpty()) ? "balanced" : currentMode;
         if (plan != null && plan.isWin) return out;
+        if ("oracle".equals(curM)) return out;
 
         int totalCells = 0;
         int emptyNow = 0;
@@ -1316,7 +1318,7 @@ public final class SolverEngine {
             lockTowerBonus += gained * (remGap <= 25 ? 36.0 : 20.0) * rushMult;
         }
 
-        boolean survMode = "survival".equals(mode);
+        boolean survMode = "survival".equals(mode) || ("oracle".equals(mode) && emptyCells <= 5);
         double survMult = survMode ? 1.35 : (emptyCells <= 4 ? 1.30 : (emptyCells <= 6 ? 1.15 : 1.0));
 
         // Penalize disconnected islands of the same top color (especially when split blocks >= 8..10!)
@@ -1724,6 +1726,11 @@ public final class SolverEngine {
     }
 
     private static double evaluateRolloutLookahead(CellState[] leafCells, int[][] hexDist, double staticEval, int leafScore, int targetScore, String mode, List<List<Layer>>[] predQueue, long deadlineNs) {
+        return evaluateRolloutLookahead(leafCells, hexDist, staticEval, leafScore, targetScore, mode, predQueue, 0, deadlineNs);
+    }
+
+    private static double evaluateRolloutLookahead(CellState[] leafCells, int[][] hexDist, double staticEval, int leafScore, int targetScore, String mode, List<List<Layer>>[] predQueue, int realTrafficCount, long deadlineNs) {
+        boolean oracleMode = "oracle".equals(mode);
         int initEmp = 0;
         for (int cid = 1; cid <= MAX_POS_COUNT; cid++) {
             if (leafCells[cid] != null && leafCells[cid].isEmptyPlaceable()) initEmp++;
@@ -1752,32 +1759,99 @@ public final class SolverEngine {
                     pSum += 2200.0;
                     break;
                 }
-                boolean[] used = new boolean[3];
                 boolean ok = true;
-                for (int st = 0; st < 3; st++) {
-                    if (targetScore > 0 && qcs >= targetScore) break;
-                    int bSi = -1;
-                    SimResult bSim = null;
-                    double bVal = -1e18;
-                    for (int si = 0; si < 3; si++) {
-                        if (used[si]) continue;
-                        List<Layer> card = qh.get(si);
+                if (oracleMode && qi == 0 && realTrafficCount >= 1) {
+                    // Для первой гарантированной руки из трафика пробуем все 3 варианта стартовой карты
+                    CellState[] bestCb = null;
+                    int bestCs = qcs;
+                    double bestEndVal = -1e18;
+                    for (int firstSi = 0; firstSi < 3; firstSi++) {
+                        if (System.nanoTime() >= deadlineNs) break;
+                        SimResult firstSim = null;
+                        double firstVal = -1e18;
+                        List<Layer> firstCard = qh.get(firstSi);
                         for (int cid = 1; cid <= MAX_POS_COUNT; cid++) {
                             if (!qcb[cid].isEmptyPlaceable()) continue;
-                            SimResult sm = simulatePlaceCard(qcb, card, cid, qcs);
+                            SimResult sm = simulatePlaceCard(qcb, firstCard, cid, qcs);
                             if (!sm.valid) continue;
-                            double v = evaluateBoard(sm.newCells, hexDist, sm.finalScore, qcs, targetScore, st + 1, 3, sm.unlockedCells.size(), sm.comboBonusScore, mode);
-                            if (v > bVal) {
-                                bVal = v;
-                                bSi = si;
-                                bSim = sm;
+                            double v = evaluateBoard(sm.newCells, hexDist, sm.finalScore, qcs, targetScore, 1, 3, sm.unlockedCells.size(), sm.comboBonusScore, mode);
+                            if (v > firstVal) {
+                                firstVal = v;
+                                firstSim = sm;
                             }
                         }
+                        if (firstSim == null) continue;
+                        CellState[] bCells = firstSim.newCells;
+                        int bScore = firstSim.finalScore;
+                        boolean[] used = new boolean[3];
+                        used[firstSi] = true;
+                        boolean branchOk = true;
+                        for (int st = 1; st < 3; st++) {
+                            if (targetScore > 0 && bScore >= targetScore) break;
+                            int bSi = -1;
+                            SimResult bSim = null;
+                            double bVal = -1e18;
+                            for (int si = 0; si < 3; si++) {
+                                if (used[si]) continue;
+                                List<Layer> card = qh.get(si);
+                                for (int cid = 1; cid <= MAX_POS_COUNT; cid++) {
+                                    if (!bCells[cid].isEmptyPlaceable()) continue;
+                                    SimResult sm = simulatePlaceCard(bCells, card, cid, bScore);
+                                    if (!sm.valid) continue;
+                                    double v = evaluateBoard(sm.newCells, hexDist, sm.finalScore, bScore, targetScore, st + 1, 3, sm.unlockedCells.size(), sm.comboBonusScore, mode);
+                                    if (v > bVal) {
+                                        bVal = v;
+                                        bSi = si;
+                                        bSim = sm;
+                                    }
+                                }
+                            }
+                            if (bSim == null) { branchOk = false; break; }
+                            used[bSi] = true;
+                            bCells = bSim.newCells;
+                            bScore = bSim.finalScore;
+                        }
+                        if (!branchOk) continue;
+                        double endVal = evaluateBoard(bCells, hexDist, bScore, qcs, targetScore, 3, 3, 0, 0, mode);
+                        if (endVal > bestEndVal) {
+                            bestEndVal = endVal;
+                            bestCb = bCells;
+                            bestCs = bScore;
+                        }
                     }
-                    if (bSim == null) { ok = false; break; }
-                    used[bSi] = true;
-                    qcb = bSim.newCells;
-                    qcs = bSim.finalScore;
+                    if (bestCb == null) {
+                        ok = false;
+                    } else {
+                        qcb = bestCb;
+                        qcs = bestCs;
+                    }
+                } else {
+                    boolean[] used = new boolean[3];
+                    for (int st = 0; st < 3; st++) {
+                        if (targetScore > 0 && qcs >= targetScore) break;
+                        int bSi = -1;
+                        SimResult bSim = null;
+                        double bVal = -1e18;
+                        for (int si = 0; si < 3; si++) {
+                            if (used[si]) continue;
+                            List<Layer> card = qh.get(si);
+                            for (int cid = 1; cid <= MAX_POS_COUNT; cid++) {
+                                if (!qcb[cid].isEmptyPlaceable()) continue;
+                                SimResult sm = simulatePlaceCard(qcb, card, cid, qcs);
+                                if (!sm.valid) continue;
+                                double v = evaluateBoard(sm.newCells, hexDist, sm.finalScore, qcs, targetScore, st + 1, 3, sm.unlockedCells.size(), sm.comboBonusScore, mode);
+                                if (v > bVal) {
+                                    bVal = v;
+                                    bSi = si;
+                                    bSim = sm;
+                                }
+                            }
+                        }
+                        if (bSim == null) { ok = false; break; }
+                        used[bSi] = true;
+                        qcb = bSim.newCells;
+                        qcs = bSim.finalScore;
+                    }
                 }
                 if (!ok) {
                     // аудит: недоведённая рука очереди считается проваленной (как в синтетике), pAlive не инкрементируется
@@ -1801,15 +1875,25 @@ public final class SolverEngine {
         // 2. Синтетические стратифицированные руки — добивка хвоста
         List<List<List<Layer>>> handsToPlay = suite;
         int nHands = handsToPlay.size();
+        if (oracleMode && realTrafficCount >= 2 && pSteps > 0) {
+            return staticEval * 0.48 + (pSum / pSteps) + ((double) pAlive / pSteps) * 1400.0;
+        }
+        if (oracleMode && realTrafficCount == 1) {
+            nHands = Math.min(nHands, 4);
+        }
         int sAlive = 0;
+        int sDone = 0;
         double sSum = 0.0;
 
         for (int h = 0; h < nHands; h++) {
             if (System.nanoTime() >= deadlineNs) {
-                // аудит: неоценённые руки считаем проваленными — неоценённая нода не получает преимущество
-                for (int hf = h; hf < nHands; hf++) sSum -= 1200.0;
+                if (!oracleMode) {
+                    // аудит: неоценённые руки считаем проваленными — неоценённая нода не получает преимущество
+                    for (int hf = h; hf < nHands; hf++) sSum -= 1200.0;
+                }
                 break;
             }
+            sDone++;
             List<List<Layer>> rh = handsToPlay.get(h);
             CellState[] cb = leafCells;
             int cs = leafScore;
@@ -1864,13 +1948,17 @@ public final class SolverEngine {
             }
         }
 
+        int sDenom = oracleMode ? Math.max(1, sDone) : nHands;
         if (pSteps == 0) {
-            return staticEval * 0.48 + (sSum / nHands) + ((double) sAlive / nHands) * 1400.0;
+            return staticEval * 0.48 + (sSum / sDenom) + ((double) sAlive / sDenom) * 1400.0;
         }
-        double w = (double) pSteps / (pSteps + nHands);
+        if (oracleMode && sDone == 0) {
+            return staticEval * 0.48 + (pSum / pSteps) + ((double) pAlive / pSteps) * 1400.0;
+        }
+        double w = (double) pSteps / (pSteps + sDenom);
         return staticEval * 0.48
-                + (w * (pSum / pSteps) + (1 - w) * (sSum / nHands))
-                + (w * ((double) pAlive / pSteps) + (1 - w) * ((double) sAlive / nHands)) * 1400.0;
+                + (w * (pSum / pSteps) + (1 - w) * (sSum / sDenom))
+                + (w * ((double) pAlive / pSteps) + (1 - w) * ((double) sAlive / sDenom)) * 1400.0;
     }
 
     private static String boardSig(CellState[] cells, int score) {
@@ -1944,6 +2032,7 @@ public final class SolverEngine {
         if ("fast".equals(mode)) return 250L;
         if ("survival".equals(mode)) return 1400L; // 1.0.83: 900→1400 (empty<=5 переключает сюда)
         if ("deep".equals(mode)) return 2200L;     // 1.0.83: 1400→2200
+        if ("oracle".equals(mode)) return 2200L;   // 🧿 Провидец (тест по трафику)
         return 1000L;                              // 1.0.83: 600→1000 (balanced, тайм-ауты из логов)
     }
 
@@ -2070,6 +2159,9 @@ public final class SolverEngine {
         } else if ("survival".equals(mode)) {
             beamWidth = 280; // 1.0.85: 220→280
             rolloutLimit = 24; // 1.0.85: 18→24
+        } else if ("oracle".equals(mode)) {
+            beamWidth = 340;
+            rolloutLimit = 28;
         } else if ("deep".equals(mode)) {
             beamWidth = 400; // 1.0.85: 340→400
             rolloutLimit = 28; // 1.0.85: 24→28
@@ -2253,7 +2345,13 @@ public final class SolverEngine {
                         timedOut = true;
                         break;
                     }
-                    fn.eval = evaluateRolloutLookahead(fn.cells, hexDist, fn.eval, fn.score, targetScore, mode, predQueue, deadlineNs);
+                    int realTrafficCount = 0;
+                    if (trafficFutureQueue != null) {
+                        for (List<List<Layer>> fh : trafficFutureQueue) {
+                            if (fh != null && fh.size() == 3) realTrafficCount++;
+                        }
+                    }
+                    fn.eval = evaluateRolloutLookahead(fn.cells, hexDist, fn.eval, fn.score, targetScore, mode, predQueue, realTrafficCount, deadlineNs);
                     evaluated++;
                     if (System.nanoTime() >= deadlineNs) timedOut = true; // аудит: хвост бюджета уже сожжён rollout'ом
                 }
