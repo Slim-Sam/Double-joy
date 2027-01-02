@@ -1,0 +1,871 @@
+=== ЛОГ РЕШАЛКИ «ДВОЙНАЯ РАДОСТЬ» С ПРИКРЕПЛЁННЫМИ СКРИНАМИ ===
+Этап: 8 | Текущий счёт: 470 | Режим расчёта: deep | Ручной ракурс: 0° | Записей: 800 | Скриншотов: 8
+================================================================
+[2027-01-01 10:14:09] [#2660] [СВЕРКА] геометрия переиспользована: cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 calibratedFromScreen=true
+[2027-01-01 10:14:09] [#2661] [СВЕРКА] GEO src=reused cal=true cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 rot=0 screen=720x1560
+[2027-01-01 10:14:09] [#2662] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:09] [#2663] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:09] [#2664] [СКАН-ДБГ] cid=4 kind=STACK conf=0.91 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 10:14:09] [#2665] [СКАН-ДБГ] cid=5 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:09] [#2666] [СКАН-ДБГ] cid=9 kind=STACK conf=0.78 cap=1 kcap=3 layers(b->t)=1x3
+[2027-01-01 10:14:09] [#2667] [СКАН-ДБГ] cid=10 kind=STACK conf=0.94 cap=3 kcap=8 layers(b->t)=3x8
+[2027-01-01 10:14:09] [#2668] [СКАН-ДБГ] cid=11 kind=STACK conf=0.91 cap=6 kcap=5 layers(b->t)=6x5
+[2027-01-01 10:14:09] [#2669] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:09] [#2670] [СКАН-ДБГ] cid=15 kind=STACK conf=0.91 cap=4 kcap=7 layers(b->t)=4x7
+[2027-01-01 10:14:09] [#2671] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:09] [#2672] [СКАН-ДБГ] cid=17 kind=STACK conf=0.65 cap=7 kcap=8 layers(b->t)=8x2,5x2,1x2,3x1,7x1
+[2027-01-01 10:14:09] [#2673] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.89 cap=0 kcap=0
+[2027-01-01 10:14:09] [#2674] [СКАН-ДБГ] cid=19 kind=STACK conf=0.90 cap=1 kcap=4 layers(b->t)=6x2,1x3
+[2027-01-01 10:14:09] [#2675] [СКАН-ДБГ] cid=23 kind=STACK conf=0.91 cap=5 kcap=9 layers(b->t)=5x9
+[2027-01-01 10:14:09] [#2676] [СКАН-ДБГ] cid=24 kind=STACK conf=0.86 cap=2 kcap=6 layers(b->t)=2x6
+[2027-01-01 10:14:09] [#2677] [СКАН-ДБГ] cid=25 kind=STACK conf=0.89 cap=1 kcap=5 layers(b->t)=1x5
+[2027-01-01 10:14:09] [#2678] [СКАН-ДБГ] cid=26 kind=STACK conf=0.89 cap=2 kcap=7 layers(b->t)=2x7
+[2027-01-01 10:14:09] [#2679] [СКАН-ДБГ] cid=29 kind=STACK conf=0.95 cap=3 kcap=6 layers(b->t)=3x6
+[2027-01-01 10:14:09] [#2680] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=8 kcap=6 layers(b->t)=8x6
+[2027-01-01 10:14:09] [#2681] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:09] [#2682] [СКАН-ДБГ] cid=33 kind=STACK conf=0.92 cap=5 kcap=3 layers(b->t)=7x2,5x2
+[2027-01-01 10:14:09] [#2683] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 8, Счёт экрана: 190, в решалке: 190, доска: трафик, отличий: 1)
+    -> 📸 СКРИН ДЕЙСТВИЯ #2683 [СВЕРКА]: screens/2683-2684_101409_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 1 — обновить по скану
+    -> • Клетка #25: в прилож. [Play×5] ↔ решение [Петля×5]
+[2027-01-01 10:14:11] [#2684] [СВЕРКА] 🔍 Утверждена синхронизация поля с игрой (Этап 8, Счёт 190, изменено клеток: 1)
+    -> 📸 СКРИН ДЕЙСТВИЯ #2684 [СВЕРКА]: screens/2683-2684_101409_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 1 — обновить по скану
+    -> • Клетка #25: Play×5 → Play×5
+[2027-01-01 10:14:11] [#2685] [МАРКЕРЫ] MARKER SNAP clear reason=sverka (src=traffic)
+[2027-01-01 10:14:11] [#2686] [ПЛАН] Эт.8 счёт=190 режим=deep источник=sverka waits=traffic-window waitsSlots=[1:-,2:-,3:Круг×2→Дв.Play×4] future=4 шаги: s3->5 итог=190 пусто=5 Рассчитал: 81 мс
+[2027-01-01 10:14:11] [#2687] [МАРКЕРЫ] MARKER SNAP capture src=sverka sig=1008:56 steps=1
+[2027-01-01 10:14:11] [#2688] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=25 scan=Петля×5 traffic=Play×5 → трафик (перекрыта)
+[2027-01-01 10:14:11] [#2689] [ТРАФИК] ADOPT counts: traffic=1 scanOnly=0
+[2027-01-01 10:14:11] [#2690] [СВЕРКА] SVERKA apply=1 traffic=1 approx=0 skipServer=0 skipGeo=0 selected=1 changed=0 forceExact=1 verifyFailed=0 base=50->50 handled=50->50
+[2027-01-01 10:14:16] [#2691] [ЧИСТЫЙ КАДР] clean frame: drained=1 waitMs=164 fallback=0
+[2027-01-01 10:14:16] [#2692] [СВЕРКА] геометрия переиспользована: cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 calibratedFromScreen=true
+[2027-01-01 10:14:16] [#2693] [СВЕРКА] GEO src=reused cal=true cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 rot=0 screen=720x1560
+[2027-01-01 10:14:16] [#2694] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:16] [#2695] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:16] [#2696] [СКАН-ДБГ] cid=4 kind=STACK conf=0.91 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 10:14:16] [#2697] [СКАН-ДБГ] cid=5 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:16] [#2698] [СКАН-ДБГ] cid=9 kind=STACK conf=0.78 cap=1 kcap=3 layers(b->t)=1x3
+[2027-01-01 10:14:16] [#2699] [СКАН-ДБГ] cid=10 kind=STACK conf=0.94 cap=3 kcap=8 layers(b->t)=3x8
+[2027-01-01 10:14:16] [#2700] [СКАН-ДБГ] cid=11 kind=STACK conf=0.91 cap=6 kcap=5 layers(b->t)=6x5
+[2027-01-01 10:14:16] [#2701] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:16] [#2702] [СКАН-ДБГ] cid=15 kind=STACK conf=0.91 cap=4 kcap=7 layers(b->t)=4x7
+[2027-01-01 10:14:16] [#2703] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:16] [#2704] [СКАН-ДБГ] cid=17 kind=STACK conf=0.65 cap=7 kcap=8 layers(b->t)=8x2,5x2,1x2,3x1,7x1
+[2027-01-01 10:14:16] [#2705] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.89 cap=0 kcap=0
+[2027-01-01 10:14:16] [#2706] [СКАН-ДБГ] cid=19 kind=STACK conf=0.90 cap=1 kcap=4 layers(b->t)=6x2,1x3
+[2027-01-01 10:14:16] [#2707] [СКАН-ДБГ] cid=23 kind=STACK conf=0.91 cap=5 kcap=9 layers(b->t)=5x9
+[2027-01-01 10:14:16] [#2708] [СКАН-ДБГ] cid=24 kind=STACK conf=0.86 cap=2 kcap=6 layers(b->t)=2x6
+[2027-01-01 10:14:16] [#2709] [СКАН-ДБГ] cid=25 kind=STACK conf=0.89 cap=1 kcap=5 layers(b->t)=1x5
+[2027-01-01 10:14:16] [#2710] [СКАН-ДБГ] cid=26 kind=STACK conf=0.89 cap=2 kcap=7 layers(b->t)=2x7
+[2027-01-01 10:14:16] [#2711] [СКАН-ДБГ] cid=29 kind=STACK conf=0.95 cap=3 kcap=6 layers(b->t)=3x6
+[2027-01-01 10:14:16] [#2712] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=8 kcap=6 layers(b->t)=8x6
+[2027-01-01 10:14:16] [#2713] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:16] [#2714] [СКАН-ДБГ] cid=33 kind=STACK conf=0.92 cap=5 kcap=3 layers(b->t)=7x2,5x2
+[2027-01-01 10:14:16] [#2715] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 8, Счёт экрана: 190, в решалке: 190, доска: трафик, отличий: 1)
+    -> 📸 СКРИН ДЕЙСТВИЯ #2715 [СВЕРКА]: screens/2715-2716_101416_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 1 — обновить по скану
+    -> • Клетка #25: в прилож. [Play×5] ↔ решение [Петля×5]
+[2027-01-01 10:14:17] [#2716] [СВЕРКА] 🔍 Утверждена синхронизация поля с игрой (Этап 8, Счёт 190, изменено клеток: 1)
+    -> 📸 СКРИН ДЕЙСТВИЯ #2716 [СВЕРКА]: screens/2715-2716_101416_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 1 — обновить по скану
+    -> • Клетка #25: Play×5 → Play×5
+[2027-01-01 10:14:17] [#2717] [МАРКЕРЫ] MARKER SNAP clear reason=sverka (src=sverka)
+[2027-01-01 10:14:17] [#2718] [ПЛАН] Эт.8 счёт=190 режим=deep источник=sverka waits=traffic-window waitsSlots=[1:-,2:-,3:Круг×2→Дв.Play×4] future=4 шаги: s3->5 итог=190 пусто=5 Рассчитал: 81 мс
+[2027-01-01 10:14:17] [#2719] [МАРКЕРЫ] MARKER SNAP capture src=sverka sig=1008:56 steps=1
+[2027-01-01 10:14:17] [#2720] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=25 scan=Петля×5 traffic=Play×5 → трафик (перекрыта)
+[2027-01-01 10:14:17] [#2721] [ТРАФИК] ADOPT counts: traffic=1 scanOnly=0
+[2027-01-01 10:14:17] [#2722] [СВЕРКА] SVERKA apply=1 traffic=1 approx=0 skipServer=0 skipGeo=0 selected=1 changed=0 forceExact=1 verifyFailed=0 base=50->50 handled=50->50
+[2027-01-01 10:14:20] [#2723] [ТРАФИК] PlaceReq seq56->cell12 merge=12_11 win=[56]
+[2027-01-01 10:14:20] [#2724] [ТРАФИК] battle pass=1008 move=51 score=190 win=[#57,#58,#59]
+[2027-01-01 10:14:20] [#2725] [ТРАФИК] СЛИЯНИЕ seq56 применено (сервер): 12→11 srcPre=пусто score=190->190 auto=false
+[2027-01-01 10:14:20] [#2726] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/51 wm=50->51 calc=190 traffic=190 commit=yes order=[56]
+[2027-01-01 10:14:20] [#2727] [ПЛАН] Эт.8 счёт=190 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:Крылья×4,2:Знак×3→Молния×1,3:Круг×2→Петля×1] future=3 шаги: s2->16,s1->5,s3->18 итог=200 пусто=7 Рассчитал: 338 мс
+[2027-01-01 10:14:20] [#2728] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:57,58,59 steps=3
+[2027-01-01 10:14:20] [#2729] [ТРАФИК] ПЛАН frozen trio seqs=[57,58,59]
+[2027-01-01 10:14:22] [#2730] [ЧИСТЫЙ КАДР] clean frame: drained=1 waitMs=159 fallback=0
+[2027-01-01 10:14:22] [#2731] [СВЕРКА] геометрия переиспользована: cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 calibratedFromScreen=true
+[2027-01-01 10:14:22] [#2732] [СВЕРКА] GEO src=reused cal=true cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 rot=0 screen=720x1560
+[2027-01-01 10:14:22] [#2733] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:22] [#2734] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:22] [#2735] [СКАН-ДБГ] cid=4 kind=STACK conf=0.94 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 10:14:22] [#2736] [СКАН-ДБГ] cid=5 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:22] [#2737] [СКАН-ДБГ] cid=9 kind=STACK conf=0.75 cap=1 kcap=3 layers(b->t)=1x3
+[2027-01-01 10:14:22] [#2738] [СКАН-ДБГ] cid=10 kind=STACK conf=0.94 cap=3 kcap=8 layers(b->t)=6x7,3x1
+[2027-01-01 10:14:22] [#2739] [СКАН-ДБГ] cid=11 kind=STACK conf=0.82 cap=6 kcap=2 layers(b->t)=6x1
+[2027-01-01 10:14:22] [#2740] [СКАН-ДБГ] cid=12 kind=STACK conf=0.81 cap=7 kcap=2 layers(b->t)=7x2
+[2027-01-01 10:14:22] [#2741] [СКАН-ДБГ] cid=15 kind=STACK conf=0.91 cap=4 kcap=7 layers(b->t)=4x7
+[2027-01-01 10:14:22] [#2742] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:22] [#2743] [СКАН-ДБГ] cid=17 kind=STACK conf=0.65 cap=7 kcap=8 layers(b->t)=8x2,5x2,1x2,3x1,7x1
+[2027-01-01 10:14:22] [#2744] [СКАН-ДБГ] cid=18 kind=LOCKED conf=0.89 cap=0 kcap=0
+[2027-01-01 10:14:22] [#2745] [СКАН-ДБГ] cid=19 kind=STACK conf=0.90 cap=1 kcap=4 layers(b->t)=6x2,1x3
+[2027-01-01 10:14:22] [#2746] [СКАН-ДБГ] cid=23 kind=STACK conf=0.91 cap=5 kcap=9 layers(b->t)=5x9
+[2027-01-01 10:14:22] [#2747] [СКАН-ДБГ] cid=24 kind=STACK conf=0.86 cap=2 kcap=6 layers(b->t)=2x6
+[2027-01-01 10:14:22] [#2748] [СКАН-ДБГ] cid=25 kind=STACK conf=0.89 cap=1 kcap=5 layers(b->t)=1x5
+[2027-01-01 10:14:22] [#2749] [СКАН-ДБГ] cid=26 kind=STACK conf=0.89 cap=2 kcap=7 layers(b->t)=2x7
+[2027-01-01 10:14:22] [#2750] [СКАН-ДБГ] cid=29 kind=STACK conf=0.95 cap=3 kcap=6 layers(b->t)=3x6
+[2027-01-01 10:14:22] [#2751] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=8 kcap=6 layers(b->t)=8x6
+[2027-01-01 10:14:22] [#2752] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:22] [#2753] [СКАН-ДБГ] cid=33 kind=STACK conf=0.92 cap=5 kcap=3 layers(b->t)=7x2,5x2
+[2027-01-01 10:14:22] [#2754] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 8, Счёт экрана: 190, в решалке: 190, доска: трафик, отличий: 2)
+    -> 📸 СКРИН ДЕЙСТВИЯ #2754 [СВЕРКА]: screens/2754-2755_101422_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 2 — обновить по скану
+    -> • Клетка #11: в прилож. [Дв.Play×9] ↔ решение [Дв.Play×1]
+    -> • Клетка #25: в прилож. [Play×5] ↔ решение [Петля×5]
+[2027-01-01 10:14:23] [#2755] [СВЕРКА] 🔍 Утверждена синхронизация поля с игрой (Этап 8, Счёт 190, изменено клеток: 2)
+    -> 📸 СКРИН ДЕЙСТВИЯ #2755 [СВЕРКА]: screens/2754-2755_101422_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 2 — обновить по скану
+    -> • Клетка #11: Дв.Play×9 → Дв.Play×9
+    -> • Клетка #25: Play×5 → Play×5
+[2027-01-01 10:14:23] [#2756] [МАРКЕРЫ] MARKER SNAP clear reason=sverka (src=traffic)
+[2027-01-01 10:14:23] [#2757] [ПЛАН] Эт.8 счёт=190 режим=survival источник=sverka waits=traffic-window waitsSlots=[1:Крылья×4,2:Знак×3→Молния×1,3:Круг×2→Петля×1] future=3 шаги: s2->16,s1->5,s3->18 итог=200 пусто=7 Рассчитал: 241 мс
+[2027-01-01 10:14:23] [#2758] [ТРАФИК] ПЛАН frozen trio seqs=[57, 58, 59] (solve=sverka)
+[2027-01-01 10:14:23] [#2759] [МАРКЕРЫ] MARKER SNAP capture src=sverka sig=1008:57,58,59 steps=3
+[2027-01-01 10:14:23] [#2760] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=25 scan=Петля×5 traffic=Play×5 → трафик (перекрыта)
+[2027-01-01 10:14:23] [#2761] [ТРАФИК] ADOPT counts: traffic=2 scanOnly=0
+[2027-01-01 10:14:23] [#2762] [ТРАФИК] ADOPT calib: #11 scan=1 traffic=9
+[2027-01-01 10:14:23] [#2763] [СВЕРКА] SVERKA apply=2 traffic=2 approx=0 skipServer=0 skipGeo=0 selected=2 changed=0 forceExact=1 verifyFailed=0 base=51->51 handled=51->51
+[2027-01-01 10:14:26] [#2764] [ТРАФИК] PlaceReq seq58->cell16 merge=16_15|10_16 win=[57,58,59]
+[2027-01-01 10:14:26] [#2765] [ТРАФИК] battle pass=1008 move=52 score=200 win=[#57,#59]
+[2027-01-01 10:14:26] [#2766] [ТРАФИК] СЛИЯНИЕ seq58 применено (сервер): 16→15 srcPre=пусто score=190->200 auto=false, 10→16 srcPre=Знак×7 score=190->200 auto=false
+[2027-01-01 10:14:26] [#2767] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/52 wm=51->52 calc=200 traffic=200 commit=yes order=[58]
+[2027-01-01 10:14:26] [#2768] [ТРАФИК] STEPDOWN seq=58 slot=2 src=map removed=true rem=[1->#5,3->#18] consumed=1
+[2027-01-01 10:14:32] [#2769] [ЧИСТЫЙ КАДР] clean frame: drained=1 waitMs=158 fallback=0
+[2027-01-01 10:14:32] [#2770] [СВЕРКА] геометрия переиспользована: cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 calibratedFromScreen=true
+[2027-01-01 10:14:32] [#2771] [СВЕРКА] GEO src=reused cal=true cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 rot=0 screen=720x1560
+[2027-01-01 10:14:32] [#2772] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:32] [#2773] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:32] [#2774] [СКАН-ДБГ] cid=4 kind=STACK conf=0.94 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 10:14:32] [#2775] [СКАН-ДБГ] cid=5 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:32] [#2776] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=1 kcap=3 layers(b->t)=1x3
+[2027-01-01 10:14:32] [#2777] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:32] [#2778] [СКАН-ДБГ] cid=11 kind=STACK conf=0.81 cap=6 kcap=1 layers(b->t)=6x1
+[2027-01-01 10:14:32] [#2779] [СКАН-ДБГ] cid=12 kind=STACK conf=0.81 cap=7 kcap=2 layers(b->t)=7x2
+[2027-01-01 10:14:32] [#2780] [СКАН-ДБГ] cid=15 kind=STACK conf=0.91 cap=4 kcap=8 layers(b->t)=4x8
+[2027-01-01 10:14:32] [#2781] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:32] [#2782] [СКАН-ДБГ] cid=17 kind=STACK conf=0.64 cap=7 kcap=8 layers(b->t)=8x2,5x2,1x2,3x1,7x1
+[2027-01-01 10:14:32] [#2783] [СКАН-ДБГ] cid=18 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:32] [#2784] [СКАН-ДБГ] cid=19 kind=STACK conf=0.90 cap=1 kcap=4 layers(b->t)=6x2,1x3
+[2027-01-01 10:14:32] [#2785] [СКАН-ДБГ] cid=23 kind=STACK conf=0.91 cap=5 kcap=9 layers(b->t)=5x9
+[2027-01-01 10:14:32] [#2786] [СКАН-ДБГ] cid=24 kind=STACK conf=0.86 cap=2 kcap=6 layers(b->t)=2x6
+[2027-01-01 10:14:32] [#2787] [СКАН-ДБГ] cid=25 kind=STACK conf=0.89 cap=1 kcap=5 layers(b->t)=1x5
+[2027-01-01 10:14:32] [#2788] [СКАН-ДБГ] cid=26 kind=STACK conf=0.89 cap=2 kcap=7 layers(b->t)=2x7
+[2027-01-01 10:14:32] [#2789] [СКАН-ДБГ] cid=29 kind=STACK conf=0.95 cap=3 kcap=6 layers(b->t)=3x6
+[2027-01-01 10:14:32] [#2790] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=8 kcap=6 layers(b->t)=8x6
+[2027-01-01 10:14:32] [#2791] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:32] [#2792] [СКАН-ДБГ] cid=33 kind=STACK conf=0.92 cap=5 kcap=3 layers(b->t)=7x2,5x2
+[2027-01-01 10:14:32] [#2793] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 8, Счёт экрана: 200, в решалке: 200, доска: трафик, отличий: 2)
+    -> 📸 СКРИН ДЕЙСТВИЯ #2793 [СВЕРКА]: screens/2793-2794_101432_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 2 — обновить по скану
+    -> • Клетка #11: в прилож. [Дв.Play×9] ↔ решение [Дв.Play×1]
+    -> • Клетка #25: в прилож. [Play×5] ↔ решение [Петля×5]
+[2027-01-01 10:14:34] [#2794] [СВЕРКА] 🔍 Утверждена синхронизация поля с игрой (Этап 8, Счёт 200, изменено клеток: 2)
+    -> 📸 СКРИН ДЕЙСТВИЯ #2794 [СВЕРКА]: screens/2793-2794_101432_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 2 — обновить по скану
+    -> • Клетка #11: Дв.Play×9 → Дв.Play×9
+    -> • Клетка #25: Play×5 → Play×5
+[2027-01-01 10:14:34] [#2795] [МАРКЕРЫ] MARKER SNAP clear reason=sverka (src=sverka)
+[2027-01-01 10:14:34] [#2796] [ПЛАН] Эт.8 счёт=200 режим=deep источник=sverka waits=traffic-window waitsSlots=[1:Крылья×4,2:-,3:Круг×2→Петля×1] future=3 шаги: s1->5,s3->18 итог=200 пусто=7 Рассчитал: 301 мс
+[2027-01-01 10:14:34] [#2797] [МАРКЕРЫ] MARKER SNAP capture src=sverka sig=1008:57,59 steps=2
+[2027-01-01 10:14:34] [#2798] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=25 scan=Петля×5 traffic=Play×5 → трафик (перекрыта)
+[2027-01-01 10:14:34] [#2799] [ТРАФИК] ADOPT counts: traffic=2 scanOnly=0
+[2027-01-01 10:14:34] [#2800] [ТРАФИК] ADOPT calib: #11 scan=1 traffic=9
+[2027-01-01 10:14:34] [#2801] [СВЕРКА] SVERKA apply=2 traffic=2 approx=0 skipServer=0 skipGeo=0 selected=2 changed=0 forceExact=1 verifyFailed=0 base=52->52 handled=52->52
+[2027-01-01 10:14:36] [#2802] [ТРАФИК] PlaceReq seq59->cell18 merge=19_18|18_25|12_18 win=[57,59]
+[2027-01-01 10:14:37] [#2803] [ТРАФИК] battle pass=1008 move=53 score=200 win=[#57]
+[2027-01-01 10:14:37] [#2804] [ТРАФИК] СЛИЯНИЕ seq59 применено (сервер): 19→18 srcPre=Дв.Play×2→Петля×2 score=200->200 auto=false, 18→25 srcPre=пусто score=200->200 auto=false, 12→18 srcPre=Круг×2 score=200->200 auto=false
+[2027-01-01 10:14:37] [#2805] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/53 wm=52->53 calc=200 traffic=200 commit=yes order=[59]
+[2027-01-01 10:14:37] [#2806] [ПЛАН] Эт.8 счёт=200 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:Крылья×4,2:-,3:-] future=3 шаги: s1->5 итог=200 пусто=7 Рассчитал: 115 мс
+[2027-01-01 10:14:37] [#2807] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:57 steps=1
+[2027-01-01 10:14:40] [#2808] [ЧИСТЫЙ КАДР] clean frame: drained=1 waitMs=155 fallback=0
+[2027-01-01 10:14:40] [#2809] [СВЕРКА] геометрия переиспользована: cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 calibratedFromScreen=true
+[2027-01-01 10:14:40] [#2810] [СВЕРКА] GEO src=reused cal=true cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 rot=0 screen=720x1560
+[2027-01-01 10:14:40] [#2811] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:40] [#2812] [СКАН-ДБГ] cid=2 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:40] [#2813] [СКАН-ДБГ] cid=4 kind=STACK conf=0.91 cap=8 kcap=1 layers(b->t)=8x1
+[2027-01-01 10:14:40] [#2814] [СКАН-ДБГ] cid=5 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:40] [#2815] [СКАН-ДБГ] cid=9 kind=STACK conf=0.91 cap=1 kcap=3 layers(b->t)=1x3
+[2027-01-01 10:14:40] [#2816] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:40] [#2817] [СКАН-ДБГ] cid=11 kind=STACK conf=0.75 cap=6 kcap=9 layers(b->t)=6x9
+[2027-01-01 10:14:40] [#2818] [СКАН-ДБГ] cid=12 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:40] [#2819] [СКАН-ДБГ] cid=15 kind=STACK conf=0.91 cap=4 kcap=8 layers(b->t)=4x8
+[2027-01-01 10:14:40] [#2820] [СКАН-ДБГ] cid=16 kind=LOCKED conf=0.93 cap=0 kcap=0
+[2027-01-01 10:14:40] [#2821] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:40] [#2822] [СКАН-ДБГ] cid=18 kind=STACK conf=0.92 cap=7 kcap=4 layers(b->t)=7x3
+[2027-01-01 10:14:40] [#2823] [СКАН-ДБГ] cid=19 kind=STACK conf=0.91 cap=6 kcap=2 layers(b->t)=6x2
+[2027-01-01 10:14:40] [#2824] [СКАН-ДБГ] cid=23 kind=STACK conf=0.91 cap=5 kcap=9 layers(b->t)=5x9
+[2027-01-01 10:14:40] [#2825] [СКАН-ДБГ] cid=24 kind=STACK conf=0.85 cap=2 kcap=6 layers(b->t)=2x6
+[2027-01-01 10:14:40] [#2826] [СКАН-ДБГ] cid=25 kind=STACK conf=0.89 cap=1 kcap=8 layers(b->t)=1x8
+[2027-01-01 10:14:40] [#2827] [СКАН-ДБГ] cid=26 kind=STACK conf=0.90 cap=2 kcap=7 layers(b->t)=2x7
+[2027-01-01 10:14:40] [#2828] [СКАН-ДБГ] cid=29 kind=STACK conf=0.95 cap=3 kcap=6 layers(b->t)=3x6
+[2027-01-01 10:14:40] [#2829] [СКАН-ДБГ] cid=30 kind=STACK conf=0.91 cap=8 kcap=6 layers(b->t)=8x6
+[2027-01-01 10:14:40] [#2830] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:14:40] [#2831] [СКАН-ДБГ] cid=33 kind=STACK conf=0.92 cap=5 kcap=3 layers(b->t)=7x2,5x2
+[2027-01-01 10:14:40] [#2832] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 8, Счёт экрана: 200, в решалке: 200, доска: трафик, отличий: 0)
+    -> 📸 СКРИН ДЕЙСТВИЯ #2832 [СВЕРКА]: screens/2832_101440_СВЕРКА.jpg
+    -> ✅ Поле полностью совпадает с игрой
+[2027-01-01 10:14:44] [#2833] [ТРАФИК] PlaceReq seq57->cell12 merge=5_12 win=[57]
+[2027-01-01 10:14:44] [#2834] [ТРАФИК] battle pass=1008 move=54 score=200 win=[#60,#61,#62]
+[2027-01-01 10:14:44] [#2835] [ТРАФИК] merge pair skipped seq=57 pair=5_12: srcEmpty; укладка=Крылья×4; src после кладки=пусто; src до пары=пусто; dst до пары=Крылья×4; srcPre=пусто score=200->200 auto=false
+[2027-01-01 10:14:44] [#2836] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/54 wm=53->54 calc=200 traffic=200 commit=yes order=[57]
+[2027-01-01 10:14:44] [#2837] [ПЛАН] Эт.8 счёт=200 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:Знак×1→Змейка×2→Play×3,2:Крылья×2→Круг×3,3:Знак×3] future=2 шаги: s3->10,s1->16,s2->2 итог=210 пусто=5 Рассчитал: 270 мс
+[2027-01-01 10:14:44] [#2838] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:60,61,62 steps=3
+[2027-01-01 10:14:44] [#2839] [ТРАФИК] ПЛАН frozen trio seqs=[60,61,62]
+[2027-01-01 10:14:48] [#2840] [ТРАФИК] PlaceReq seq62->cell10
+[2027-01-01 10:14:48] [#2841] [ТРАФИК] battle pass=1008 move=55 score=200 win=[#60,#61]
+[2027-01-01 10:14:48] [#2842] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/55 wm=54->55 calc=200 traffic=200 commit=yes order=[62]
+[2027-01-01 10:14:48] [#2843] [ТРАФИК] STEPDOWN seq=62 slot=3 src=map removed=true rem=[1->#16,2->#2] consumed=1
+[2027-01-01 10:14:50] [#2844] [ТРАФИК] PlaceReq seq60->cell16 merge=16_24|16_23|10_16 win=[60,61]
+[2027-01-01 10:14:51] [#2845] [ТРАФИК] battle pass=1008 move=56 score=210 win=[#61]
+[2027-01-01 10:14:51] [#2846] [ТРАФИК] СЛИЯНИЕ seq60 применено (сервер): 16→24 srcPre=пусто score=200->210 auto=false, 16→23 srcPre=пусто score=200->210 auto=false, 10→16 srcPre=Знак×3 score=200->210 auto=false
+[2027-01-01 10:14:51] [#2847] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/56 wm=55->56 calc=210 traffic=210 commit=yes order=[60]
+[2027-01-01 10:14:51] [#2848] [ТРАФИК] STEPDOWN seq=60 slot=1 src=map removed=true rem=[2->#2] consumed=2
+[2027-01-01 10:14:56] [#2849] [ТРАФИК] PlaceReq seq61->cell2
+[2027-01-01 10:14:56] [#2850] [ТРАФИК] battle pass=1008 move=57 score=210 win=[#64,#65,#63]
+[2027-01-01 10:14:56] [#2851] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/57 wm=56->57 calc=210 traffic=210 commit=yes order=[61]
+[2027-01-01 10:14:56] [#2852] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-01 10:14:56] [#2853] [ПЛАН] Эт.8 счёт=210 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:Молния×1→Змейка×2,2:Змейка×5,3:Молния×2] future=6 шаги: s3->23,s2->15,s1->5 итог=220 пусто=4 Рассчитал: 292 мс
+[2027-01-01 10:14:56] [#2854] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:64,65,63 steps=3
+[2027-01-01 10:14:56] [#2855] [ТРАФИК] ПЛАН frozen trio seqs=[63,64,65]
+[2027-01-01 10:14:59] [#2856] [ТРАФИК] PlaceReq seq63->cell23 merge=15_23 win=[64,65,63]
+[2027-01-01 10:14:59] [#2857] [ТРАФИК] battle pass=1008 move=58 score=220 win=[#64,#65]
+[2027-01-01 10:14:59] [#2858] [ТРАФИК] СЛИЯНИЕ seq63 применено (сервер): 15→23 srcPre=Молния×8 score=210->220 auto=false
+[2027-01-01 10:14:59] [#2859] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/58 wm=57->58 calc=220 traffic=220 commit=yes order=[63]
+[2027-01-01 10:14:59] [#2860] [ТРАФИК] STEPDOWN seq=63 slot=3 src=map removed=true rem=[2->#15,1->#5] consumed=1
+[2027-01-01 10:15:02] [#2861] [ТРАФИК] PlaceReq seq65->cell15
+[2027-01-01 10:15:02] [#2862] [ТРАФИК] battle pass=1008 move=59 score=220 win=[#64]
+[2027-01-01 10:15:02] [#2863] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/59 wm=58->59 calc=220 traffic=220 commit=yes order=[65]
+[2027-01-01 10:15:02] [#2864] [ТРАФИК] STEPDOWN seq=65 slot=2 src=map removed=true rem=[1->#5] consumed=2
+[2027-01-01 10:15:08] [#2865] [ЧИСТЫЙ КАДР] clean frame: drained=0 waitMs=156 fallback=0
+[2027-01-01 10:15:08] [#2866] [СВЕРКА] геометрия переиспользована: cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 calibratedFromScreen=true
+[2027-01-01 10:15:08] [#2867] [СВЕРКА] GEO src=reused cal=true cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 rot=0 screen=720x1560
+[2027-01-01 10:15:08] [#2868] [СКАН-ДБГ] cid=1 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:15:08] [#2869] [СКАН-ДБГ] cid=2 kind=STACK conf=0.92 cap=7 kcap=6 layers(b->t)=8x2,7x3
+[2027-01-01 10:15:08] [#2870] [СКАН-ДБГ] cid=4 kind=STACK conf=0.53 cap=1 kcap=6 layers(b->t)=1x6
+[2027-01-01 10:15:08] [#2871] [СКАН-ДБГ] cid=5 kind=STACK conf=0.79 cap=7 kcap=9 layers(b->t)=5x3,6x3,7x3
+[2027-01-01 10:15:08] [#2872] [СКАН-ДБГ] cid=9 kind=STACK conf=0.88 cap=1 kcap=4 layers(b->t)=1x4
+[2027-01-01 10:15:08] [#2873] [СКАН-ДБГ] cid=10 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:15:08] [#2874] [СКАН-ДБГ] cid=11 kind=STACK conf=0.70 cap=6 kcap=9 layers(b->t)=6x9
+[2027-01-01 10:15:08] [#2875] [СКАН-ДБГ] cid=12 kind=STACK conf=0.92 cap=8 kcap=7 layers(b->t)=8x7
+[2027-01-01 10:15:08] [#2876] [СКАН-ДБГ] cid=15 kind=STACK conf=0.91 cap=5 kcap=5 layers(b->t)=3x4,5x2
+[2027-01-01 10:15:08] [#2877] [СКАН-ДБГ] cid=16 kind=LOCKED conf=0.93 cap=0 kcap=0
+[2027-01-01 10:15:08] [#2878] [СКАН-ДБГ] cid=17 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:15:08] [#2879] [СКАН-ДБГ] cid=18 kind=STACK conf=0.78 cap=7 kcap=5 layers(b->t)=7x3
+[2027-01-01 10:15:08] [#2880] [СКАН-ДБГ] cid=19 kind=STACK conf=0.91 cap=6 kcap=2 layers(b->t)=6x2
+[2027-01-01 10:15:08] [#2881] [СКАН-ДБГ] cid=23 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:15:08] [#2882] [СКАН-ДБГ] cid=24 kind=STACK conf=0.98 cap=2 kcap=8 layers(b->t)=2x8
+[2027-01-01 10:15:08] [#2883] [СКАН-ДБГ] cid=25 kind=STACK conf=0.89 cap=1 kcap=8 layers(b->t)=1x8
+[2027-01-01 10:15:08] [#2884] [СКАН-ДБГ] cid=26 kind=STACK conf=0.90 cap=2 kcap=7 layers(b->t)=2x7
+[2027-01-01 10:15:08] [#2885] [СКАН-ДБГ] cid=29 kind=STACK conf=0.91 cap=3 kcap=6 layers(b->t)=3x6
+[2027-01-01 10:15:08] [#2886] [СКАН-ДБГ] cid=30 kind=STACK conf=0.95 cap=8 kcap=6 layers(b->t)=8x6
+[2027-01-01 10:15:08] [#2887] [СКАН-ДБГ] cid=32 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-01 10:15:08] [#2888] [СКАН-ДБГ] cid=33 kind=STACK conf=0.92 cap=5 kcap=3 layers(b->t)=7x2,5x2
+[2027-01-01 10:15:08] [#2889] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 8, Счёт экрана: 220, в решалке: 220, доска: трафик, отличий: 2)
+    -> 📸 СКРИН ДЕЙСТВИЯ #2889 [СВЕРКА]: screens/2889-2890_101508_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 2 — обновить по скану
+    -> • Клетка #4: в прилож. [Крылья×1] ↔ решение [Петля×6]
+    -> • Клетка #5: в прилож. [пусто] ↔ решение [Змейка×3→Дв.Play×3→Круг×3]
+[2027-01-01 10:15:09] [#2890] [СВЕРКА] 🔍 Утверждена синхронизация поля с игрой (Этап 8, Счёт 220, изменено клеток: 2)
+    -> 📸 СКРИН ДЕЙСТВИЯ #2890 [СВЕРКА]: screens/2889-2890_101508_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 2 — обновить по скану
+    -> • Клетка #4: Крылья×1 → Крылья×1
+    -> • Клетка #5: пусто → Змейка×3→Дв.Play×3→Круг×3
+[2027-01-01 10:15:09] [#2891] [МАРКЕРЫ] MARKER SNAP clear reason=sverka (src=traffic)
+[2027-01-01 10:15:09] [#2892] [ПЛАН] Эт.8 счёт=220 режим=survival источник=sverka waits=traffic-window waitsSlots=[1:Молния×1→Змейка×2,2:-,3:-] future=6 шаги: s1->1 итог=220 пусто=3 Рассчитал: 44 мс
+[2027-01-01 10:15:09] [#2893] [МАРКЕРЫ] MARKER SNAP capture src=sverka sig=1008:64 steps=1
+[2027-01-01 10:15:09] [#2894] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=4 scan=Петля×6 traffic=Крылья×1 → трафик (перекрыта)
+[2027-01-01 10:15:09] [#2895] [ТРАФИК] ADOPT scanCount>traffic: cell=4 scan=6 traffic=1
+[2027-01-01 10:15:09] [#2896] [ТРАФИК] ADOPT counts: traffic=2 scanOnly=0
+[2027-01-01 10:15:09] [#2897] [ТРАФИК] ADOPT calib: #4 scan=6 traffic=1
+[2027-01-01 10:15:09] [#2898] [СВЕРКА] SVERKA apply=2 traffic=2 approx=0 skipServer=0 skipGeo=0 selected=2 changed=1 forceExact=1 verifyFailed=0 base=59->59 handled=59->59
+[2027-01-01 10:15:10] [#2899] [ТРАФИК] PlaceReq seq64->cell1
+[2027-01-01 10:15:10] [#2900] [ТРАФИК] battle pass=1008 move=60 score=220 win=[#66,#67,#68]
+[2027-01-01 10:15:10] [#2901] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/60 wm=59->60 calc=220 traffic=220 commit=yes order=[64]
+[2027-01-01 10:15:10] [#2902] [ПЛАН] Эт.8 счёт=220 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:Play×3→Крылья×1,2:Молния×1→Знак×1→Петля×1,3:Play×1→Дв.Play×3] future=5 шаги: s2->32,s3->10,s1->11 итог=250 пусто=6 Рассчитал: 221 мс
+[2027-01-01 10:15:10] [#2903] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:66,67,68 steps=3
+[2027-01-01 10:15:10] [#2904] [ТРАФИК] ПЛАН frozen trio seqs=[66,67,68]
+[2027-01-01 10:15:14] [#2905] [ТРАФИК] PlaceReq seq67->cell32 merge=25_32 win=[66,67,68]
+[2027-01-01 10:15:14] [#2906] [ТРАФИК] battle pass=1008 move=61 score=220 win=[#66,#68]
+[2027-01-01 10:15:14] [#2907] [ТРАФИК] СЛИЯНИЕ seq67 применено (сервер): 25→32 srcPre=Play×5→Петля×3 score=220->220 auto=false
+[2027-01-01 10:15:14] [#2908] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/61 wm=60->61 calc=220 traffic=220 commit=yes order=[67]
+[2027-01-01 10:15:14] [#2909] [ТРАФИК] STEPDOWN seq=67 slot=2 src=map removed=true rem=[3->#10,1->#11] consumed=1
+[2027-01-01 10:15:17] [#2910] [ТРАФИК] PlaceReq seq68->cell10 merge=10_11 win=[66,68]
+[2027-01-01 10:15:17] [#2911] [ТРАФИК] battle pass=1008 move=62 score=232 win=[#66]
+[2027-01-01 10:15:17] [#2912] [ТРАФИК] СЛИЯНИЕ seq68 применено (сервер): 10→11 srcPre=пусто score=220->232 auto=false
+[2027-01-01 10:15:17] [#2913] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/62 wm=61->62 calc=232 traffic=232 commit=yes order=[68]
+[2027-01-01 10:15:17] [#2914] [ТРАФИК] STEPDOWN seq=68 slot=3 src=map removed=true rem=[1->#11] consumed=2
+[2027-01-01 10:15:19] [#2915] [ТРАФИК] PlaceReq seq66->cell11 merge=11_12|10_11 win=[66]
+[2027-01-01 10:15:20] [#2916] [ТРАФИК] battle pass=1008 move=63 score=232 win=[#69,#70,#71]
+[2027-01-01 10:15:20] [#2917] [ТРАФИК] СЛИЯНИЕ seq66 применено (сервер): 11→12 srcPre=пусто score=232->232 auto=false, 10→11 srcPre=Play×1 score=232->232 auto=false
+[2027-01-01 10:15:20] [#2918] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/63 wm=62->63 calc=232 traffic=232 commit=yes order=[66]
+[2027-01-01 10:15:20] [#2919] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-01 10:15:20] [#2920] [ПЛАН] Эт.8 счёт=232 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:Знак×4,2:Молния×3→Петля×1,3:Дв.Play×1→Крылья×3] future=4 шаги: s1->23,s2->10,s3->23 итог=243 пусто=1 Рассчитал: 90 мс
+[2027-01-01 10:15:20] [#2921] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:69,70,71 steps=3
+[2027-01-01 10:15:20] [#2922] [ТРАФИК] ПЛАН frozen trio seqs=[69,70,71]
+[2027-01-01 10:15:23] [#2923] [ТРАФИК] PlaceReq seq69->cell23 merge=29_23|16_23 win=[69,70,71]
+[2027-01-01 10:15:23] [#2924] [ТРАФИК] battle pass=1008 move=64 score=243 win=[#70,#71]
+[2027-01-01 10:15:23] [#2925] [ТРАФИК] СЛИЯНИЕ seq69 применено (сервер): 29→23 srcPre=Петля×3→Знак×3 score=232->243 auto=false, 16→23 srcPre=Знак×4 score=232->243 auto=false
+[2027-01-01 10:15:23] [#2926] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/64 wm=63->64 calc=243 traffic=243 commit=yes order=[69]
+[2027-01-01 10:15:23] [#2927] [ТРАФИК] STEPDOWN seq=69 slot=1 src=map removed=true rem=[2->#10,3->#23] consumed=1
+[2027-01-01 10:15:29] [#2928] [ТРАФИК] PlaceReq seq70->cell10 merge=10_9 win=[70,71]
+[2027-01-01 10:15:29] [#2929] [ТРАФИК] battle pass=1008 move=65 score=243 win=[#71]
+[2027-01-01 10:15:29] [#2930] [ТРАФИК] СЛИЯНИЕ seq70 применено (сервер): 10→9 srcPre=пусто score=243->243 auto=false
+[2027-01-01 10:15:29] [#2931] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/65 wm=64->65 calc=243 traffic=243 commit=yes order=[70]
+[2027-01-01 10:15:29] [#2932] [ТРАФИК] STEPDOWN seq=70 slot=2 src=map removed=true rem=[3->#23] consumed=2
+[2027-01-01 10:15:31] [#2933] [ТРАФИК] PlaceReq seq71->cell23 merge=23_30 win=[71]
+[2027-01-01 10:15:31] [#2934] [ТРАФИК] battle pass=1008 move=66 score=243 win=[#72,#73,#74]
+[2027-01-01 10:15:31] [#2935] [ТРАФИК] СЛИЯНИЕ seq71 применено (сервер): 23→30 srcPre=пусто score=243->243 auto=false
+[2027-01-01 10:15:31] [#2936] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/66 wm=65->66 calc=243 traffic=243 commit=yes order=[71]
+[2027-01-01 10:15:31] [#2937] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-01 10:15:31] [#2938] [ПЛАН] Эт.8 счёт=243 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:Play×2→Дв.Play×2→Петля×2,2:Дв.Play×2→Знак×3,3:Круг×3] future=3 шаги: s1->16,s3->25,s2->16 итог=263 пусто=3 Рассчитал: 145 мс
+[2027-01-01 10:15:31] [#2939] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:72,73,74 steps=3
+[2027-01-01 10:15:31] [#2940] [ТРАФИК] ПЛАН frozen trio seqs=[72,73,74]
+[2027-01-01 10:15:34] [#2941] [ТРАФИК] PlaceReq seq72->cell16 merge=16_9|16_23|24_16 win=[72,73,74]
+[2027-01-01 10:15:34] [#2942] [ТРАФИК] battle pass=1008 move=67 score=253 win=[#73,#74]
+[2027-01-01 10:15:34] [#2943] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/67 wm=66->66 calc=243 traffic=253 commit=no order=[72]
+[2027-01-01 10:15:34] [#2944] [ТРАФИК] рассинхрон: score calc=243 vs traffic=253 | base=243 mergeScore=0 elimScore=0 combo=0 seqs=[72] suspectScanOnly=нет
+[2027-01-01 10:15:41] [#2945] [ТРАФИК] PlaceReq seq74->cell24
+[2027-01-01 10:15:42] [#2946] [ТРАФИК] battle pass=1008 move=68 score=253 win=[#73]
+[2027-01-01 10:15:42] [#2947] [ТРАФИК] merge simulation discarded (commit=no): 1 событ.
+[2027-01-01 10:15:42] [#2948] [ТРАФИК] REPLAY pass=1008 mode=tail applied=2/68 wm=66->66 calc=243 traffic=253 commit=no order=[72, 74]
+[2027-01-01 10:15:42] [#2949] [ТРАФИК] рассинхрон: score calc=243 vs traffic=253 | base=243 mergeScore=0 elimScore=0 combo=0 seqs=[72, 74] suspectScanOnly=нет
+[2027-01-01 10:15:43] [#2950] [ТРАФИК] PlaceReq seq73->cell16
+[2027-01-01 10:15:43] [#2951] [ТРАФИК] battle pass=1008 move=69 score=253 win=[#75,#76,#77]
+[2027-01-01 10:15:43] [#2952] [ТРАФИК] REPLAY reject seq=73 reason=placeInvalid cell=16 occupied=Play×8 applied=2 base=66 moveCounter=69
+[2027-01-01 10:15:43] [#2953] [ТРАФИК] REPLAY pass=1008 mode=tail applied=2/69 wm=66->66 calc=243 traffic=253 commit=no order=[72, 74]
+[2027-01-01 10:15:43] [#2954] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-01 10:15:43] [#2955] [ПЛАН] Эт.8 счёт=253 режим=deep источник=screen waits=traffic-window waitsSlots=[1:Дв.Play×2,2:Змейка×2→Дв.Play×2,3:Круг×1→Змейка×2] future=2 шаги: нет итог=253 пусто=0 Рассчитал: 37 мс
+[2027-01-01 10:15:43] [#2956] [ТРАФИК] ПЛАН frozen trio seqs=[75,76,77]
+[2027-01-01 10:15:45] [#2957] [ТРАФИК] stopService вернул true
+[2027-01-01 10:15:45] [#2958] [ТРАФИК] трафик остановлен (плашка закрыта)
+[2027-01-01 10:15:45] [#2959] [ТРАФИК] stopService вернул true
+[2027-01-02 12:05:27] [#2960] [ТРАФИК] PlaceReq seq45->cell23 merge=30_23|23_15|16_23|24_30 win=[45,46]
+[2027-01-02 12:05:27] [#2961] [ТРАФИК] battle pass=1008 move=41 score=163 win=[#46]
+[2027-01-02 12:05:27] [#2962] [ТРАФИК] СЛИЯНИЕ seq45 применено (сервер): 30→23 srcPre=Круг×2→Молния×2 score=134->163 auto=false, 23→15 srcPre=пусто score=134->163 auto=false, 16→23 srcPre=Play×4 score=134->163 auto=false, 24→30 srcPre=Круг×8 score=134->163 auto=false
+[2027-01-02 12:05:27] [#2963] [ТРАФИК] REPLAY pass=1008 mode=full applied=41/41 wm=40->41 calc=163 traffic=163 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45]
+[2027-01-02 12:05:27] [#2964] [ТРАФИК] STEPDOWN seq=45 slot=1 src=map removed=true rem=[2->#12] consumed=2
+[2027-01-02 12:05:33] [#2965] [ТРАФИК] PlaceReq seq46->cell12 merge=4_12 win=[46]
+[2027-01-02 12:05:33] [#2966] [ТРАФИК] battle pass=1008 move=42 score=163 win=[#48,#49,#50]
+[2027-01-02 12:05:33] [#2967] [ТРАФИК] СЛИЯНИЕ seq46 применено (сервер): 4→12 srcPre=Молния×4 score=163->163 auto=false
+[2027-01-02 12:05:33] [#2968] [ТРАФИК] REPLAY pass=1008 mode=full applied=42/42 wm=41->42 calc=163 traffic=163 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46]
+[2027-01-02 12:05:33] [#2969] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:05:34] [#2970] [ПЛАН] Эт.8 счёт=163 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Знак×2→Play×3,2:Молния×1→Змейка×1→Круг×4,3:Молния×4] future=6 шаги: s1->24,s3->4,s2->30 итог=186 пусто=8 Рассчитал: 332 мс
+[2027-01-02 12:05:34] [#2971] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:48,49,50 steps=3
+[2027-01-02 12:05:34] [#2972] [ТРАФИК] ПЛАН frozen trio seqs=[48,49,50]
+[2027-01-02 12:05:38] [#2973] [ТРАФИК] PlaceReq seq48->cell24 merge=24_23|25_24 win=[48,49,50]
+[2027-01-02 12:05:38] [#2974] [ТРАФИК] battle pass=1008 move=43 score=173 win=[#49,#50]
+[2027-01-02 12:05:38] [#2975] [ТРАФИК] СЛИЯНИЕ seq48 применено (сервер): 24→23 srcPre=пусто score=163->173 auto=false, 25→24 srcPre=Знак×5 score=163->173 auto=false
+[2027-01-02 12:05:38] [#2976] [ТРАФИК] REPLAY pass=1008 mode=full applied=43/43 wm=42->43 calc=173 traffic=173 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48]
+[2027-01-02 12:05:38] [#2977] [ТРАФИК] STEPDOWN seq=48 slot=1 src=map removed=true rem=[3->#4,2->#30] consumed=1
+[2027-01-02 12:05:43] [#2978] [ТРАФИК] PlaceReq seq50->cell4 merge=12_4 win=[49,50]
+[2027-01-02 12:05:43] [#2979] [ТРАФИК] battle pass=1008 move=44 score=186 win=[#49]
+[2027-01-02 12:05:43] [#2980] [ТРАФИК] СЛИЯНИЕ seq50 применено (сервер): 12→4 srcPre=Молния×9 score=173->186 auto=false
+[2027-01-02 12:05:43] [#2981] [ТРАФИК] REPLAY pass=1008 mode=full applied=44/44 wm=43->44 calc=186 traffic=186 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50]
+[2027-01-02 12:05:43] [#2982] [ТРАФИК] STEPDOWN seq=50 slot=3 src=map removed=true rem=[2->#30] consumed=2
+[2027-01-02 12:05:47] [#2983] [ТРАФИК] PlaceReq seq49->cell30
+[2027-01-02 12:05:47] [#2984] [ТРАФИК] battle pass=1008 move=45 score=186 win=[#51,#52,#53]
+[2027-01-02 12:05:47] [#2985] [ТРАФИК] REPLAY pass=1008 mode=full applied=45/45 wm=44->45 calc=186 traffic=186 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49]
+[2027-01-02 12:05:47] [#2986] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:05:48] [#2987] [ПЛАН] Эт.8 счёт=186 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Play×3,2:Play×1→Крылья×4,3:Дв.Play×2→Петля×1] future=5 шаги: s2->32,s1->25,s3->15 итог=198 пусто=8 Рассчитал: 322 мс
+[2027-01-02 12:05:48] [#2988] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:51,52,53 steps=3
+[2027-01-02 12:05:48] [#2989] [ТРАФИК] ПЛАН frozen trio seqs=[51,52,53]
+[2027-01-02 12:05:51] [#2990] [ТРАФИК] PlaceReq seq52->cell32 merge=32_33|26_32 win=[51,52,53]
+[2027-01-02 12:05:51] [#2991] [ТРАФИК] battle pass=1008 move=46 score=186 win=[#51,#53]
+[2027-01-02 12:05:51] [#2992] [ТРАФИК] СЛИЯНИЕ seq52 применено (сервер): 32→33 srcPre=пусто score=186->186 auto=false, 26→32 srcPre=Play×8 score=186->186 auto=false
+[2027-01-02 12:05:51] [#2993] [ТРАФИК] REPLAY pass=1008 mode=full applied=46/46 wm=45->46 calc=186 traffic=186 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52]
+[2027-01-02 12:05:51] [#2994] [ТРАФИК] STEPDOWN seq=52 slot=2 src=map removed=true rem=[1->#25,3->#15] consumed=1
+[2027-01-02 12:05:54] [#2995] [ТРАФИК] PlaceReq seq51->cell25 merge=32_25 win=[51,53]
+[2027-01-02 12:05:54] [#2996] [ТРАФИК] battle pass=1008 move=47 score=198 win=[#53]
+[2027-01-02 12:05:54] [#2997] [ТРАФИК] СЛИЯНИЕ seq51 применено (сервер): 32→25 srcPre=Play×9 score=186->198 auto=false
+[2027-01-02 12:05:54] [#2998] [ТРАФИК] REPLAY pass=1008 mode=full applied=47/47 wm=46->47 calc=198 traffic=198 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51]
+[2027-01-02 12:05:54] [#2999] [ТРАФИК] STEPDOWN seq=51 slot=1 src=map removed=true rem=[3->#15] consumed=2
+[2027-01-02 12:05:58] [#3000] [ТРАФИК] PlaceReq seq53->cell15
+[2027-01-02 12:05:58] [#3001] [ТРАФИК] battle pass=1008 move=48 score=198 win=[#54,#55,#56]
+[2027-01-02 12:05:58] [#3002] [ТРАФИК] REPLAY pass=1008 mode=full applied=48/48 wm=47->48 calc=198 traffic=198 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53]
+[2027-01-02 12:05:58] [#3003] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:05:59] [#3004] [ПЛАН] Эт.8 счёт=198 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Знак×2→Молния×1→Петля×1,2:Змейка×1→Петля×3,3:Крылья×2→Молния×4] future=4 шаги: s3->16,s1->23,s2->9 итог=198 пусто=7 Рассчитал: 304 мс
+[2027-01-02 12:05:59] [#3005] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:54,55,56 steps=3
+[2027-01-02 12:05:59] [#3006] [ТРАФИК] ПЛАН frozen trio seqs=[54,55,56]
+[2027-01-02 12:06:01] [#3007] [ТРАФИК] PlaceReq seq56->cell16
+[2027-01-02 12:06:01] [#3008] [ТРАФИК] battle pass=1008 move=49 score=198 win=[#54,#55]
+[2027-01-02 12:06:02] [#3009] [ТРАФИК] REPLAY pass=1008 mode=full applied=49/49 wm=48->49 calc=198 traffic=198 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56]
+[2027-01-02 12:06:02] [#3010] [ТРАФИК] STEPDOWN seq=56 slot=3 src=map removed=true rem=[1->#23,2->#9] consumed=1
+[2027-01-02 12:06:04] [#3011] [ТРАФИК] PlaceReq seq54->cell23 merge=23_15|23_16|24_23 win=[54,55]
+[2027-01-02 12:06:04] [#3012] [ТРАФИК] battle pass=1008 move=50 score=198 win=[#55]
+[2027-01-02 12:06:04] [#3013] [ТРАФИК] СЛИЯНИЕ seq54 применено (сервер): 23→15 srcPre=пусто score=198->198 auto=false, 23→16 srcPre=пусто score=198->198 auto=false, 24→23 srcPre=Знак×7 score=198->198 auto=false
+[2027-01-02 12:06:04] [#3014] [ТРАФИК] REPLAY pass=1008 mode=full applied=50/50 wm=49->50 calc=198 traffic=198 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54]
+[2027-01-02 12:06:04] [#3015] [ТРАФИК] STEPDOWN seq=54 slot=1 src=map removed=true rem=[2->#9] consumed=2
+[2027-01-02 12:06:07] [#3016] [ТРАФИК] PlaceReq seq55->cell9 merge=9_15|2_9 win=[55]
+[2027-01-02 12:06:07] [#3017] [ТРАФИК] battle pass=1008 move=51 score=198 win=[#57,#58,#59]
+[2027-01-02 12:06:07] [#3018] [ТРАФИК] СЛИЯНИЕ seq55 применено (сервер): 9→15 srcPre=пусто score=198->198 auto=false, 2→9 srcPre=Змейка×3 score=198->198 auto=false
+[2027-01-02 12:06:07] [#3019] [ТРАФИК] REPLAY pass=1008 mode=full applied=51/51 wm=50->51 calc=198 traffic=198 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55]
+[2027-01-02 12:06:07] [#3020] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:06:07] [#3021] [ПЛАН] Эт.8 счёт=198 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Крылья×4,2:Змейка×3→Крылья×1,3:Молния×2→Круг×1] future=3 шаги: s3->24,s2->10,s1->9 итог=209 пусто=9 Рассчитал: 312 мс
+[2027-01-02 12:06:07] [#3022] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:57,58,59 steps=3
+[2027-01-02 12:06:07] [#3023] [ТРАФИК] ПЛАН frozen trio seqs=[57,58,59]
+[2027-01-02 12:06:10] [#3024] [ТРАФИК] PlaceReq seq59->cell24 merge=24_30|16_24|10_16 win=[57,58,59]
+[2027-01-02 12:06:10] [#3025] [ТРАФИК] battle pass=1008 move=52 score=198 win=[#57,#58]
+[2027-01-02 12:06:10] [#3026] [ТРАФИК] СЛИЯНИЕ seq59 применено (сервер): 24→30 srcPre=пусто score=198->198 auto=false, 16→24 srcPre=Крылья×2→Молния×5 score=198->198 auto=false, 10→16 srcPre=Крылья×4 score=198->198 auto=false
+[2027-01-02 12:06:10] [#3027] [ТРАФИК] REPLAY pass=1008 mode=full applied=52/52 wm=51->52 calc=198 traffic=198 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59]
+[2027-01-02 12:06:10] [#3028] [ТРАФИК] STEPDOWN seq=59 slot=3 src=map removed=true rem=[2->#10,1->#9] consumed=1
+[2027-01-02 12:06:14] [#3029] [ТРАФИК] PlaceReq seq58->cell10 merge=10_16|9_10 win=[57,58]
+[2027-01-02 12:06:14] [#3030] [ТРАФИК] battle pass=1008 move=53 score=198 win=[#57]
+[2027-01-02 12:06:14] [#3031] [ТРАФИК] СЛИЯНИЕ seq58 применено (сервер): 10→16 srcPre=пусто score=198->198 auto=false, 9→10 srcPre=Змейка×4 score=198->198 auto=false
+[2027-01-02 12:06:14] [#3032] [ТРАФИК] REPLAY pass=1008 mode=full applied=53/53 wm=52->53 calc=198 traffic=198 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58]
+[2027-01-02 12:06:14] [#3033] [ТРАФИК] STEPDOWN seq=58 slot=2 src=map removed=true rem=[1->#9] consumed=2
+[2027-01-02 12:06:17] [#3034] [ТРАФИК] PlaceReq seq57->cell9 merge=16_9 win=[57]
+[2027-01-02 12:06:17] [#3035] [ТРАФИК] battle pass=1008 move=54 score=209 win=[#60,#61,#62]
+[2027-01-02 12:06:17] [#3036] [ТРАФИК] СЛИЯНИЕ seq57 применено (сервер): 16→9 srcPre=Крылья×7 score=198->209 auto=false
+[2027-01-02 12:06:17] [#3037] [ТРАФИК] REPLAY pass=1008 mode=full applied=54/54 wm=53->54 calc=209 traffic=209 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57]
+[2027-01-02 12:06:17] [#3038] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:06:17] [#3039] [ПЛАН] Эт.8 счёт=209 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Знак×1→Петля×2→Дв.Play×3,2:Круг×2→Петля×3,3:Круг×3] future=2 шаги: s2->9,s1->16,s3->23 итог=245 пусто=10 Рассчитал: 343 мс
+[2027-01-02 12:06:17] [#3040] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:60,61,62 steps=3
+[2027-01-02 12:06:17] [#3041] [ТРАФИК] ПЛАН frozen trio seqs=[60,61,62]
+[2027-01-02 12:06:23] [#3042] [ТРАФИК] PlaceReq seq61->cell9 merge=15_9 win=[60,61,62]
+[2027-01-02 12:06:24] [#3043] [ТРАФИК] battle pass=1008 move=55 score=209 win=[#60,#62]
+[2027-01-02 12:06:24] [#3044] [ТРАФИК] СЛИЯНИЕ seq61 применено (сервер): 15→9 srcPre=Дв.Play×2→Петля×5 score=209->209 auto=false
+[2027-01-02 12:06:24] [#3045] [ТРАФИК] REPLAY pass=1008 mode=full applied=55/55 wm=54->55 calc=209 traffic=209 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61]
+[2027-01-02 12:06:24] [#3046] [ТРАФИК] STEPDOWN seq=61 slot=2 src=map removed=true rem=[1->#16,3->#23] consumed=1
+[2027-01-02 12:06:26] [#3047] [ТРАФИК] PlaceReq seq60->cell16 merge=16_15|16_9|23_16 win=[60,62]
+[2027-01-02 12:06:26] [#3048] [ТРАФИК] battle pass=1008 move=56 score=235 win=[#62]
+[2027-01-02 12:06:26] [#3049] [ТРАФИК] СЛИЯНИЕ seq60 применено (сервер): 16→15 srcPre=пусто score=209->235 auto=false, 16→9 srcPre=пусто score=209->235 auto=false, 23→16 srcPre=Знак×9 score=209->235 auto=false
+[2027-01-02 12:06:26] [#3050] [ТРАФИК] REPLAY pass=1008 mode=full applied=56/56 wm=55->56 calc=235 traffic=235 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60]
+[2027-01-02 12:06:26] [#3051] [ТРАФИК] STEPDOWN seq=60 slot=1 src=map removed=true rem=[3->#23] consumed=2
+[2027-01-02 12:06:31] [#3052] [ТРАФИК] PlaceReq seq62->cell23 merge=30_23|29_30|23_29 win=[62]
+[2027-01-02 12:06:31] [#3053] [ТРАФИК] battle pass=1008 move=57 score=245 win=[#64,#65,#63]
+[2027-01-02 12:06:31] [#3054] [ТРАФИК] СЛИЯНИЕ seq62 применено (сервер): 30→23 srcPre=Молния×1→Змейка×1→Круг×5 score=235->245 auto=false, 29→30 srcPre=Круг×2→Змейка×3 score=235->245 auto=false, 23→29 srcPre=пусто score=235->245 auto=false
+[2027-01-02 12:06:31] [#3055] [ТРАФИК] REPLAY pass=1008 mode=full applied=57/57 wm=56->57 calc=245 traffic=245 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62]
+[2027-01-02 12:06:31] [#3056] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:06:31] [#3057] [ПЛАН] Эт.8 счёт=245 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Знак×1→Крылья×2,2:Круг×5,3:Дв.Play×2] future=6 шаги: s3->23,s2->15,s1->32 итог=245 пусто=9 Рассчитал: 402 мс
+[2027-01-02 12:06:31] [#3058] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:64,65,63 steps=3
+[2027-01-02 12:06:31] [#3059] [ТРАФИК] ПЛАН frozen trio seqs=[63,64,65]
+[2027-01-02 12:06:37] [#3060] [ТРАФИК] PlaceReq seq63->cell23 merge=15_23 win=[64,65,63]
+[2027-01-02 12:06:38] [#3061] [ТРАФИК] battle pass=1008 move=58 score=245 win=[#64,#65]
+[2027-01-02 12:06:38] [#3062] [ТРАФИК] СЛИЯНИЕ seq63 применено (сервер): 15→23 srcPre=Дв.Play×5 score=245->245 auto=false
+[2027-01-02 12:06:38] [#3063] [ТРАФИК] REPLAY pass=1008 mode=full applied=58/58 wm=57->58 calc=245 traffic=245 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63]
+[2027-01-02 12:06:38] [#3064] [ТРАФИК] STEPDOWN seq=63 slot=3 src=map removed=true rem=[2->#15,1->#32] consumed=1
+[2027-01-02 12:06:39] [#3065] [ТРАФИК] PlaceReq seq65->cell15 merge=9_15 win=[64,65]
+[2027-01-02 12:06:40] [#3066] [ТРАФИК] battle pass=1008 move=59 score=245 win=[#64]
+[2027-01-02 12:06:40] [#3067] [ТРАФИК] СЛИЯНИЕ seq65 применено (сервер): 9→15 srcPre=Круг×2 score=245->245 auto=false
+[2027-01-02 12:06:40] [#3068] [ТРАФИК] REPLAY pass=1008 mode=full applied=59/59 wm=58->59 calc=245 traffic=245 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65]
+[2027-01-02 12:06:40] [#3069] [ТРАФИК] STEPDOWN seq=65 slot=2 src=map removed=true rem=[1->#32] consumed=2
+[2027-01-02 12:06:42] [#3070] [ТРАФИК] PlaceReq seq64->cell32 merge=33_32 win=[64]
+[2027-01-02 12:06:43] [#3071] [ТРАФИК] battle pass=1008 move=60 score=245 win=[#66,#67,#68]
+[2027-01-02 12:06:43] [#3072] [ТРАФИК] СЛИЯНИЕ seq64 применено (сервер): 33→32 srcPre=Play×3→Молния×3→Дв.Play×3→Крылья×7 score=245->245 auto=false
+[2027-01-02 12:06:43] [#3073] [ТРАФИК] REPLAY pass=1008 mode=full applied=60/60 wm=59->60 calc=245 traffic=245 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64]
+[2027-01-02 12:06:43] [#3074] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:06:43] [#3075] [ПЛАН] Эт.8 счёт=245 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Молния×3→Знак×1,2:Круг×1→Петля×1→Змейка×1,3:Змейка×1→Молния×3] future=5 шаги: s3->16,s2->24,s1->2 итог=268 пусто=9 Рассчитал: 392 мс
+[2027-01-02 12:06:43] [#3076] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:66,67,68 steps=3
+[2027-01-02 12:06:43] [#3077] [ТРАФИК] ПЛАН frozen trio seqs=[66,67,68]
+[2027-01-02 12:06:48] [#3078] [ТРАФИК] PlaceReq seq68->cell16 merge=16_24|10_16 win=[66,67,68]
+[2027-01-02 12:06:48] [#3079] [ТРАФИК] battle pass=1008 move=61 score=255 win=[#66,#67]
+[2027-01-02 12:06:48] [#3080] [ТРАФИК] СЛИЯНИЕ seq68 применено (сервер): 16→24 srcPre=пусто score=245->255 auto=false, 10→16 srcPre=Змейка×7 score=245->255 auto=false
+[2027-01-02 12:06:48] [#3081] [ТРАФИК] REPLAY pass=1008 mode=full applied=61/61 wm=60->61 calc=255 traffic=255 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68]
+[2027-01-02 12:06:48] [#3082] [ТРАФИК] STEPDOWN seq=68 slot=3 src=map removed=true rem=[2->#24,1->#2] consumed=1
+[2027-01-02 12:06:52] [#3083] [ТРАФИК] PlaceReq seq67->cell24 merge=30_24|24_16 win=[66,67]
+[2027-01-02 12:06:52] [#3084] [ТРАФИК] battle pass=1008 move=62 score=268 win=[#66]
+[2027-01-02 12:06:52] [#3085] [ТРАФИК] СЛИЯНИЕ seq67 применено (сервер): 30→24 srcPre=Молния×1→Змейка×4 score=255->268 auto=false, 24→16 srcPre=пусто score=255->268 auto=false
+[2027-01-02 12:06:52] [#3086] [ТРАФИК] REPLAY pass=1008 mode=full applied=62/62 wm=61->62 calc=268 traffic=268 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67]
+[2027-01-02 12:06:52] [#3087] [ТРАФИК] STEPDOWN seq=67 slot=2 src=map removed=true rem=[1->#2] consumed=2
+[2027-01-02 12:06:56] [#3088] [ТРАФИК] PlaceReq seq66->cell2 merge=1_2 win=[66]
+[2027-01-02 12:06:56] [#3089] [ТРАФИК] battle pass=1008 move=63 score=268 win=[#69,#70,#71]
+[2027-01-02 12:06:56] [#3090] [ТРАФИК] СЛИЯНИЕ seq66 применено (сервер): 1→2 srcPre=Петля×3→Play×3→Знак×3 score=268->268 auto=false
+[2027-01-02 12:06:56] [#3091] [ТРАФИК] REPLAY pass=1008 mode=full applied=63/63 wm=62->63 calc=268 traffic=268 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66]
+[2027-01-02 12:06:56] [#3092] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:06:56] [#3093] [ПЛАН] Эт.8 счёт=268 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Дв.Play×4,2:Петля×3→Круг×1,3:Змейка×1→Знак×3] future=4 шаги: s1->16,s2->23,s3->10 итог=279 пусто=8 Рассчитал: 367 мс
+[2027-01-02 12:06:56] [#3094] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:69,70,71 steps=3
+[2027-01-02 12:06:56] [#3095] [ТРАФИК] ПЛАН frozen trio seqs=[69,70,71]
+[2027-01-02 12:07:00] [#3096] [ТРАФИК] PlaceReq seq69->cell16 merge=23_16 win=[69,70,71]
+[2027-01-02 12:07:00] [#3097] [ТРАФИК] battle pass=1008 move=64 score=279 win=[#70,#71]
+[2027-01-02 12:07:00] [#3098] [ТРАФИК] СЛИЯНИЕ seq69 применено (сервер): 23→16 srcPre=Дв.Play×7 score=268->279 auto=false
+[2027-01-02 12:07:00] [#3099] [ТРАФИК] REPLAY pass=1008 mode=full applied=64/64 wm=63->64 calc=279 traffic=279 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69]
+[2027-01-02 12:07:00] [#3100] [ТРАФИК] STEPDOWN seq=69 slot=1 src=map removed=true rem=[2->#23,3->#10] consumed=1
+[2027-01-02 12:07:03] [#3101] [ТРАФИК] PlaceReq seq70->cell23 merge=23_15|24_23 win=[70,71]
+[2027-01-02 12:07:04] [#3102] [ТРАФИК] battle pass=1008 move=65 score=279 win=[#71]
+[2027-01-02 12:07:04] [#3103] [ТРАФИК] СЛИЯНИЕ seq70 применено (сервер): 23→15 srcPre=пусто score=279->279 auto=false, 24→23 srcPre=Круг×1→Петля×1 score=279->279 auto=false
+[2027-01-02 12:07:04] [#3104] [ТРАФИК] REPLAY pass=1008 mode=full applied=65/65 wm=64->65 calc=279 traffic=279 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70]
+[2027-01-02 12:07:04] [#3105] [ТРАФИК] STEPDOWN seq=70 slot=2 src=map removed=true rem=[3->#10] consumed=2
+[2027-01-02 12:07:06] [#3106] [ТРАФИК] PlaceReq seq71->cell10 merge=2_10 win=[71]
+[2027-01-02 12:07:06] [#3107] [ТРАФИК] battle pass=1008 move=66 score=279 win=[#72,#73,#74]
+[2027-01-02 12:07:06] [#3108] [ТРАФИК] СЛИЯНИЕ seq71 применено (сервер): 2→10 srcPre=Молния×3→Знак×4 score=279->279 auto=false
+[2027-01-02 12:07:06] [#3109] [ТРАФИК] REPLAY pass=1008 mode=full applied=66/66 wm=65->66 calc=279 traffic=279 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71]
+[2027-01-02 12:07:06] [#3110] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:07:06] [#3111] [ПЛАН] Эт.8 счёт=279 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Дв.Play×2→Молния×2→Круг×2,2:Крылья×2→Петля×3,3:Крылья×3] future=3 шаги: s1->16,s2->24,s3->25 итог=304 пусто=9 Рассчитал: 281 мс
+[2027-01-02 12:07:06] [#3112] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:72,73,74 steps=3
+[2027-01-02 12:07:06] [#3113] [ТРАФИК] ПЛАН frozen trio seqs=[72,73,74]
+[2027-01-02 12:07:08] [#3114] [ТРАФИК] PlaceReq seq72->cell16 merge=15_16|16_24 win=[72,73,74]
+[2027-01-02 12:07:09] [#3115] [ТРАФИК] battle pass=1008 move=67 score=290 win=[#73,#74]
+[2027-01-02 12:07:09] [#3116] [ТРАФИК] СЛИЯНИЕ seq72 применено (сервер): 15→16 srcPre=Круг×8 score=279->290 auto=false, 16→24 srcPre=пусто score=279->290 auto=false
+[2027-01-02 12:07:09] [#3117] [ТРАФИК] REPLAY pass=1008 mode=full applied=67/67 wm=66->67 calc=290 traffic=290 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72]
+[2027-01-02 12:07:09] [#3118] [ТРАФИК] STEPDOWN seq=72 slot=1 src=map removed=true rem=[2->#24,3->#25] consumed=1
+[2027-01-02 12:07:14] [#3119] [ТРАФИК] PlaceReq seq73->cell24 merge=24_23 win=[73,74]
+[2027-01-02 12:07:14] [#3120] [ТРАФИК] battle pass=1008 move=68 score=290 win=[#74]
+[2027-01-02 12:07:14] [#3121] [ТРАФИК] СЛИЯНИЕ seq73 применено (сервер): 24→23 srcPre=пусто score=290->290 auto=false
+[2027-01-02 12:07:14] [#3122] [ТРАФИК] REPLAY pass=1008 mode=full applied=68/68 wm=67->68 calc=290 traffic=290 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73]
+[2027-01-02 12:07:14] [#3123] [ТРАФИК] STEPDOWN seq=73 slot=2 src=map removed=true rem=[3->#25] consumed=2
+[2027-01-02 12:07:16] [#3124] [ТРАФИК] PlaceReq seq74->cell25 merge=32_25|24_25 win=[74]
+[2027-01-02 12:07:17] [#3125] [ТРАФИК] battle pass=1008 move=69 score=304 win=[#75,#76,#77]
+[2027-01-02 12:07:17] [#3126] [ТРАФИК] СЛИЯНИЕ seq74 применено (сервер): 32→25 srcPre=Знак×1→Крылья×9 score=290->304 auto=false, 24→25 srcPre=Крылья×2 score=290->304 auto=false
+[2027-01-02 12:07:17] [#3127] [ТРАФИК] REPLAY pass=1008 mode=full applied=69/69 wm=68->69 calc=304 traffic=304 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74]
+[2027-01-02 12:07:17] [#3128] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:07:17] [#3129] [ПЛАН] Эт.8 счёт=304 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Дв.Play×2,2:Знак×2→Play×2,3:Крылья×1→Дв.Play×2] future=2 шаги: s3->4,s1->11,s2->25 итог=314 пусто=7 Рассчитал: 336 мс
+[2027-01-02 12:07:17] [#3130] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:75,76,77 steps=3
+[2027-01-02 12:07:17] [#3131] [ТРАФИК] ПЛАН frozen trio seqs=[75,76,77]
+[2027-01-02 12:07:24] [#3132] [ТРАФИК] PlaceReq seq77->cell4 merge=11_4|5_4|10_11 win=[75,76,77]
+[2027-01-02 12:07:25] [#3133] [ТРАФИК] battle pass=1008 move=70 score=314 win=[#75,#76]
+[2027-01-02 12:07:25] [#3134] [ТРАФИК] СЛИЯНИЕ seq77 применено (сервер): 11→4 srcPre=Знак×3→Дв.Play×1 score=304->314 auto=false, 5→4 srcPre=Змейка×3→Дв.Play×3 score=304->314 auto=false, 10→11 srcPre=Змейка×1→Знак×7 score=304->314 auto=false
+[2027-01-02 12:07:25] [#3135] [ТРАФИК] REPLAY pass=1008 mode=full applied=70/70 wm=69->70 calc=314 traffic=314 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77]
+[2027-01-02 12:07:25] [#3136] [ТРАФИК] STEPDOWN seq=77 slot=3 src=map removed=true rem=[1->#11,2->#25] consumed=1
+[2027-01-02 12:07:29] [#3137] [ТРАФИК] PlaceReq seq75->cell11 merge=4_11 win=[75,76]
+[2027-01-02 12:07:29] [#3138] [ТРАФИК] battle pass=1008 move=71 score=314 win=[#76]
+[2027-01-02 12:07:29] [#3139] [ТРАФИК] СЛИЯНИЕ seq75 применено (сервер): 4→11 srcPre=Крылья×1→Дв.Play×6 score=314->314 auto=false
+[2027-01-02 12:07:29] [#3140] [ТРАФИК] REPLAY pass=1008 mode=full applied=71/71 wm=70->71 calc=314 traffic=314 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75]
+[2027-01-02 12:07:29] [#3141] [ТРАФИК] STEPDOWN seq=75 slot=1 src=map removed=true rem=[2->#25] consumed=2
+[2027-01-02 12:07:31] [#3142] [ТРАФИК] PlaceReq seq76->cell25
+[2027-01-02 12:07:32] [#3143] [ТРАФИК] battle pass=1008 move=72 score=314 win=[#80,#78,#79]
+[2027-01-02 12:07:32] [#3144] [ТРАФИК] REPLAY pass=1008 mode=full applied=72/72 wm=71->72 calc=314 traffic=314 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76]
+[2027-01-02 12:07:32] [#3145] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:07:32] [#3146] [ПЛАН] Эт.8 счёт=314 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Молния×1→Круг×1→Play×2,2:Петля×1→Знак×2,3:Молния×1→Дв.Play×3] future=6 шаги: s3->18,s1->26,s2->24 итог=325 пусто=7 Рассчитал: 296 мс
+[2027-01-02 12:07:32] [#3147] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:80,78,79 steps=3
+[2027-01-02 12:07:32] [#3148] [ТРАФИК] ПЛАН frozen trio seqs=[78,79,80]
+[2027-01-02 12:07:35] [#3149] [ТРАФИК] PlaceReq seq79->cell18 merge=18_11 win=[80,78,79]
+[2027-01-02 12:07:35] [#3150] [ТРАФИК] battle pass=1008 move=73 score=325 win=[#80,#78]
+[2027-01-02 12:07:35] [#3151] [ТРАФИК] СЛИЯНИЕ seq79 применено (сервер): 18→11 srcPre=пусто score=314->325 auto=false
+[2027-01-02 12:07:35] [#3152] [ТРАФИК] REPLAY pass=1008 mode=full applied=73/73 wm=72->73 calc=325 traffic=325 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79]
+[2027-01-02 12:07:35] [#3153] [ТРАФИК] STEPDOWN seq=79 slot=3 src=map removed=true rem=[1->#26,2->#24] consumed=1
+[2027-01-02 12:07:38] [#3154] [ТРАФИК] PlaceReq seq80->cell26 merge=25_26|32_25 win=[80,78]
+[2027-01-02 12:07:38] [#3155] [ТРАФИК] battle pass=1008 move=74 score=325 win=[#78]
+[2027-01-02 12:07:38] [#3156] [ТРАФИК] СЛИЯНИЕ seq80 применено (сервер): 25→26 srcPre=Знак×2→Play×2 score=325->325 auto=false, 32→25 srcPre=Знак×1 score=325->325 auto=false
+[2027-01-02 12:07:38] [#3157] [ТРАФИК] REPLAY pass=1008 mode=full applied=74/74 wm=73->74 calc=325 traffic=325 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80]
+[2027-01-02 12:07:38] [#3158] [ТРАФИК] STEPDOWN seq=80 slot=1 src=map removed=true rem=[2->#24] consumed=2
+[2027-01-02 12:07:40] [#3159] [ТРАФИК] PlaceReq seq78->cell24 merge=24_25|23_24 win=[78]
+[2027-01-02 12:07:40] [#3160] [ТРАФИК] battle pass=1008 move=75 score=325 win=[#81,#82,#83]
+[2027-01-02 12:07:40] [#3161] [ТРАФИК] СЛИЯНИЕ seq78 применено (сервер): 24→25 srcPre=пусто score=325->325 auto=false, 23→24 srcPre=Петля×7 score=325->325 auto=false
+[2027-01-02 12:07:40] [#3162] [ТРАФИК] REPLAY pass=1008 mode=full applied=75/75 wm=74->75 calc=325 traffic=325 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78]
+[2027-01-02 12:07:40] [#3163] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:07:40] [#3164] [ПЛАН] Эт.8 счёт=325 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Дв.Play×2→Петля×2,2:Знак×4,3:Play×2→Петля×3] future=5 шаги: s3->15,s1->23,s2->32 итог=338 пусто=6 Рассчитал: 293 мс
+[2027-01-02 12:07:40] [#3165] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:81,82,83 steps=3
+[2027-01-02 12:07:40] [#3166] [ТРАФИК] ПЛАН frozen trio seqs=[81,82,83]
+[2027-01-02 12:07:44] [#3167] [ТРАФИК] PlaceReq seq83->cell15
+[2027-01-02 12:07:44] [#3168] [ТРАФИК] battle pass=1008 move=76 score=325 win=[#81,#82]
+[2027-01-02 12:07:44] [#3169] [ТРАФИК] REPLAY pass=1008 mode=full applied=76/76 wm=75->76 calc=325 traffic=325 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83]
+[2027-01-02 12:07:44] [#3170] [ТРАФИК] STEPDOWN seq=83 slot=3 src=map removed=true rem=[1->#23,2->#32] consumed=1
+[2027-01-02 12:07:46] [#3171] [ТРАФИК] PlaceReq seq81->cell23 merge=15_23|23_24 win=[81,82]
+[2027-01-02 12:07:46] [#3172] [ТРАФИК] battle pass=1008 move=77 score=338 win=[#82]
+[2027-01-02 12:07:46] [#3173] [ТРАФИК] СЛИЯНИЕ seq81 применено (сервер): 15→23 srcPre=Play×2→Петля×3 score=325->338 auto=false, 23→24 srcPre=пусто score=325->338 auto=false
+[2027-01-02 12:07:46] [#3174] [ТРАФИК] REPLAY pass=1008 mode=full applied=77/77 wm=76->77 calc=338 traffic=338 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81]
+[2027-01-02 12:07:46] [#3175] [ТРАФИК] STEPDOWN seq=81 slot=1 src=map removed=true rem=[2->#32] consumed=2
+[2027-01-02 12:07:50] [#3176] [ТРАФИК] PlaceReq seq82->cell32 merge=25_32 win=[82]
+[2027-01-02 12:07:50] [#3177] [ТРАФИК] battle pass=1008 move=78 score=338 win=[#84,#85,#86]
+[2027-01-02 12:07:50] [#3178] [ТРАФИК] СЛИЯНИЕ seq82 применено (сервер): 25→32 srcPre=Знак×5 score=338->338 auto=false
+[2027-01-02 12:07:50] [#3179] [ТРАФИК] REPLAY pass=1008 mode=full applied=78/78 wm=77->78 calc=338 traffic=338 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82]
+[2027-01-02 12:07:50] [#3180] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:07:50] [#3181] [ПЛАН] Эт.8 счёт=338 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Змейка×3→Крылья×3,2:Змейка×1→Крылья×4,3:Крылья×4→Змейка×1] future=4 шаги: s2->12,s3->11,s1->4 итог=368 пусто=10 Рассчитал: 321 мс
+[2027-01-02 12:07:50] [#3182] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:84,85,86 steps=3
+[2027-01-02 12:07:50] [#3183] [ТРАФИК] ПЛАН frozen trio seqs=[84,85,86]
+[2027-01-02 12:07:55] [#3184] [ТРАФИК] PlaceReq seq85->cell12 merge=12_4|5_12|19_12 win=[84,85,86]
+[2027-01-02 12:07:55] [#3185] [ТРАФИК] battle pass=1008 move=79 score=338 win=[#84,#86]
+[2027-01-02 12:07:55] [#3186] [ТРАФИК] СЛИЯНИЕ seq85 применено (сервер): 12→4 srcPre=пусто score=338->338 auto=false, 5→12 srcPre=Змейка×3 score=338->338 auto=false, 19→12 srcPre=Змейка×3 score=338->338 auto=false
+[2027-01-02 12:07:55] [#3187] [ТРАФИК] REPLAY pass=1008 mode=full applied=79/79 wm=78->79 calc=338 traffic=338 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85]
+[2027-01-02 12:07:55] [#3188] [ТРАФИК] STEPDOWN seq=85 slot=2 src=map removed=true rem=[3->#11,1->#4] consumed=1
+[2027-01-02 12:07:58] [#3189] [ТРАФИК] PlaceReq seq86->cell11 merge=10_11|11_12|4_11 win=[84,86]
+[2027-01-02 12:07:59] [#3190] [ТРАФИК] battle pass=1008 move=80 score=338 win=[#84]
+[2027-01-02 12:07:59] [#3191] [ТРАФИК] СЛИЯНИЕ seq86 применено (сервер): 10→11 srcPre=Змейка×1 score=338->338 auto=false, 11→12 srcPre=пусто score=338->338 auto=false, 4→11 srcPre=Крылья×5 score=338->338 auto=false
+[2027-01-02 12:07:59] [#3192] [ТРАФИК] REPLAY pass=1008 mode=full applied=80/80 wm=79->80 calc=338 traffic=338 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85, 86]
+[2027-01-02 12:07:59] [#3193] [ТРАФИК] STEPDOWN seq=86 slot=3 src=map removed=true rem=[1->#4] consumed=2
+[2027-01-02 12:08:02] [#3194] [ТРАФИК] PlaceReq seq84->cell4 merge=4_11|12_4 win=[84]
+[2027-01-02 12:08:02] [#3195] [ТРАФИК] battle pass=1008 move=81 score=368 win=[#87,#88,#89]
+[2027-01-02 12:08:02] [#3196] [ТРАФИК] СЛИЯНИЕ seq84 применено (сервер): 4→11 srcPre=пусто score=338->368 auto=false, 12→4 srcPre=Змейка×9 score=338->368 auto=false
+[2027-01-02 12:08:02] [#3197] [ТРАФИК] REPLAY pass=1008 mode=full applied=81/81 wm=80->81 calc=368 traffic=368 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85, 86, 84]
+[2027-01-02 12:08:02] [#3198] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:08:02] [#3199] [ПЛАН] Эт.8 счёт=368 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Play×3→Крылья×2,2:Дв.Play×3,3:Знак×3→Круг×1] future=3 шаги: s2->24,s3->11,s1->29 итог=368 пусто=8 Рассчитал: 327 мс
+[2027-01-02 12:08:02] [#3200] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:87,88,89 steps=3
+[2027-01-02 12:08:02] [#3201] [ТРАФИК] ПЛАН frozen trio seqs=[87,88,89]
+[2027-01-02 12:08:08] [#3202] [ТРАФИК] PlaceReq seq88->cell24 merge=23_24 win=[87,88,89]
+[2027-01-02 12:08:08] [#3203] [ТРАФИК] battle pass=1008 move=82 score=368 win=[#87,#89]
+[2027-01-02 12:08:08] [#3204] [ТРАФИК] СЛИЯНИЕ seq88 применено (сервер): 23→24 srcPre=Дв.Play×2 score=368->368 auto=false
+[2027-01-02 12:08:08] [#3205] [ТРАФИК] REPLAY pass=1008 mode=full applied=82/82 wm=81->82 calc=368 traffic=368 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85, 86, 84, 88]
+[2027-01-02 12:08:08] [#3206] [ТРАФИК] STEPDOWN seq=88 slot=2 src=map removed=true rem=[3->#11,1->#29] consumed=1
+[2027-01-02 12:08:10] [#3207] [ТРАФИК] PlaceReq seq89->cell11
+[2027-01-02 12:08:11] [#3208] [ТРАФИК] battle pass=1008 move=83 score=368 win=[#87]
+[2027-01-02 12:08:11] [#3209] [ТРАФИК] REPLAY pass=1008 mode=full applied=83/83 wm=82->83 calc=368 traffic=368 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85, 86, 84, 88, 89]
+[2027-01-02 12:08:11] [#3210] [ТРАФИК] STEPDOWN seq=89 slot=3 src=map removed=true rem=[1->#29] consumed=2
+[2027-01-02 12:08:12] [#3211] [ТРАФИК] PlaceReq seq87->cell29
+[2027-01-02 12:08:12] [#3212] [ТРАФИК] battle pass=1008 move=84 score=368 win=[#90,#91,#92]
+[2027-01-02 12:08:12] [#3213] [ТРАФИК] REPLAY pass=1008 mode=full applied=84/84 wm=83->84 calc=368 traffic=368 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85, 86, 84, 88, 89, 87]
+[2027-01-02 12:08:12] [#3214] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:08:13] [#3215] [ПЛАН] Эт.8 счёт=368 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Змейка×1→Молния×1→Круг×1,2:Змейка×1→Петля×1,3:Play×2→Дв.Play×2] future=2 шаги: s1->10,s3->9,s2->24 итог=368 пусто=7 Рассчитал: 310 мс
+[2027-01-02 12:08:13] [#3216] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:90,91,92 steps=3
+[2027-01-02 12:08:13] [#3217] [ТРАФИК] ПЛАН frozen trio seqs=[90,91,92]
+[2027-01-02 12:08:16] [#3218] [ТРАФИК] PlaceReq seq90->cell10 merge=10_11|16_10|10_2|24_16 win=[90,91,92]
+[2027-01-02 12:08:16] [#3219] [ТРАФИК] battle pass=1008 move=85 score=368 win=[#91,#92]
+[2027-01-02 12:08:16] [#3220] [ТРАФИК] СЛИЯНИЕ seq90 применено (сервер): 10→11 srcPre=пусто score=368->368 auto=false, 16→10 srcPre=Дв.Play×2→Молния×2 score=368->368 auto=false, 10→2 srcPre=пусто score=368->368 auto=false, 24→16 srcPre=Дв.Play×5 score=368->368 auto=false
+[2027-01-02 12:08:16] [#3221] [ТРАФИК] REPLAY pass=1008 mode=full applied=85/85 wm=84->85 calc=368 traffic=368 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85, 86, 84, 88, 89, 87, 90]
+[2027-01-02 12:08:16] [#3222] [ТРАФИК] STEPDOWN seq=90 slot=1 src=map removed=true rem=[3->#9,2->#24] consumed=1
+[2027-01-02 12:08:20] [#3223] [ТРАФИК] PlaceReq seq92->cell9 merge=9_16|1_9|15_9 win=[91,92]
+[2027-01-02 12:08:20] [#3224] [ТРАФИК] battle pass=1008 move=86 score=368 win=[#91]
+[2027-01-02 12:08:20] [#3225] [ТРАФИК] СЛИЯНИЕ seq92 применено (сервер): 9→16 srcPre=пусто score=368->368 auto=false, 1→9 srcPre=Петля×3→Play×3 score=368->368 auto=false, 15→9 srcPre=Play×2 score=368->368 auto=false
+[2027-01-02 12:08:20] [#3226] [ТРАФИК] REPLAY pass=1008 mode=full applied=86/86 wm=85->86 calc=368 traffic=368 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85, 86, 84, 88, 89, 87, 90, 92]
+[2027-01-02 12:08:20] [#3227] [ТРАФИК] STEPDOWN seq=92 slot=3 src=map removed=true rem=[2->#24] consumed=2
+[2027-01-02 12:08:23] [#3228] [ТРАФИК] PlaceReq seq91->cell24
+[2027-01-02 12:08:24] [#3229] [ТРАФИК] battle pass=1008 move=87 score=368 win=[#93,#94,#95]
+[2027-01-02 12:08:24] [#3230] [ТРАФИК] REPLAY pass=1008 mode=full applied=87/87 wm=86->87 calc=368 traffic=368 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85, 86, 84, 88, 89, 87, 90, 92, 91]
+[2027-01-02 12:08:24] [#3231] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:08:24] [#3232] [ПЛАН] Эт.8 счёт=368 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Знак×2,2:Дв.Play×1→Крылья×2,3:Play×1→Петля×4] future=6 шаги: s2->23,s1->25,s3->16 итог=389 пусто=9 Рассчитал: 342 мс
+[2027-01-02 12:08:24] [#3233] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:93,94,95 steps=3
+[2027-01-02 12:08:24] [#3234] [ТРАФИК] ПЛАН frozen trio seqs=[93,94,95]
+[2027-01-02 12:08:27] [#3235] [ТРАФИК] PlaceReq seq94->cell23 merge=23_29|16_23 win=[93,94,95]
+[2027-01-02 12:08:27] [#3236] [ТРАФИК] battle pass=1008 move=88 score=378 win=[#93,#95]
+[2027-01-02 12:08:27] [#3237] [ТРАФИК] СЛИЯНИЕ seq94 применено (сервер): 23→29 srcPre=пусто score=368->378 auto=false, 16→23 srcPre=Дв.Play×9 score=368->378 auto=false
+[2027-01-02 12:08:27] [#3238] [ТРАФИК] REPLAY pass=1008 mode=full applied=88/88 wm=87->88 calc=378 traffic=378 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85, 86, 84, 88, 89, 87, 90, 92, 91, 94]
+[2027-01-02 12:08:27] [#3239] [ТРАФИК] STEPDOWN seq=94 slot=2 src=map removed=true rem=[1->#25,3->#16] consumed=1
+[2027-01-02 12:08:31] [#3240] [ТРАФИК] PlaceReq seq93->cell25 merge=32_25 win=[93,95]
+[2027-01-02 12:08:32] [#3241] [ТРАФИК] battle pass=1008 move=89 score=389 win=[#95]
+[2027-01-02 12:08:32] [#3242] [ТРАФИК] СЛИЯНИЕ seq93 применено (сервер): 32→25 srcPre=Знак×9 score=378->389 auto=false
+[2027-01-02 12:08:32] [#3243] [ТРАФИК] REPLAY pass=1008 mode=full applied=89/89 wm=88->89 calc=389 traffic=389 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85, 86, 84, 88, 89, 87, 90, 92, 91, 94, 93]
+[2027-01-02 12:08:32] [#3244] [ТРАФИК] STEPDOWN seq=93 slot=1 src=map removed=true rem=[3->#16] consumed=2
+[2027-01-02 12:08:35] [#3245] [ТРАФИК] PlaceReq seq95->cell16 merge=16_24|9_16 win=[95]
+[2027-01-02 12:08:36] [#3246] [ТРАФИК] battle pass=1008 move=90 score=389 win=[#96,#97,#98]
+[2027-01-02 12:08:36] [#3247] [ТРАФИК] СЛИЯНИЕ seq95 применено (сервер): 16→24 srcPre=пусто score=389->389 auto=false, 9→16 srcPre=Play×7 score=389->389 auto=false
+[2027-01-02 12:08:36] [#3248] [ТРАФИК] REPLAY pass=1008 mode=full applied=90/90 wm=89->90 calc=389 traffic=389 commit=yes order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85, 86, 84, 88, 89, 87, 90, 92, 91, 94, 93, 95]
+[2027-01-02 12:08:36] [#3249] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:08:36] [#3250] [ПЛАН] Эт.8 счёт=389 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Знак×1→Круг×3→Дв.Play×1,2:Play×3→Молния×1,3:Петля×1→Дв.Play×2→Змейка×1] future=5 шаги: s2->9,s1->15,s3->9 итог=400 пусто=9 Рассчитал: 338 мс
+[2027-01-02 12:08:36] [#3251] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:96,97,98 steps=3
+[2027-01-02 12:08:36] [#3252] [ТРАФИК] ПЛАН frozen trio seqs=[96,97,98]
+[2027-01-02 12:08:40] [#3253] [ТРАФИК] PlaceReq seq97->cell9 merge=9_2|16_9#11_17 win=[96,97,98]
+[2027-01-02 12:08:40] [#3254] [ТРАФИК] battle pass=1008 move=91 score=400 win=[#96,#98]
+[2027-01-02 12:08:40] [#3255] [ТРАФИК] merge simulation discarded (commit=no): 2 событ.
+[2027-01-02 12:08:40] [#3256] [ТРАФИК] REPLAY pass=1008 mode=adopt applied=91/91 wm=90->91 calc=389 traffic=400 commit=no order=[6, 8, 7, 11, 10, 9, 13, 12, 14, 16, 15, 17, 18, 19, 20, 22, 23, 21, 25, 24, 26, 28, 29, 27, 30, 32, 31, 33, 35, 34, 38, 37, 36, 39, 41, 40, 43, 42, 44, 47, 45, 46, 48, 50, 49, 52, 51, 53, 56, 54, 55, 59, 58, 57, 61, 60, 62, 63, 65, 64, 68, 67, 66, 69, 70, 71, 72, 73, 74, 77, 75, 76, 79, 80, 78, 83, 81, 82, 85, 86, 84, 88, 89, 87, 90, 92, 91, 94, 93, 95, 97]
+[2027-01-02 12:08:40] [#3257] [ТРАФИК] adopt: доска принята с экрана (база=91, replay с нуля applied=91/91, calc=389 vs traffic=400) — далее ходы только от сервера
+[2027-01-02 12:08:40] [#3258] [ТРАФИК] STEPDOWN seq=97 slot=2 src=map removed=true rem=[1->#15,3->#9] consumed=1
+[2027-01-02 12:08:45] [#3259] [ТРАФИК] PlaceReq seq96->cell15
+[2027-01-02 12:08:45] [#3260] [ТРАФИК] battle pass=1008 move=92 score=400 win=[#98]
+[2027-01-02 12:08:45] [#3261] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/92 wm=91->92 calc=400 traffic=400 commit=yes order=[96]
+[2027-01-02 12:08:45] [#3262] [ТРАФИК] STEPDOWN seq=96 slot=1 src=map removed=true rem=[3->#9] consumed=2
+[2027-01-02 12:08:46] [#3263] [ТРАФИК] PlaceReq seq98->cell9 merge=9_10|9_15|1_9 win=[98]
+[2027-01-02 12:08:47] [#3264] [ТРАФИК] battle pass=1008 move=93 score=400 win=[#99,#100,#101]
+[2027-01-02 12:08:47] [#3265] [ТРАФИК] СЛИЯНИЕ seq98 применено (сервер): 9→10 srcPre=пусто score=400->400 auto=false, 9→15 srcPre=пусто score=400->400 auto=false, 1→9 srcPre=Петля×3 score=400->400 auto=false
+[2027-01-02 12:08:47] [#3266] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/93 wm=92->93 calc=400 traffic=400 commit=yes order=[98]
+[2027-01-02 12:08:47] [#3267] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:08:47] [#3268] [ПЛАН] Эт.8 счёт=400 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Play×3→Знак×2,2:Play×4→Дв.Play×2,3:Знак×3→Play×3] future=4 шаги: s2->23,s1->25,s3->32 итог=422 пусто=8 Рассчитал: 314 мс
+[2027-01-02 12:08:47] [#3269] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:99,100,101 steps=3
+[2027-01-02 12:08:47] [#3270] [ТРАФИК] ПЛАН frozen trio seqs=[99,100,101]
+[2027-01-02 12:08:50] [#3271] [ТРАФИК] PlaceReq seq100->cell23 merge=15_23 win=[99,100,101]
+[2027-01-02 12:08:51] [#3272] [ТРАФИК] battle pass=1008 move=94 score=400 win=[#99,#101]
+[2027-01-02 12:08:51] [#3273] [ТРАФИК] СЛИЯНИЕ seq100 применено (сервер): 15→23 srcPre=Знак×1→Круг×3→Дв.Play×3 score=400->400 auto=false
+[2027-01-02 12:08:51] [#3274] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/94 wm=93->94 calc=400 traffic=400 commit=yes order=[100]
+[2027-01-02 12:08:51] [#3275] [ТРАФИК] STEPDOWN seq=100 slot=2 src=map removed=true rem=[1->#25,3->#32] consumed=1
+[2027-01-02 12:08:53] [#3276] [ТРАФИК] PlaceReq seq99->cell25
+[2027-01-02 12:08:53] [#3277] [ТРАФИК] battle pass=1008 move=95 score=400 win=[#101]
+[2027-01-02 12:08:53] [#3278] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/95 wm=94->95 calc=400 traffic=400 commit=yes order=[99]
+[2027-01-02 12:08:53] [#3279] [ТРАФИК] STEPDOWN seq=99 slot=1 src=map removed=true rem=[3->#32] consumed=2
+[2027-01-02 12:08:54] [#3280] [ТРАФИК] PlaceReq seq101->cell32 merge=32_26|25_32|26_25 win=[101]
+[2027-01-02 12:08:55] [#3281] [ТРАФИК] battle pass=1008 move=96 score=410 win=[#102,#103,#104]
+[2027-01-02 12:08:55] [#3282] [ТРАФИК] СЛИЯНИЕ seq101 применено (сервер): 32→26 srcPre=пусто score=400->410 auto=false, 25→32 srcPre=Play×3→Знак×2 score=400->410 auto=false, 26→25 srcPre=Молния×1→Круг×1→Play×4 score=400->410 auto=false
+[2027-01-02 12:08:55] [#3283] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/96 wm=95->96 calc=410 traffic=410 commit=yes order=[101]
+[2027-01-02 12:08:55] [#3284] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:08:55] [#3285] [ПЛАН] Эт.8 счёт=410 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Знак×3,2:Змейка×1→Молния×2→Play×3,3:Дв.Play×2→Знак×4] future=3 шаги: s1->25,s3->32,s2->19 итог=422 пусто=5 Рассчитал: 199 мс
+[2027-01-02 12:08:55] [#3286] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:102,103,104 steps=3
+[2027-01-02 12:08:55] [#3287] [ТРАФИК] ПЛАН frozen trio seqs=[102,103,104]
+[2027-01-02 12:09:00] [#3288] [ТРАФИК] PlaceReq seq102->cell25 merge=32_25 win=[102,103,104]
+[2027-01-02 12:09:00] [#3289] [ТРАФИК] battle pass=1008 move=97 score=410 win=[#103,#104]
+[2027-01-02 12:09:00] [#3290] [ТРАФИК] СЛИЯНИЕ seq102 применено (сервер): 32→25 srcPre=Знак×5 score=410->410 auto=false
+[2027-01-02 12:09:00] [#3291] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/97 wm=96->97 calc=410 traffic=410 commit=yes order=[102]
+[2027-01-02 12:09:00] [#3292] [ТРАФИК] STEPDOWN seq=102 slot=1 src=map removed=true rem=[3->#32,2->#19] consumed=1
+[2027-01-02 12:09:03] [#3293] [ТРАФИК] PlaceReq seq104->cell32 merge=32_25|33_32 win=[103,104]
+[2027-01-02 12:09:03] [#3294] [ТРАФИК] battle pass=1008 move=98 score=422 win=[#103]
+[2027-01-02 12:09:03] [#3295] [ТРАФИК] СЛИЯНИЕ seq104 применено (сервер): 32→25 srcPre=пусто score=410->422 auto=false, 33→32 srcPre=Play×3→Молния×3→Дв.Play×3 score=410->422 auto=false
+[2027-01-02 12:09:03] [#3296] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/98 wm=97->98 calc=422 traffic=422 commit=yes order=[104]
+[2027-01-02 12:09:03] [#3297] [ТРАФИК] STEPDOWN seq=104 slot=3 src=map removed=true rem=[2->#19] consumed=2
+[2027-01-02 12:09:07] [#3298] [ТРАФИК] PlaceReq seq103->cell19
+[2027-01-02 12:09:07] [#3299] [ТРАФИК] battle pass=1008 move=99 score=422 win=[#105,#106,#107]
+[2027-01-02 12:09:07] [#3300] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/99 wm=98->99 calc=422 traffic=422 commit=yes order=[103]
+[2027-01-02 12:09:07] [#3301] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:09:08] [#3302] [ПЛАН] Эт.8 счёт=422 режим=survival источник=traffic waits=traffic-window waitsSlots=[1:Крылья×2→Play×1,2:Play×2→Дв.Play×1→Крылья×1,3:Дв.Play×1→Play×4] future=2 шаги: s3->5,s1->12,s2->1 итог=422 пусто=2 Рассчитал: 278 мс
+[2027-01-02 12:09:08] [#3303] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:105,106,107 steps=3
+[2027-01-02 12:09:08] [#3304] [ТРАФИК] ПЛАН frozen trio seqs=[105,106,107]
+[2027-01-02 12:09:14] [#3305] [ПЛАН] Эт.8 счёт=422 режим=deep источник=screen waits=traffic-window waitsSlots=[1:Крылья×2→Play×1,2:Play×2→Дв.Play×1→Крылья×1,3:Дв.Play×1→Play×4] future=2 шаги: s3->5,s1->12,s2->1 итог=422 пусто=2 Рассчитал: 0 мс
+[2027-01-02 12:09:18] [#3306] [ТРАФИК] PlaceReq seq107->cell5
+[2027-01-02 12:09:19] [#3307] [ТРАФИК] battle pass=1008 move=100 score=422 win=[#105,#106]
+[2027-01-02 12:09:19] [#3308] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/100 wm=99->100 calc=422 traffic=422 commit=yes order=[107]
+[2027-01-02 12:09:19] [#3309] [ТРАФИК] STEPDOWN seq=107 slot=3 src=map removed=true rem=[1->#12,2->#1] consumed=1
+[2027-01-02 12:09:20] [#3310] [ТРАФИК] PlaceReq seq105->cell12 merge=19_12|5_12|19_18 win=[105,106]
+[2027-01-02 12:09:20] [#3311] [ТРАФИК] battle pass=1008 move=101 score=422 win=[#106]
+[2027-01-02 12:09:20] [#3312] [ТРАФИК] СЛИЯНИЕ seq105 применено (сервер): 19→12 srcPre=Змейка×1→Молния×2→Play×3 score=422->422 auto=false, 5→12 srcPre=Дв.Play×1→Play×4 score=422->422 auto=false, 19→18 srcPre=Змейка×1→Молния×2→Play×3 score=422->422 auto=false
+[2027-01-02 12:09:20] [#3313] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/101 wm=100->101 calc=422 traffic=422 commit=yes order=[105]
+[2027-01-02 12:09:20] [#3314] [ТРАФИК] STEPDOWN seq=105 slot=1 src=map removed=true rem=[2->#1] consumed=2
+[2027-01-02 12:09:23] [#3315] [ТРАФИК] PlaceReq seq106->cell1
+[2027-01-02 12:09:24] [#3316] [ТРАФИК] battle pass=1008 move=102 score=422 win=[#108,#109,#110]
+[2027-01-02 12:09:24] [#3317] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/102 wm=101->102 calc=422 traffic=422 commit=yes order=[106]
+[2027-01-02 12:09:24] [#3318] [МАРКЕРЫ] MARKER SNAP clear reason=new-hand (src=traffic)
+[2027-01-02 12:09:24] [#3319] [ПЛАН] Эт.8 счёт=422 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:Дв.Play×2→Знак×3,2:Play×3→Знак×3,3:Молния×2→Крылья×1] future=6 шаги: нет итог=422 пусто=0 Рассчитал: 39 мс
+[2027-01-02 12:09:24] [#3320] [ТРАФИК] ПЛАН frozen trio seqs=[108,109,110]
+[2027-01-02 12:09:29] [#3321] [ТРАФИК] PlaceReq seq109->cell4 merge=4_11|12_4 win=[108,109,110]
+[2027-01-02 12:09:29] [#3322] [ТРАФИК] battle pass=1008 move=103 score=433 win=[#108,#110]
+[2027-01-02 12:09:29] [#3323] [ТРАФИК] СЛИЯНИЕ seq109 применено (сервер): 4→11 srcPre=пусто score=422->433 auto=false, 12→4 srcPre=Крылья×2→Play×8 score=422->433 auto=false
+[2027-01-02 12:09:29] [#3324] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/103 wm=102->103 calc=433 traffic=433 commit=yes order=[109]
+[2027-01-02 12:09:29] [#3325] [ТРАФИК] STEPDOWN seq=109 slot=2 src=map removed=false rem=[] consumed=1
+[2027-01-02 12:09:35] [#3326] [ТРАФИК] PlaceReq seq108->cell4 merge=4_11|5_4 win=[108,110]
+[2027-01-02 12:09:35] [#3327] [ТРАФИК] battle pass=1008 move=104 score=433 win=[#110]
+[2027-01-02 12:09:35] [#3328] [ТРАФИК] СЛИЯНИЕ seq108 применено (сервер): 4→11 srcPre=пусто score=433->433 auto=false, 5→4 srcPre=Дв.Play×1 score=433->433 auto=false
+[2027-01-02 12:09:35] [#3329] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/104 wm=103->104 calc=433 traffic=433 commit=yes order=[108]
+[2027-01-02 12:09:35] [#3330] [ТРАФИК] STEPDOWN seq=108 slot=1 src=map removed=false rem=[] consumed=2
+[2027-01-02 12:09:38] [#3331] [ТРАФИК] PlaceReq seq110->cell5 merge=5_12 win=[110]
+[2027-01-02 12:09:38] [#3332] [ТРАФИК] battle pass=1008 move=105 score=433 win=[#112,#113,#111]
+[2027-01-02 12:09:38] [#3333] [ТРАФИК] СЛИЯНИЕ seq110 применено (сервер): 5→12 srcPre=пусто score=433->433 auto=false
+[2027-01-02 12:09:38] [#3334] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/105 wm=104->105 calc=433 traffic=433 commit=yes order=[110]
+[2027-01-02 12:09:38] [#3335] [ПЛАН] Эт.8 счёт=433 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:Круг×1→Петля×3→Дв.Play×2,2:Play×3,3:Дв.Play×4→Петля×1] future=5 шаги: s1->25 итог=443 пусто=1 Рассчитал: 59 мс
+[2027-01-02 12:09:38] [#3336] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:112,113,111 steps=1
+[2027-01-02 12:09:38] [#3337] [ТРАФИК] ПЛАН frozen trio seqs=[111,112,113]
+[2027-01-02 12:09:40] [#3338] [ТРАФИК] PlaceReq seq112->cell25 merge=25_32|25_24|26_25|17_25|17_11|17_24|17_10|33_26|18_26 win=[112,113,111]
+[2027-01-02 12:09:41] [#3339] [ТРАФИК] battle pass=1008 move=106 score=460 win=[#113,#111]
+[2027-01-02 12:09:41] [#3340] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/106 wm=105->105 calc=443 traffic=460 commit=no order=[112]
+[2027-01-02 12:09:41] [#3341] [ТРАФИК] рассинхрон: score calc=443 vs traffic=460 | base=433 mergeScore=0 elimScore=10 combo=0 seqs=[112] suspectScanOnly=нет
+[2027-01-02 12:09:58] [#3342] [ЧИСТЫЙ КАДР] clean frame: drained=1 waitMs=156 fallback=0
+[2027-01-02 12:09:58] [#3343] [СВЕРКА] геометрия переиспользована: cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 calibratedFromScreen=true
+[2027-01-02 12:09:58] [#3344] [СВЕРКА] GEO src=reused cal=true cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 rot=0 screen=720x1560
+[2027-01-02 12:09:58] [#3345] [СКАН-ДБГ] cid=1 kind=STACK conf=0.65 cap=8 kcap=3 layers(b->t)=8x3
+[2027-01-02 12:09:58] [#3346] [СКАН-ДБГ] cid=2 kind=STACK conf=0.92 cap=4 kcap=7 layers(b->t)=4x7
+[2027-01-02 12:09:58] [#3347] [СКАН-ДБГ] cid=4 kind=STACK conf=0.92 cap=6 kcap=3 layers(b->t)=6x2
+[2027-01-02 12:09:58] [#3348] [СКАН-ДБГ] cid=5 kind=STACK conf=0.93 cap=4 kcap=2 layers(b->t)=4x2
+[2027-01-02 12:09:58] [#3349] [СКАН-ДБГ] cid=9 kind=STACK conf=0.90 cap=1 kcap=4 layers(b->t)=1x4
+[2027-01-02 12:09:58] [#3350] [СКАН-ДБГ] cid=10 kind=STACK conf=0.92 cap=5 kcap=4 layers(b->t)=5x4
+[2027-01-02 12:09:58] [#3351] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 12:09:58] [#3352] [СКАН-ДБГ] cid=12 kind=STACK conf=0.93 cap=8 kcap=3 layers(b->t)=8x3
+[2027-01-02 12:09:58] [#3353] [СКАН-ДБГ] cid=15 kind=STACK conf=0.87 cap=7 kcap=5 layers(b->t)=3x1,7x3
+[2027-01-02 12:09:58] [#3354] [СКАН-ДБГ] cid=16 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 12:09:58] [#3355] [СКАН-ДБГ] cid=17 kind=STACK conf=0.92 cap=8 kcap=3 layers(b->t)=8x3
+[2027-01-02 12:09:58] [#3356] [СКАН-ДБГ] cid=18 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 12:09:58] [#3357] [СКАН-ДБГ] cid=19 kind=STACK conf=0.92 cap=5 kcap=1 layers(b->t)=5x1
+[2027-01-02 12:09:58] [#3358] [СКАН-ДБГ] cid=23 kind=STACK conf=0.89 cap=6 kcap=10 layers(b->t)=2x4,6x6
+[2027-01-02 12:09:58] [#3359] [СКАН-ДБГ] cid=24 kind=STACK conf=0.96 cap=5 kcap=1 layers(b->t)=5x1
+[2027-01-02 12:09:58] [#3360] [СКАН-ДБГ] cid=25 kind=STACK conf=0.91 cap=7 kcap=6 layers(b->t)=7x6
+[2027-01-02 12:09:58] [#3361] [СКАН-ДБГ] cid=26 kind=STACK conf=0.90 cap=4 kcap=8 layers(b->t)=4x8
+[2027-01-02 12:09:58] [#3362] [СКАН-ДБГ] cid=29 kind=STACK conf=0.95 cap=8 kcap=8 layers(b->t)=2x3,8x4
+[2027-01-02 12:09:58] [#3363] [СКАН-ДБГ] cid=30 kind=STACK conf=0.95 cap=4 kcap=1 layers(b->t)=4x1
+[2027-01-02 12:09:58] [#3364] [СКАН-ДБГ] cid=32 kind=STACK conf=0.93 cap=6 kcap=7 layers(b->t)=6x6
+[2027-01-02 12:09:58] [#3365] [СКАН-ДБГ] cid=33 kind=STACK conf=0.91 cap=2 kcap=3 layers(b->t)=2x3
+[2027-01-02 12:09:58] [#3366] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 8, Счёт экрана: 460, в решалке: 460, доска: только экран, отличий: 8)
+    -> 📸 СКРИН ДЕЙСТВИЯ #3366 [СВЕРКА]: screens/3366-3367_120958_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 8 — обновить по скану
+    -> • Клетка #11: в прилож. [Знак×3→Круг×2→Знак×6] ↔ решение [пусто]
+    -> • Клетка #16: в прилож. [Play×8] ↔ решение [пусто]
+    -> • Клетка #17: в прилож. [Крылья×2→Змейка×2→Петля×2→Знак×2→Круг×2] ↔ решение [Крылья×3]
+    -> • Клетка #18: в прилож. [Молния×3] ↔ решение [пусто]
+    -> • Клетка #24: в прилож. [Змейка×1→Петля×5] ↔ решение [Змейка×1]
+    -> • Клетка #25: в прилож. [пусто] ↔ решение [Круг×6]
+    -> • Клетка #26: в прилож. [Молния×1→Круг×1] ↔ решение [Молния×8]
+    -> • Клетка #33: в прилож. [Play×3→Молния×3] ↔ решение [Play×3]
+[2027-01-02 12:09:59] [#3367] [СВЕРКА] 🔍 Утверждена синхронизация поля с игрой (Этап 8, Счёт 460, изменено клеток: 8)
+    -> 📸 СКРИН ДЕЙСТВИЯ #3367 [СВЕРКА]: screens/3366-3367_120958_СВЕРКА.jpg
+    -> 💡 Изменилось клеток: 8 — обновить по скану
+    -> • Клетка #11: Знак×3→Круг×2→Знак×6 → пусто (скан пусто, трафик не применён)
+    -> • Клетка #16: Play×8 → пусто (скан пусто, трафик не применён)
+    -> • Клетка #17: Крылья×2→Змейка×2→Петля×2→Знак×2→Круг×2 → Крылья×2
+    -> • Клетка #18: Молния×3 → пусто (скан пусто, трафик не применён)
+    -> • Клетка #24: Змейка×1→Петля×5 → Змейка×1→Петля×5
+    -> • Клетка #25: пусто → Знак×3
+    -> • Клетка #26: Молния×1→Круг×1 → Молния×8 (скан применён поверх трафика)
+    -> • Клетка #33: Play×3→Молния×3 → Play×3 (скан применён поверх трафика)
+[2027-01-02 12:09:59] [#3368] [МАРКЕРЫ] MARKER SNAP clear reason=sverka (src=traffic)
+[2027-01-02 12:09:59] [#3369] [ПЛАН] Эт.8 счёт=460 режим=survival источник=sverka waits=traffic-window waitsSlots=[1:-,2:Play×3,3:Дв.Play×4→Петля×1] future=5 шаги: s3->16,s2->11 итог=470 пусто=2 Рассчитал: 40 мс
+[2027-01-02 12:09:59] [#3370] [МАРКЕРЫ] MARKER SNAP capture src=sverka sig=1008:113,111 steps=2
+[2027-01-02 12:09:59] [#3371] [ТРАФИК] ADOPT scanCount>traffic: cell=17 scan=3 traffic=2
+[2027-01-02 12:09:59] [#3372] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=24 scan=Змейка×1 traffic=Змейка×1→Петля×5 → трафик (перекрыта)
+[2027-01-02 12:09:59] [#3373] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=25 scan=Круг×6 traffic=Знак×3 → трафик (перекрыта)
+[2027-01-02 12:09:59] [#3374] [ТРАФИК] ADOPT scanCount>traffic: cell=25 scan=6 traffic=3
+[2027-01-02 12:09:59] [#3375] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=26 scan=Молния×8 traffic=Молния×1→Круг×1 → скан
+[2027-01-02 12:09:59] [#3376] [ТРАФИК] ADOPT scanCount>traffic: cell=26 scan=8 traffic=2
+[2027-01-02 12:09:59] [#3377] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=33 scan=Play×3 traffic=Play×3→Молния×3 → скан
+[2027-01-02 12:09:59] [#3378] [ТРАФИК] ADOPT counts: traffic=3 scanOnly=2
+[2027-01-02 12:09:59] [#3379] [ТРАФИК] ADOPT calib: #17 scan=3 traffic=2; #24 scan=1 traffic=6; #25 scan=6 traffic=3; #26 scan=8 traffic=2; #33 scan=3 traffic=6
+[2027-01-02 12:09:59] [#3380] [СВЕРКА] SVERKA apply=8 traffic=3 approx=2 skipServer=0 skipGeo=0 selected=8 changed=7 forceExact=1 verifyFailed=0 base=105->106 handled=105->106
+[2027-01-02 12:10:03] [#3381] [ТРАФИК] PlaceReq seq111->cell16 merge=16_9|23_16 win=[113,111]
+[2027-01-02 12:10:03] [#3382] [ТРАФИК] battle pass=1008 move=107 score=460 win=[#113]
+[2027-01-02 12:10:03] [#3383] [ТРАФИК] merge simulation discarded (commit=no): 1 событ.
+[2027-01-02 12:10:03] [#3384] [ТРАФИК] СЛИЯНИЕ seq111 применено (сервер): 16→9 srcPre=пусто score=460->460 auto=false, 23→16 srcPre=Play×4→Дв.Play×5 score=460->460 auto=false
+[2027-01-02 12:10:03] [#3385] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/107 wm=106->107 calc=460 traffic=460 commit=yes order=[111]
+[2027-01-02 12:10:03] [#3386] [ПЛАН] Эт.8 счёт=460 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:-,2:Play×3,3:-] future=5 шаги: s2->11 итог=460 пусто=1 Рассчитал: 13 мс
+[2027-01-02 12:10:03] [#3387] [МАРКЕРЫ] MARKER SNAP capture src=traffic sig=1008:113 steps=1
+[2027-01-02 12:10:06] [#3388] [ТРАФИК] PlaceReq seq113->cell11
+[2027-01-02 12:10:06] [#3389] [ТРАФИК] battle pass=1008 move=108 score=460 win=[#114,#115,#116]
+[2027-01-02 12:10:06] [#3390] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/108 wm=107->108 calc=460 traffic=460 commit=yes order=[113]
+[2027-01-02 12:10:06] [#3391] [ПЛАН] Эт.8 счёт=460 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:Play×1→Змейка×1,2:Play×2→Круг×4,3:Змейка×1→Молния×1→Круг×1] future=4 шаги: нет итог=460 пусто=0 Рассчитал: 32 мс
+[2027-01-02 12:10:06] [#3392] [МАРКЕРЫ] MARKER SNAP clear reason=no-steps (src=traffic)
+[2027-01-02 12:10:06] [#3393] [ТРАФИК] ПЛАН frozen trio seqs=[114,115,116]
+[2027-01-02 12:10:09] [#3394] [ТРАФИК] PlaceReq seq115->cell18 merge=18_25|11_18 win=[114,115,116]
+[2027-01-02 12:10:09] [#3395] [ТРАФИК] battle pass=1008 move=109 score=470 win=[#114,#116]
+[2027-01-02 12:10:09] [#3396] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/109 wm=108->108 calc=460 traffic=470 commit=no order=[115]
+[2027-01-02 12:10:09] [#3397] [ТРАФИК] рассинхрон: score calc=460 vs traffic=470 | base=460 mergeScore=0 elimScore=0 combo=0 seqs=[115] suspectScanOnly=нет
+[2027-01-02 12:10:15] [#3398] [ТРАФИК] PlaceReq seq114->cell25 merge=25_24|18_25 win=[114,116]
+[2027-01-02 12:10:15] [#3399] [ТРАФИК] battle pass=1008 move=110 score=470 win=[#116]
+[2027-01-02 12:10:15] [#3400] [ТРАФИК] merge simulation discarded (commit=no): 1 событ.
+[2027-01-02 12:10:15] [#3401] [ТРАФИК] REPLAY reject seq=114 reason=placeInvalid cell=25 occupied=Знак×3→Круг×4 applied=1 base=108 moveCounter=110
+[2027-01-02 12:10:15] [#3402] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/110 wm=108->108 calc=460 traffic=470 commit=no order=[115]
+[2027-01-02 12:10:19] [#3403] [ЧИСТЫЙ КАДР] clean frame: drained=1 waitMs=156 fallback=0
+[2027-01-02 12:10:19] [#3404] [СВЕРКА] геометрия переиспользована: cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 calibratedFromScreen=true
+[2027-01-02 12:10:19] [#3405] [СВЕРКА] GEO src=reused cal=true cx=0.4958 cy=0.4589 sx=0.1581 sy=0.0635 rot=0 screen=720x1560
+[2027-01-02 12:10:20] [#3406] [СКАН-ДБГ] cid=1 kind=STACK conf=0.65 cap=8 kcap=3 layers(b->t)=8x3
+[2027-01-02 12:10:20] [#3407] [СКАН-ДБГ] cid=2 kind=STACK conf=0.92 cap=4 kcap=7 layers(b->t)=4x7
+[2027-01-02 12:10:20] [#3408] [СКАН-ДБГ] cid=4 kind=STACK conf=0.93 cap=6 kcap=3 layers(b->t)=6x2
+[2027-01-02 12:10:20] [#3409] [СКАН-ДБГ] cid=5 kind=STACK conf=0.93 cap=4 kcap=2 layers(b->t)=4x2
+[2027-01-02 12:10:20] [#3410] [СКАН-ДБГ] cid=9 kind=STACK conf=0.74 cap=1 kcap=6 layers(b->t)=1x6
+[2027-01-02 12:10:20] [#3411] [СКАН-ДБГ] cid=10 kind=STACK conf=0.93 cap=5 kcap=4 layers(b->t)=5x4
+[2027-01-02 12:10:20] [#3412] [СКАН-ДБГ] cid=11 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 12:10:20] [#3413] [СКАН-ДБГ] cid=12 kind=STACK conf=0.93 cap=8 kcap=3 layers(b->t)=8x3
+[2027-01-02 12:10:20] [#3414] [СКАН-ДБГ] cid=15 kind=STACK conf=0.70 cap=7 kcap=6 layers(b->t)=7x6
+[2027-01-02 12:10:20] [#3415] [СКАН-ДБГ] cid=16 kind=STACK conf=0.69 cap=6 kcap=8 layers(b->t)=6x7
+[2027-01-02 12:10:20] [#3416] [СКАН-ДБГ] cid=17 kind=STACK conf=0.92 cap=8 kcap=3 layers(b->t)=8x3
+[2027-01-02 12:10:20] [#3417] [СКАН-ДБГ] cid=18 kind=EMPTY conf=0.00 cap=0 kcap=0
+[2027-01-02 12:10:20] [#3418] [СКАН-ДБГ] cid=19 kind=STACK conf=0.92 cap=5 kcap=1 layers(b->t)=5x1
+[2027-01-02 12:10:20] [#3419] [СКАН-ДБГ] cid=23 kind=STACK conf=0.86 cap=2 kcap=4 layers(b->t)=2x3
+[2027-01-02 12:10:20] [#3420] [СКАН-ДБГ] cid=24 kind=STACK conf=0.94 cap=5 kcap=2 layers(b->t)=5x1
+[2027-01-02 12:10:20] [#3421] [СКАН-ДБГ] cid=25 kind=STACK conf=0.91 cap=2 kcap=6 layers(b->t)=2x6
+[2027-01-02 12:10:20] [#3422] [СКАН-ДБГ] cid=26 kind=STACK conf=0.90 cap=4 kcap=7 layers(b->t)=4x7
+[2027-01-02 12:10:20] [#3423] [СКАН-ДБГ] cid=29 kind=STACK conf=0.91 cap=8 kcap=7 layers(b->t)=2x3,8x4
+[2027-01-02 12:10:20] [#3424] [СКАН-ДБГ] cid=30 kind=STACK conf=0.95 cap=4 kcap=1 layers(b->t)=4x1
+[2027-01-02 12:10:20] [#3425] [СКАН-ДБГ] cid=32 kind=STACK conf=0.93 cap=6 kcap=7 layers(b->t)=6x7
+[2027-01-02 12:10:20] [#3426] [СКАН-ДБГ] cid=33 kind=STACK conf=0.91 cap=2 kcap=3 layers(b->t)=2x3
+[2027-01-02 12:10:20] [#3427] [СВЕРКА] 🔍 Сверка поля с игрой (Этап 8, Счёт экрана: 470, в решалке: 470, доска: только экран, отличий: 3)
+    -> 📸 СКРИН ДЕЙСТВИЯ #3427 [СВЕРКА]: screens/3427-3428_121020_СВЕРКА.jpg
+    -> 💡 Слот #2 поставлен в #9 (вместо #11)
+    -> • Клетка #9: в прилож. [Петля×5] ↔ решение [Play×3]
+    -> • Клетка #11: в прилож. [Play×3] ↔ решение [пусто]
+    -> • Клетка #24: в прилож. [Змейка×1→Петля×5] ↔ решение [Змейка×1]
+[2027-01-02 12:10:20] [#3428] [СВЕРКА] 🔍 Утверждена синхронизация поля с игрой (Этап 8, Счёт 470, изменено клеток: 3)
+    -> 📸 СКРИН ДЕЙСТВИЯ #3428 [СВЕРКА]: screens/3427-3428_121020_СВЕРКА.jpg
+    -> 💡 Слот #2 поставлен в #9 (вместо #11)
+    -> • Клетка #9: Петля×5 → Play×3 (скан применён поверх трафика)
+    -> • Клетка #11: Play×3 → пусто (скан пусто, трафик не применён)
+    -> • Клетка #24: Змейка×1→Петля×5 → Змейка×1 (скан применён поверх трафика)
+[2027-01-02 12:10:20] [#3429] [ПЛАН] Эт.8 счёт=470 режим=survival источник=sverka waits=traffic-window waitsSlots=[1:-,2:-,3:Змейка×1→Молния×1→Круг×1] future=4 шаги: s3->11 итог=470 пусто=1 Рассчитал: 8 мс
+[2027-01-02 12:10:20] [#3430] [МАРКЕРЫ] MARKER SNAP capture src=sverka sig=1008:116 steps=1
+[2027-01-02 12:10:20] [#3431] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=9 scan=Play×3 traffic=Петля×5 → скан
+[2027-01-02 12:10:20] [#3432] [ТРАФИК] SVERKA WARN: цвет скан≠трафик cell=24 scan=Змейка×1 traffic=Змейка×1→Петля×5 → скан
+[2027-01-02 12:10:20] [#3433] [ТРАФИК] ADOPT counts: traffic=0 scanOnly=2
+[2027-01-02 12:10:20] [#3434] [ТРАФИК] ADOPT calib: #9 scan=3 traffic=5; #24 scan=1 traffic=6
+[2027-01-02 12:10:20] [#3435] [СВЕРКА] SVERKA apply=3 traffic=0 approx=2 skipServer=0 skipGeo=0 selected=3 changed=3 forceExact=1 verifyFailed=0 base=108->110 handled=108->110
+[2027-01-02 12:10:22] [#3436] [ТРАФИК] PlaceReq seq116->cell11
+[2027-01-02 12:10:22] [#3437] [ТРАФИК] battle pass=1008 move=111 score=470 win=[#117,#118,#119]
+[2027-01-02 12:10:22] [#3438] [ТРАФИК] merge simulation discarded (commit=no): 2 событ.
+[2027-01-02 12:10:22] [#3439] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/111 wm=110->111 calc=470 traffic=470 commit=yes order=[116]
+[2027-01-02 12:10:22] [#3440] [ПЛАН] Эт.8 счёт=470 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:Круг×1→Play×2→Знак×1,2:Змейка×1→Знак×1→Крылья×2,3:Молния×2→Петля×1→Змейка×1] future=3 шаги: нет итог=470 пусто=0 Рассчитал: 48 мс
+[2027-01-02 12:10:22] [#3441] [МАРКЕРЫ] MARKER SNAP clear reason=no-steps (src=sverka)
+[2027-01-02 12:10:22] [#3442] [ТРАФИК] ПЛАН frozen trio seqs=[117,118,119]
+[2027-01-02 12:10:27] [#3443] [ТРАФИК] PlaceReq seq118->cell18 merge=12_18|18_17 win=[117,118,119]
+[2027-01-02 12:10:27] [#3444] [ТРАФИК] battle pass=1008 move=112 score=470 win=[#117,#119]
+[2027-01-02 12:10:27] [#3445] [ТРАФИК] СЛИЯНИЕ seq118 применено (сервер): 12→18 srcPre=Крылья×3 score=470->470 auto=false, 18→17 srcPre=пусто score=470->470 auto=false
+[2027-01-02 12:10:27] [#3446] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/112 wm=111->112 calc=470 traffic=470 commit=yes order=[118]
+[2027-01-02 12:10:27] [#3447] [ТРАФИК] STEPDOWN seq=118 slot=2 src=map removed=false rem=[] consumed=1
+[2027-01-02 12:10:34] [#3448] [ТРАФИК] PlaceReq seq117->cell12 merge=18_12|19_18 win=[117,119]
+[2027-01-02 12:10:34] [#3449] [ТРАФИК] battle pass=1008 move=113 score=470 win=[#119]
+[2027-01-02 12:10:34] [#3450] [ТРАФИК] СЛИЯНИЕ seq117 применено (сервер): 18→12 srcPre=Змейка×1→Знак×1 score=470->470 auto=false, 19→18 srcPre=Змейка×1 score=470->470 auto=false
+[2027-01-02 12:10:34] [#3451] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/113 wm=112->113 calc=470 traffic=470 commit=yes order=[117]
+[2027-01-02 12:10:34] [#3452] [ТРАФИК] STEPDOWN seq=117 slot=1 src=map removed=false rem=[] consumed=2
+[2027-01-02 12:10:36] [#3453] [ТРАФИК] PlaceReq seq119->cell19 merge=19_18 win=[119]
+[2027-01-02 12:10:36] [#3454] [ТРАФИК] battle pass=1008 move=114 score=470 win=[#120,#121,#122]
+[2027-01-02 12:10:36] [#3455] [ТРАФИК] СЛИЯНИЕ seq119 применено (сервер): 19→18 srcPre=пусто score=470->470 auto=false
+[2027-01-02 12:10:36] [#3456] [ТРАФИК] REPLAY pass=1008 mode=tail applied=1/114 wm=113->114 calc=470 traffic=470 commit=yes order=[119]
+[2027-01-02 12:10:36] [#3457] [ПЛАН] Эт.8 счёт=470 режим=deep источник=traffic waits=traffic-window waitsSlots=[1:Змейка×4→Молния×1,2:Крылья×2,3:Дв.Play×2→Знак×3→Змейка×1] future=2 шаги: нет итог=470 пусто=-1 Рассчитал: 0 мс
+[2027-01-02 12:10:36] [#3458] [ТРАФИК] ПЛАН frozen trio seqs=[120,121,122]
+[2027-01-02 12:10:41] [#3459] [ТРАФИК] Сессия уровня завершена вручную (сверка и план сброшены)
